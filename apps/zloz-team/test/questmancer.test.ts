@@ -222,6 +222,9 @@ async function runQuestmancer() {
         );
       });
       const artwork = dm.locator('.scene-art');
+      await browserExpect(
+        dm.locator('astro-island:not([ssr])').filter({ has: artwork }),
+      ).toHaveCount(1);
       await dm.getByRole('button', { name: 'Fit scene', exact: true }).click();
       const fitted = await artwork.evaluate((node) => getComputedStyle(node).transform);
       await dm.getByRole('button', { name: 'Zoom in', exact: true }).press('Enter');
@@ -378,8 +381,10 @@ async function runQuestmancer() {
 
       const pages = invitedPages;
       for (const [index, page] of pages.entries()) {
-        await page.goto(origin + '/app');
+        await page.goto(origin + '/app', { waitUntil: 'commit' });
         await page.getByRole('link', { name: 'Join party', exact: true }).click();
+        // Let the dev server finish loading the lobby before submitting its native form.
+        await page.waitForLoadState('networkidle');
         await page.getByRole('button', { name: 'Join party', exact: true }).click();
         await browserExpect(page).toHaveURL(origin + lobby + '/table');
         await browserExpect(

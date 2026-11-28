@@ -31,7 +31,7 @@ tasks:
       bun test ./.github/scripts/format-release-changelogs.test.js
       ./.github/scripts/zloz-release-train.test.js
       ./tools/check-package-identity.test.ts ./tools/workspace-pack.test.ts
-      ./tools/ci-parity.test.ts ./tools/pre-commit.test.ts
+      ./tools/ci-parity.test.ts ./tools/ci-scope.test.ts ./tools/pre-commit.test.ts
     inputs:
       - '/.github/**/*'
       - '/tools/**/*'
@@ -42,6 +42,16 @@ tasks:
       - '/vitest.config.ts'
       - '/release-please-config.json'
       - '/.release-please-manifest.json'
+
+  # `ci:check` ends with `moon run :integration`, and moon fails a run that selects
+  # no task. A pull request is scoped to the projects it affects
+  # (tools/ci-scope.ts), and those may include no package that packs. The root is
+  # always in scope, so this keeps that run valid. It checks nothing.
+  integration:
+    description: nothing packs at the root; keeps a scoped :integration run from being empty
+    script: 'true'
+    options:
+      cache: false
 
   p0:
     description: Run release-blocking Vitest checks

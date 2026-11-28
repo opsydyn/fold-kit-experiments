@@ -2834,5 +2834,34 @@
     "startedAt": "2026-11-28T16:01:02Z",
     "reportSha256": "f17ce39f12eb385b9cb08e86047c8bfbc00e441797d7b91ec71648e13f814993",
     "entries": []
+  },
+  {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 46162875303,
+    "attempt": 1,
+    "commit": "b9a19acd45d68cef4713c2f95e5767b28b66e97e",
+    "startedAt": "2026-11-28T16:01:02Z",
+    "reportSha256": "d2245804ecfcf946ee16d39f60d0114a2636a56e77c5be5becca2fa25142c69f",
+    "entries": [
+      {
+        "id": "540cc4f702e0c758be088d29",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "d5223e92e3ce78e8f0b2e676",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

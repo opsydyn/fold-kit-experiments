@@ -3,12 +3,21 @@ tasks:
     script: 'bun tools/build.ts'
     deps: ['^:build']
     outputs: ['dist/**/*']
+  # `astro check` and the dev server that `test` starts both run Vite in this folder,
+  # and each prebundles dependencies into the same cache under its own configuration.
+  # Run together, the check rebuilt that cache while the first browser test was loading
+  # its page, and the page's first island missed its five-second hydration check. They
+  # share a mutex so moon runs one, then the other.
   typecheck:
     script: 'astro check && tsc --noEmit -p tsconfig.infra.json'
     deps: ['^:build']
+    options:
+      mutex: 'zloz-team-vite'
   test:
     script: 'tsc --noEmit -p tsconfig.test.json && bun test ./test'
     deps: ['^:build']
+    options:
+      mutex: 'zloz-team-vite'
     inputs:
       - '**/*'
       - '/.github/workflows/deploy-teams-staging.yml'

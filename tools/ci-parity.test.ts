@@ -21,6 +21,8 @@ const root = join(import.meta.dir, '..');
 
 interface Step {
   readonly run?: string;
+  readonly uses?: string;
+  readonly with?: Readonly<Record<string, string | number | boolean>>;
 }
 interface Workflow {
   readonly env?: Readonly<Record<string, string>>;
@@ -213,7 +215,13 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
   const runs = Object.entries(ci.jobs).flatMap(([job, { steps }]) =>
     steps.flatMap(({ run }) => (run === undefined ? [] : [{ job, run: run.trim() }])),
   );
-  const SETUP = [/^bun install --frozen-lockfile$/, /^bunx (?:--no-install )?playwright install /];
+  const SETUP = [
+    /^bun install --frozen-lockfile$/,
+    /^bunx (?:--no-install )?playwright install /,
+    /^bun tools\/ci-scope\.ts$/,
+  ];
+  /** Set by tools/ci-scope.ts on a pull request, and empty everywhere else. */
+  const SCOPE = '$MOON_SCOPE';
 
   test('each job prepares the machine and runs its own ci:<job> script', () => {
     const checks = runs.filter(({ run }) => !SETUP.some((pattern) => pattern.test(run)));
@@ -231,8 +239,9 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
     );
     const missing = scripts.flatMap(([name, script]) =>
       script.split(' && ').flatMap((phase) => {
-        const [moon, run, ...targets] = phase.split(' ');
+        const [moon, run, ...words] = phase.split(' ');
         if (moon !== 'moon' || run !== 'run') return [`${name} is not a moon run`];
+        const targets = words.filter((word) => word !== SCOPE);
         return targets.flatMap((target) => {
           const [project = '', task = ''] = target.split(':');
           const exists =
@@ -251,13 +260,45 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
   test.each(['test', 'ci:check'])(
     '%s runs workspace tests before package integrations',
     (script) => {
-      const phases = rootManifest.scripts?.[script]?.split(' && ') ?? [];
+      const phases = (rootManifest.scripts?.[script]?.split(' && ') ?? []).map((phase) =>
+        phase.replace(` ${SCOPE}`, ''),
+      );
       expect(phases).toHaveLength(2);
       expect(phases[0]?.split(' ')).toContain(':test');
       expect(phases[0]).not.toContain(':integration');
       expect(phases[1]).toBe('moon run :integration');
     },
   );
+
+  test("a pull request's check job is scoped to the projects it affects", () => {
+    // Both phases take the scope, as their last word: bun expands an unset
+    // variable to nothing, so a local run and a push to main ask for every task.
+    const phases = rootManifest.scripts?.['ci:check']?.split(' && ') ?? [];
+    expect(phases.map((phase) => phase.split(' ').at(-1))).toEqual([SCOPE, SCOPE]);
+    // Only `:task` selectors can be narrowed by project. A script that names its
+    // targets runs them whatever the scope, so it must not pretend otherwise.
+    const others = Object.entries(rootManifest.scripts ?? {}).filter(
+      ([name, script]) => name !== 'ci:check' && script.includes(SCOPE),
+    );
+    expect(others).toEqual([]);
+
+    // moon fails a run that selects no task, and a scope may hold no package with an
+    // integration task. The root is always in scope, so its no-op keeps phase two valid.
+    expect(rootTasks.integration?.script).toBe('true');
+    expect(rootTasks.integration?.options?.cache).toBe(false);
+
+    const steps = ci.jobs.check?.steps ?? [];
+    const runs = steps.flatMap(({ run }) => (run === undefined ? [] : [run.trim()]));
+    // The scope needs moon, so it follows the install, and must precede the check.
+    expect(runs.indexOf('bun tools/ci-scope.ts')).toBeGreaterThan(
+      runs.indexOf('bun install --frozen-lockfile'),
+    );
+    expect(runs.indexOf('bun tools/ci-scope.ts')).toBeLessThan(runs.indexOf('bun run ci:check'));
+    // tools/ci-scope.ts reads the change from the merge commit's first parent.
+    expect(steps.find(({ uses }) => uses?.startsWith('actions/checkout@'))?.with).toEqual({
+      'fetch-depth': 2,
+    });
+  });
 
   test('CI qualifies every public API documentation build with declared outputs', () => {
     const documented = projects.filter(({ manifest }) => manifest.scripts?.docs !== undefined);

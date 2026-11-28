@@ -28,8 +28,12 @@ concurrency:
 
 # Each job runs its root `ci:<job>` script, a moon run that the git hooks and
 # local runs use too (tools/ci-parity.test.ts keeps them in step). CI starts
-# with an empty moon cache, so it runs every task. A pull request's shallow
-# checkout has no main branch, so moon compares against HEAD.
+# with an empty moon cache, so it runs every task it is asked for. A pull
+# request's shallow checkout has no main branch, so moon compares against HEAD.
+#
+# A push to main asks for every task. A pull request's `check` job asks only for
+# the projects the change affects and their dependents: tools/ci-scope.ts works
+# them out and `ci:check` passes them on (docs/adr/0133).
 env:
   MOON_BASE: HEAD
 
@@ -46,6 +50,10 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as its merge commit. Its first parent is
+          # the base branch, which is all tools/ci-scope.ts needs to see the change.
+          fetch-depth: 2
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -64,6 +72,9 @@ jobs:
 
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
+
+      - name: Scope a pull request to the projects it affects
+        run: bun tools/ci-scope.ts
 
       - name: Install Playwright Chromium for Teams
         working-directory: apps/zloz-team

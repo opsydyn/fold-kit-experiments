@@ -2822,5 +2822,17 @@
         "outcome": "caught"
       }
     ]
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 0,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46162875302,
+    "attempt": 1,
+    "commit": "b9a19acd45d68cef4713c2f95e5767b28b66e97e",
+    "startedAt": "2026-11-28T16:01:02Z",
+    "reportSha256": "f17ce39f12eb385b9cb08e86047c8bfbc00e441797d7b91ec71648e13f814993",
+    "entries": []
   }
 ]

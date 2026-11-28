@@ -28,7 +28,7 @@ const isDevCommand = process.argv.includes('dev');
 export default defineConfig({
   output: 'server',
   devToolbar: { enabled: false },
-  integrations: [effectUi({ interaction: false })],
+  integrations: [effectUi()],
 
   vite: {
     define: { __FIELD_GUIDE_WORKSPACES__: JSON.stringify(inventory) },

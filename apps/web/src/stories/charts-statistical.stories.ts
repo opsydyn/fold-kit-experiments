@@ -6,7 +6,7 @@ import { Chart as DensityContourApp } from '../apps/density-contour/main';
 import { Chart as HeatmapApp } from '../apps/heatmap/main';
 import { Chart as HistogramApp } from '../apps/histogram/main';
 import { Chart as ViolinApp } from '../apps/violin/main';
-import { mountStaticChart } from './mount-effect-ui';
+import { mountSpecChart } from './mount-effect-ui';
 
 export default {
   title: 'Charts/Statistical',
@@ -14,7 +14,7 @@ export default {
 
 export const BoxPlot: StoryObj = {
   name: 'Box plot',
-  render: () => mountStaticChart(BoxPlotApp),
+  render: () => mountSpecChart(BoxPlotApp),
   parameters: {
     docs: { description: { story: 'Salary distribution by level — IQR, whiskers, outliers.' } },
   },
@@ -22,7 +22,7 @@ export const BoxPlot: StoryObj = {
 
 export const Histogram: StoryObj = {
   name: 'Histogram',
-  render: () => mountStaticChart(HistogramApp),
+  render: () => mountSpecChart(HistogramApp),
   parameters: {
     docs: { description: { story: 'Salary distribution — bin-based frequency chart.' } },
   },
@@ -30,19 +30,19 @@ export const Histogram: StoryObj = {
 
 export const Violin: StoryObj = {
   name: 'Violin chart',
-  render: () => mountStaticChart(ViolinApp),
+  render: () => mountSpecChart(ViolinApp),
   parameters: { docs: { description: { story: 'KDE-smoothed salary distribution by level.' } } },
 };
 
 export const Heatmap: StoryObj = {
   name: 'Heatmap',
-  render: () => mountStaticChart(HeatmapApp),
+  render: () => mountSpecChart(HeatmapApp),
   parameters: { docs: { description: { story: 'Traffic by hour and day of week.' } } },
 };
 
 export const DensityContour: StoryObj = {
   name: 'Density contour',
-  render: () => mountStaticChart(DensityContourApp),
+  render: () => mountSpecChart(DensityContourApp),
   parameters: {
     docs: { description: { story: 'Bivariate density using marching-squares + KDE.' } },
   },
@@ -50,6 +50,6 @@ export const DensityContour: StoryObj = {
 
 export const CalendarHeatmap: StoryObj = {
   name: 'Calendar heatmap',
-  render: () => mountStaticChart(CalendarHeatmapApp),
+  render: () => mountSpecChart(CalendarHeatmapApp),
   parameters: { docs: { description: { story: 'GitHub-style commit activity calendar.' } } },
 };

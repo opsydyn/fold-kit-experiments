@@ -2,10 +2,9 @@
 
 ## [1.1.0](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v1.0.0...astro-foldkit-v1.1.0) (2026-11-28)
 
-
 ### Features
 
-* **astro-effect-ui:** resilient islands, runtime modules, slots and an interactive gallery ([#236](https://github.com/opsydyn/fold-kit-experiments/issues/236)) ([331c005](https://github.com/opsydyn/fold-kit-experiments/commit/331c0059be1d7f08d6b4b9fb2872fb1f1bc52c8e))
+- **astro-effect-ui:** resilient islands, runtime modules, slots and an interactive gallery ([#236](https://github.com/opsydyn/fold-kit-experiments/issues/236)) ([331c005](https://github.com/opsydyn/fold-kit-experiments/commit/331c0059be1d7f08d6b4b9fb2872fb1f1bc52c8e))
 
 ## [1.0.0](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v0.13.1...astro-foldkit-v1.0.0) (2026-11-28)
 

@@ -1,9 +1,11 @@
 import { Component } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from 'astro';
-import { Effect } from 'effect';
+import { Effect, ManagedRuntime } from 'effect';
 
 import { asIslandComponent, IslandRendererError, type IslandProps } from './component';
+import type { AnyServerRuntime } from './runtime';
+import { deferredUnderSlots, fillMarkup, slotsOf, withSlots } from './slots';
 
 type RenderContext = Readonly<{
   result?: Readonly<{
@@ -11,36 +13,69 @@ type RenderContext = Readonly<{
   }>;
 }>;
 
-export default {
-  name: 'astro-effect-ui',
-  check: async (component) => Component.isComponent(component),
-  async renderToStaticMarkup(
-    this: RenderContext | void,
-    component: Component.Any,
-    props: IslandProps,
-    slots: Record<string, string>,
-    metadata?: AstroComponentMetadata,
-  ) {
-    if (Object.keys(slots).length > 0)
-      throw new IslandRendererError({ message: 'Astro Effect UI slots are unsupported.' });
-    const isPrerendered = this?.result?.createAstro?.({}, null)?.isPrerendered ?? false;
-    const rendered = await Effect.runPromise(
-      HtmlServer.renderToHtml(asIslandComponent(component), props, { static: isPrerendered }),
-    );
-    if (!metadata?.hydrate) {
-      // `model` is absent when the root failed or was deferred to the browser. With no
-      // client directive nothing will ever render it, so the page would carry a hole.
-      if (rendered.model === undefined) {
-        const message = `${metadata?.displayName ?? component.definition.name} rendered nothing on the server and has no client directive.`;
-        // A build stops rather than publish the hole; a request is still answered.
-        if (isPrerendered) throw new IslandRendererError({ message });
-        console.error(`[astro-effect-ui] ${message}`);
+/** The server renderer, with every render run in the app's runtime when it has one. */
+export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
+  // The app's layer is built on the first render and kept for the life of the process.
+  const run =
+    runtime.layer === undefined ? Effect.runPromise : ManagedRuntime.make(runtime.layer).runPromise;
+
+  return {
+    name: 'astro-effect-ui',
+    // Astro then strips only `astro-static-slot`, and leaves the `astro-slot` elements of
+    // islands nested in a slot alone. This renderer writes static slots with no wrapper.
+    supportsAstroStaticSlot: true,
+    check: async (component) => Component.isComponent(component),
+    async renderToStaticMarkup(
+      this: RenderContext | void,
+      component: Component.Any,
+      props: IslandProps,
+      slots: Record<string, string>,
+      metadata?: AstroComponentMetadata,
+    ) {
+      const definition = asIslandComponent(component);
+      const name = component.definition.name;
+      const isPrerendered = this?.result?.createAstro?.({}, null)?.isPrerendered ?? false;
+      const hydrate = Boolean(metadata?.hydrate);
+      const filled = slotsOf(component, slots);
+      const render =
+        filled === undefined
+          ? HtmlServer.renderToHtml(definition, props, {
+              static: isPrerendered,
+              budget: runtime.budget,
+            })
+          : HtmlServer.renderToHtml(
+              withSlots(component, props, filled),
+              {},
+              { static: isPrerendered, budget: runtime.budget },
+            );
+      const traced = render.pipe(
+        Effect.withSpan('astro-effect-ui.render', { attributes: { component: name } }),
+      );
+      const rendered = await run(traced);
+      const html =
+        filled === undefined ? rendered.html : fillMarkup(rendered.html, filled, hydrate);
+      if (!hydrate) {
+        // The component is absent when it failed or was deferred to the browser. With no
+        // client directive nothing will ever render it, so the page would carry a hole.
+        const absent =
+          filled === undefined
+            ? rendered.model === undefined
+            : deferredUnderSlots(rendered.state['~deferred']);
+        if (absent) {
+          const message = `${metadata?.displayName ?? name} rendered nothing on the server and has no client directive.`;
+          // A build stops rather than publish the hole; a request is still answered.
+          if (isPrerendered) throw new IslandRendererError({ message });
+          const logged = Effect.logError(`[astro-effect-ui] ${message}`);
+          await run(logged);
+        }
+        return { html };
       }
-      return { html: rendered.html };
-    }
-    const state = HtmlServer.serializeState(rendered.state);
-    return {
-      html: `<div data-effect-ui-root>${rendered.html}</div><script type="application/json" data-effect-ui-state>${state}</script>`,
-    };
-  },
-} satisfies NamedSSRLoadedRendererValue;
+      const state = HtmlServer.serializeState(rendered.state);
+      return {
+        html: `<div data-effect-ui-root>${html}</div><script type="application/json" data-effect-ui-state>${state}</script>`,
+      };
+    },
+  } satisfies NamedSSRLoadedRendererValue;
+}
+
+export default makeServerRenderer();

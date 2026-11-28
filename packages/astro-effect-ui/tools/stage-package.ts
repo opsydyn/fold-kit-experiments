@@ -1,7 +1,5 @@
-import root from '../../../package.json';
 import manifest from '../package.json';
 
-const versions = root.workspaces.catalog;
 const distribution = {
   name: manifest.name,
   version: manifest.version,
@@ -12,9 +10,11 @@ const distribution = {
   exports: {
     '.': { types: './index.d.mts', import: './index.mjs' },
     './component': { types: './component.d.mts', import: './component.mjs' },
+    './runtime': { types: './runtime.d.mts', import: './runtime.mjs' },
   },
-  dependencies: { '@effect/ui': versions['@effect/ui'] },
-  peerDependencies: { astro: '>=5.0.0 <8', effect: '~4.1.0' },
+  // The app authors its components with Effect UI, so it chooses the copy. Effect UI has
+  // no npm releases yet, only snapshots installed by URL, which no range can name.
+  peerDependencies: { '@effect/ui': '*', astro: '>=5.0.0 <8', effect: '~4.1.0' },
   engines: { node: '>=22.0.0' },
 };
 await Bun.write(

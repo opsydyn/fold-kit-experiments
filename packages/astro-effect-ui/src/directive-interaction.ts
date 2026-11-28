@@ -14,6 +14,12 @@ const triggers = ['pointerdown', 'focusin', 'keydown', 'pointerover'] as const;
 const ATTEMPTS = 3;
 
 /**
+ * Islands this directive is waiting on. Astro runs a directive again whenever its island
+ * is put back in the document, as slot content is while its parent island hydrates.
+ */
+const armed = new WeakSet<HTMLElement>();
+
+/**
  * Hydrate on the reader's first press, focus, key or (with `hover`) mouse-over.
  *
  * Clicks made while the island loads are held and replayed once Effect UI has adopted
@@ -40,6 +46,9 @@ const interaction: ClientDirective = (load, options, island) => {
     void load().then((hydrate) => hydrate());
     return;
   }
+  // Already waiting, or already hydrated: Astro clears `ssr` once an island has hydrated.
+  if (armed.has(island) || !island.hasAttribute('ssr')) return;
+  armed.add(island);
 
   const clicks: Array<Readonly<{ target: Element; event: MouseEvent }>> = [];
   let started = false;
@@ -50,6 +59,7 @@ const interaction: ClientDirective = (load, options, island) => {
   // Where a mouse pointer rests in the island, if it does: the last element it entered.
   let rest: Readonly<{ target: Element; x: number; y: number }> | undefined;
   const stop = () => {
+    armed.delete(island);
     cancelPreload();
     for (const type of triggers) island.removeEventListener(type, start, true);
     island.removeEventListener('pointerover', trackRest, true);

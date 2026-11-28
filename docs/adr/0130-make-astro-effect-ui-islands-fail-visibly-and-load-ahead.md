@@ -78,9 +78,8 @@ to 1.3 KB gzipped), and the renderer's own client code from 1.3 KB to 2.5 KB.
 
 - An island that fails after a reader has used it goes back to the server's first
   render and stops responding. That is stale, but it is content rather than a blank.
-  An app that wants its own message styles `[data-effect-ui-failed]` today;
-  [ADR 0131](0131-give-astro-effect-ui-islands-a-runtime-module.md) proposes a
-  configured failure view.
+  An app that wants its own message styles `[data-effect-ui-failed]`, or configures
+  a failure view ([ADR 0131](0131-give-astro-effect-ui-islands-a-runtime-module.md)).
 - The server's markup is kept as a string for as long as a hydrated island lives, so
   that it can be restored.
 - A build that used to publish an empty static component now fails. That is intended.
@@ -90,14 +89,14 @@ to 1.3 KB gzipped), and the renderer's own client code from 1.3 KB to 2.5 KB.
   fetches all of them. The gallery does not use it yet.
 - Web's hand-written prebundle list can go once it consumes this release.
 
-## Not done
+## What followed
 
-The same review found these, and they are open:
+The same review found more, and the same pull request settled it:
 
-- The renderer reads prerendering from a private Astro field, and no test covers it on
-  any Astro version.
-- The server's wait for Layers and queries is fixed at 500 ms, islands share no
-  services, and a component that needs one is not rejected at compile time. ADR 0131
-  covers these.
-- `@effect/ui` is a dependency pinned to a `pkg.pr.new` URL rather than a peer.
-- Slots are rejected, and the client entry has no size budget.
+- Services, a shared runtime, the server's wait and a configured failure view:
+  [ADR 0131](0131-give-astro-effect-ui-islands-a-runtime-module.md). It also makes
+  `@effect/ui` a peer dependency.
+- Slots: [ADR 0132](0132-fill-effect-ui-slots-from-astro.md).
+- The compatibility builds now check the prerender flag on Astro 5, 6 and 7. The
+  renderer still reads it from a private Astro field, which has no public equivalent.
+- The renderer's browser code and the inlined directive have a size budget.

@@ -1,13 +1,41 @@
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import type { AstroIntegration } from 'astro';
 
-export type EffectUiOptions = { readonly interaction?: boolean };
+export type EffectUiOptions = {
+  readonly interaction?: boolean;
+  /**
+   * Modules that describe what islands share, as paths from the project root. Each
+   * default-exports what `serverRuntime` or `clientRuntime` of `defineIslands` returns.
+   */
+  readonly runtime?: { readonly server?: string; readonly client?: string };
+};
+
+type Side = 'client' | 'server';
 
 const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'mjs';
 
-function entrypoint(name: 'client' | 'server' | 'directive-interaction'): string {
+function entrypoint(name: Side | 'directive-interaction'): string {
   return fileURLToPath(new URL(`./${name}.${extension}`, import.meta.url));
+}
+
+const factories = { client: 'makeClientRenderer', server: 'makeServerRenderer' } as const;
+
+/** A path as an import specifier, whatever the platform's separator. */
+const specifier = (path: string) => JSON.stringify(path.replaceAll('\\', '/'));
+
+/**
+ * The renderer entry for one side when the app has a runtime module for it: this
+ * package's renderer, made with that module's default export.
+ */
+function entryWith(side: Side, runtime: string): string {
+  const factory = factories[side];
+  return `import { ${factory} } from ${specifier(entrypoint(side))};
+import runtime from ${specifier(runtime)};
+
+export default ${factory}(runtime);
+`;
 }
 
 /**
@@ -38,7 +66,10 @@ const vite = {
   resolve: { dedupe: ['effect', '@effect/ui'] },
 };
 
-export default function effectUi({ interaction = true }: EffectUiOptions = {}): AstroIntegration {
+export default function effectUi({
+  interaction = true,
+  runtime = {},
+}: EffectUiOptions = {}): AstroIntegration {
   return {
     name: 'astro-effect-ui',
     hooks: {
@@ -47,7 +78,13 @@ export default function effectUi({ interaction = true }: EffectUiOptions = {}): 
           injectTypes({ filename: 'client-directives.d.ts', content: directiveTypes });
         }
       },
-      'astro:config:setup': ({ addClientDirective, addRenderer, updateConfig }) => {
+      'astro:config:setup': ({
+        addClientDirective,
+        addRenderer,
+        config,
+        createCodegenDir,
+        updateConfig,
+      }) => {
         updateConfig({ vite });
         if (interaction) {
           addClientDirective({
@@ -55,10 +92,19 @@ export default function effectUi({ interaction = true }: EffectUiOptions = {}): 
             entrypoint: entrypoint('directive-interaction'),
           });
         }
+        // A side with a runtime module gets a generated entry that applies it. Astro
+        // loads a renderer's entries by path, so nothing else can reach them.
+        const entryFor = (side: Side): string => {
+          const module = runtime[side];
+          if (module === undefined) return entrypoint(side);
+          const file = new URL(`${side}-entry.mjs`, createCodegenDir());
+          writeFileSync(file, entryWith(side, fileURLToPath(new URL(module, config.root))));
+          return fileURLToPath(file);
+        };
         addRenderer({
           name: 'astro-effect-ui',
-          serverEntrypoint: entrypoint('server'),
-          clientEntrypoint: entrypoint('client'),
+          serverEntrypoint: entryFor('server'),
+          clientEntrypoint: entryFor('client'),
         });
       },
     },

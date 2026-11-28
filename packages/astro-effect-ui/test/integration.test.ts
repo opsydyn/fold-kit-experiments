@@ -1,3 +1,8 @@
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import type { AstroIntegration } from 'astro';
 import { expect, test } from 'vitest';
 
@@ -38,19 +43,30 @@ test('declares nothing when the directive is switched off', async () => {
   expect(await injectedBy(effectUi({ interaction: false }))).toEqual([]);
 });
 
-test('prebundles Effect and Effect UI and resolves each of them once', () => {
-  type Setup = NonNullable<AstroIntegration['hooks']['astro:config:setup']>;
-  type Update = Parameters<Parameters<Setup>[0]['updateConfig']>[0];
+type Setup = NonNullable<AstroIntegration['hooks']['astro:config:setup']>;
+type Update = Parameters<Parameters<Setup>[0]['updateConfig']>[0];
+type Registered = Parameters<Parameters<Setup>[0]['addRenderer']>[0];
+
+/** Runs the integration's `astro:config:setup` hook in a project at `root`. */
+function setUpIn(root: string, integration: AstroIntegration) {
   const updates: Array<Update> = [];
-  const noop = () => undefined;
-  // SAFETY: the hook calls these three functions alone.
+  const renderers: Array<Registered> = [];
+  const codegen = pathToFileURL(join(root, '.astro', 'integrations', 'astro-effect-ui') + '/');
+  // SAFETY: the hook reads these five members alone.
   // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- Astro's hook argument has a dozen fields the hook never reads.
   const context = {
-    addClientDirective: noop,
-    addRenderer: noop,
+    addClientDirective: () => undefined,
+    addRenderer: (renderer: Registered) => renderers.push(renderer),
+    config: { root: pathToFileURL(root + '/') },
+    createCodegenDir: () => codegen,
     updateConfig: (config: Update) => updates.push(config),
   } as unknown as Parameters<Setup>[0];
-  void effectUi().hooks['astro:config:setup']?.(context);
+  void integration.hooks['astro:config:setup']?.(context);
+  return { updates, renderers };
+}
+
+test('prebundles Effect and Effect UI and resolves each of them once', () => {
+  const { updates, renderers } = setUpIn('/project', effectUi());
   expect(updates).toEqual([
     {
       vite: {
@@ -59,4 +75,26 @@ test('prebundles Effect and Effect UI and resolves each of them once', () => {
       },
     },
   ]);
+  // With no runtime module the renderer's own entries are registered as they are.
+  expect(renderers[0]?.serverEntrypoint).toMatch(/src\/server\.ts$/);
+  expect(renderers[0]?.clientEntrypoint).toMatch(/src\/client\.ts$/);
+});
+
+test('a runtime module gets a generated entry that makes the renderer with it', () => {
+  const root = mkdtempSync(join(tmpdir(), 'astro-effect-ui-'));
+  const codegen = join(root, '.astro', 'integrations', 'astro-effect-ui');
+  mkdirSync(codegen, { recursive: true });
+  const { renderers } = setUpIn(
+    root,
+    effectUi({ runtime: { client: './src/effect-ui.client.ts' } }),
+  );
+  const [renderer] = renderers;
+  expect(renderer?.serverEntrypoint).toMatch(/src\/server\.ts$/);
+  expect(renderer?.clientEntrypoint).toBe(join(codegen, 'client-entry.mjs'));
+  const entry = readFileSync(join(codegen, 'client-entry.mjs'), 'utf8');
+  expect(entry).toContain('import { makeClientRenderer } from "');
+  expect(entry).toContain(
+    `import runtime from ${JSON.stringify(join(root, 'src/effect-ui.client.ts'))};`,
+  );
+  expect(entry).toContain('export default makeClientRenderer(runtime);');
 });

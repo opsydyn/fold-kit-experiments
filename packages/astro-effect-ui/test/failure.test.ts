@@ -1,10 +1,10 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Data, Schema } from 'effect';
+import { Data, Logger, Schema } from 'effect';
 import { expect, test, vi } from 'vitest';
 
 import renderer from '../src/client';
-import server from '../src/server';
+import server, { makeServerRenderer } from '../src/server';
 
 class Broken extends Data.TaggedError('Broken')<{ readonly where: string }> {}
 
@@ -132,19 +132,24 @@ test('a kept island is rebuilt when its props change, and only then', async () =
 
 test('a component with no client directive that renders nothing stops a build, not a request', async () => {
   const prerendering = { result: { createAstro: () => ({ isPrerendered: true }) } };
-  const logged = quiet();
+  // The request's line goes through Effect's logger, in the runtime the app provides.
+  const lines: Array<unknown> = [];
+  const capture = Logger.make<unknown, void>(({ message }) => {
+    lines.push(message);
+  });
+  const logging = makeServerRenderer({ layer: Logger.layer([capture]) });
   breaks.init = true;
   const built = renderToStaticMarkup.call(prerendering, Counter, { start: 1 }, {}, undefined);
   await expect(built).rejects.toThrow(
     'Counter rendered nothing on the server and has no client directive.',
   );
-  const served = await renderToStaticMarkup(Counter, { start: 1 }, {}, undefined);
+  const { renderToStaticMarkup: renderLogged } = logging;
+  const served = await renderLogged(Counter, { start: 1 }, {}, undefined);
   breaks.init = false;
   expect(served.html).not.toContain('<p>');
-  expect(logged).toHaveBeenCalledWith(
+  expect(lines.flat()).toContain(
     '[astro-effect-ui] Counter rendered nothing on the server and has no client directive.',
   );
-  logged.mockRestore();
 
   // With a directive the browser builds it, so neither a build nor a request is stopped.
   breaks.init = true;

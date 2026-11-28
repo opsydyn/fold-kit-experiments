@@ -1,129 +1,108 @@
 # ADR 0131 — Give Astro Effect UI islands a runtime module
 
-Proposed on 2026-11-28 for `@opsydyn/astro-effect-ui`. Not built. It needs a decision on
-the two questions at the end before any work starts.
+Accepted on 2026-11-28 for `@opsydyn/astro-effect-ui`. The apps consume the renderer
+from npm, so this reaches them when it is next published.
 
 ## Context
 
-The renderer runs every island with nothing but Effect's default runtime. The
+The renderer ran every island with nothing but Effect's default runtime. The
 [review of the renderer](0130-make-astro-effect-ui-islands-fail-visibly-and-load-ahead.md)
-fixed what could be fixed inside that limit. What is left all comes from one gap: an
-application has no place to tell the renderer anything.
+fixed what could be fixed inside that limit. What was left all came from one gap: an
+application had no place to tell the renderer anything.
 
-- **Services.** `asIslandComponent` asserts by cast that a component needs only the HTML
-  host (`packages/astro-effect-ui/src/component.ts`). `astroComponent` accepts any
-  component, so one that needs an HTTP client or a feature-flag service type-checks and
-  then fails when it renders.
-- **One runtime per island.** `client.ts` calls `Effect.runPromise` for each island. Two
-  islands that need the same client each build their own, and nothing is shared between
-  them: not a connection, a tracer, or a logger.
+- **Services.** `asIslandComponent` asserted by cast that a component needs only the
+  HTML host, and `astroComponent` accepted any component. One that issued a
+  `Command.Service` type-checked and then failed when it ran.
+- **One runtime per island.** Each island ran on its own. Two islands that needed the
+  same client each built it, and shared no connection, tracer or logger.
 - **The server wait.** `HtmlServer.renderToHtml` waits up to 500 ms for an island's
-  Layers and queries. The renderer passes no `budget`, so a page cannot shorten or
-  lengthen it.
-- **Failure views.** ADR 0130 restores the server's markup when a root fails. An
-  application cannot show its own message instead.
-- **Reporting.** In the browser a failure is a DOM event (`effect-ui:error`). On the
-  server it is a line on `console.error`. Neither reaches a tracer or an error service
-  without the application wiring it by hand, and the server has no hook at all.
+  Layers and queries, and the renderer passed no `budget`.
+- **Failure views and reporting.** ADR 0130 restores the server's markup when a root
+  fails and raises a DOM event. An application could not show its own message, or send
+  the failure anywhere without wiring the event by hand.
 
 Integration options cannot carry any of this. `effectUi({ ... })` runs in the Astro
 config, and the renderer's server and client entries are separate modules that Astro
 loads by path. A Layer or a function in the config never reaches them.
 
-## Proposal
+## Decision
 
-`effectUi` takes the paths of two modules the application owns:
+1. **The app names its services once.** `defineIslands<Services>()`, from
+   `@opsydyn/astro-effect-ui/runtime`, returns an `astroComponent` and two functions
+   that describe a runtime. All three are typed by the same service set.
+2. **`astroComponent` is strict.** A component is accepted only when the HTML host and
+   the named services cover its requirements. Otherwise the call is a type error whose
+   one property names what is missing. The plain `astroComponent` accepts only a
+   component that needs nothing. Requirements typed as `any` are let through.
+3. **Each side has a runtime module.** `effectUi({ runtime: { server, client } })`
+   takes two paths. Each module default-exports a description: a `layer`, and on the
+   server a `budget`, on the client a `fallback` view and an `onError` hook. A layer
+   is required as soon as a service is named, and must provide all of them.
+4. **The renderer is made with it.** For a side with a module the integration writes
+   an entry file into Astro's code generation directory. It imports this package's
+   renderer factory and the app's module, and exports the renderer made from both.
+   Astro is given that file as the entry. A side with no module keeps the package's
+   own entry.
+5. **One runtime on each side.** The layer becomes a `ManagedRuntime`: built when the
+   first island on a page starts, or on the first render of a server process, and
+   shared from then on. With no layer, effects run as before, with no runtime to build.
+6. **Request data stays in props.** An island runs twice: on the server, and again in
+   the browser, where `init` is replayed and no request exists. Whatever it needs from
+   a request has to be serialised across, and that is what props are. The server
+   layer is process-wide.
+7. **Effect's own channels carry the reporting.** Renders and activations are wrapped
+   in spans. The renderer's log line for a component that rendered nothing goes
+   through `Effect.logError`. A tracer or logger in the layer therefore sees both. On
+   the client `onError` runs in the page's runtime, as well as the `effect-ui:error`
+   event.
 
-```ts
-effectUi({
-  runtime: { server: './src/effect-ui.server.ts', client: './src/effect-ui.client.ts' },
-});
-```
+Two modules, not one with `server` and `client` keys: a server layer often imports
+code that must never reach the browser, and separate entry points keep it out by
+construction rather than by tree-shaking.
 
-Each default-exports a description built with a helper from the package:
+## Evidence
 
-```ts
-// src/effect-ui.client.ts
-import { defineClientRuntime } from '@opsydyn/astro-effect-ui/runtime';
-
-export default defineClientRuntime({
-  layer: ClientLive, // built once for the page, shared by every island
-  fallback: (failure, h) => h.p.class('island-failed').children('This part could not load.'),
-  onError: (failure) => reportToTelemetry(failure), // an Effect, run in the page's runtime
-});
-```
-
-```ts
-// src/effect-ui.server.ts
-import { defineServerRuntime } from '@opsydyn/astro-effect-ui/runtime';
-
-export default defineServerRuntime({
-  layer: ServerLive, // built once for the server process or isolate
-  budget: '200 millis', // how long a render waits for Layers and queries
-  onError: (failure) => reportToTelemetry(failure),
-});
-```
-
-How it is wired:
-
-1. The integration registers a Vite plugin with two virtual modules,
-   `virtual:astro-effect-ui/server` and `virtual:astro-effect-ui/client`. Each re-exports
-   the configured module, or an empty description when none is configured.
-2. `server.ts` and `client.ts` import their virtual module and build a `ManagedRuntime`
-   from its `layer` on first use. Every render and every island runs in it.
-3. `budget`, `fallback` and `onError` are passed to `renderToHtml`, `mountEffect` and
-   `hydrateEffect`, or called where ADR 0130 now logs or dispatches.
-4. Each render and each activation is wrapped in a span named for the component, so a
-   tracer in the Layer sees them.
-
-Two modules, not one with `server` and `client` keys: a server Layer often imports code
-that must never reach the browser, and separate entry points keep it out by construction
-rather than by tree-shaking.
-
-`astroComponent` then accepts a component only if the runtime provides what it needs.
-The application declares its services once, by augmenting an interface the package
-exports, and a component that needs anything else is a type error at the Astro boundary
-instead of a failure in production.
+- A strict type patched into the installed renderer: 0 errors across the 114 call
+  sites of Web, three-promo, promo, tech-radar and zloz-promo, and a component that
+  issues an unprovided `Command.Service` rejected at the call. Three 3D roots have
+  requirements typed `any`, which is why those are let through.
+- The Astro 5, 6 and 7 compatibility builds use a runtime module on each side. They
+  check that the server layer was built and that the client module is in the bundle.
+- In Chromium, an island that issues a service command got its answer from the layer
+  of the client module.
+- Unit tests: one layer build for two islands, a configured fallback shown in place of
+  a failed island, the hook run, and the two type errors.
 
 ## Consequences
 
 - An island can use shared services, and a page builds each of them once.
-- Failures have one reporting path on each side, and a tracer sees renders.
-- The package gains a third entry point (`./runtime`) and a Vite plugin. An application
-  that configures nothing gets today's behaviour: the virtual modules are then empty.
-- The `effect-ui:error` event and the `data-effect-ui-failed` attribute from ADR 0130
-  stay. `onError` is called as well, not instead.
+- A missing service is a compile error at the Astro boundary, with the service named.
+- The package gains a `./runtime` entry point. An app that configures nothing gets the
+  earlier behaviour and pays for no runtime.
+- With a configured `fallback`, a failed island's runtime stays alive to show it. With
+  none, the island is closed and restored, as ADR 0130 decided.
 - The server runtime lives as long as the process. On Cloudflare Workers that is the
-  isolate, so a Layer must not hold request data.
+  isolate, so a layer must not hold request data.
+- `@effect/ui` is now a peer dependency, so the renderer and the app's components
+  cannot end up on two copies. Its range is `*`: Effect UI has no npm releases yet.
 
 ## Not covered
 
-- **A shared query cache.** Effect UI gives each mount its own cache and does not let an
-  application provide one. Two islands that watch the same query fetch it twice, with or
-  without this change. Sharing data between islands stays a matter of passing it as props
-  from Astro, or of making the two islands one.
-- **Slots.** The renderer still rejects them.
+- **A shared query cache.** Effect UI gives each mount its own cache and does not let
+  an application provide one. Two islands that watch the same query fetch it twice.
+  Sharing data between islands stays a matter of passing it as props from Astro, or of
+  making the two islands one.
+- **Trace context from the request.** Spans start a new trace on the server. Joining
+  the request's trace needs the request, which Astro does not give a renderer.
 
 ## Options considered
 
 - **Functions in `effectUi({ ... })`.** They do not cross from the config to the
-  renderer's entries, as above.
-- **Providing services inside each component** with `Component.provide`. This works
-  today and needs no change, but each island still builds its own copy, and it gives no
-  place for a budget, a failure view or a hook.
-- **One module with both sides.** Simpler to describe. It relies on the bundler dropping
-  the server half from the browser build.
-
-## Questions to decide
-
-1. **Request-scoped services.** A render sometimes needs the current user, locale or
-   trace id. Astro gives a renderer no public access to the request: the renderer reads
-   prerendering from a private field today, and that is already the fragile part of it.
-   Either such data keeps arriving as props, which is what "Astro owns request data" in
-   `CLAUDE.md` describes and needs no new mechanism, or the server module gains a
-   `request` function fed from Astro middleware through `AsyncLocalStorage`, which needs
-   `nodejs_compat` on Workers. The proposal above assumes props.
-2. **How strict `astroComponent` should be.** Checking requirements at the boundary
-   catches a missing service at compile time, but every existing call site must then
-   satisfy it. The alternative is to leave it accepting anything and rely on the failure
-   handling from ADR 0130.
+  renderer's entries.
+- **Virtual modules** for the two descriptions. The renderer's files would then import
+  an id only a Vite plugin can resolve, which the package's tests and build would each
+  have to supply. A generated file is plain to all of them.
+- **Request-scoped services** through `AsyncLocalStorage` and middleware. They would
+  serve only components that never hydrate, and need `nodejs_compat` on Workers.
+- **Declaring services by augmenting an interface.** It works, but it is global, and
+  it does not tie the two layers to the declaration.

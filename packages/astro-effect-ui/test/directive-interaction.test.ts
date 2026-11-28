@@ -18,6 +18,8 @@ const options = (value: Value): Options => ({
 /** An island as the server renders it, and a `load` that records when it hydrates. */
 function setUp(html: string) {
   const island = document.createElement('astro-island');
+  // Astro marks a server-rendered island with `ssr` until it has hydrated.
+  island.setAttribute('ssr', '');
   island.innerHTML = `<div data-effect-ui-root>${html}</div>`;
   document.body.replaceChildren(island);
   const log: Array<string> = [];
@@ -29,6 +31,7 @@ function setUp(html: string) {
     loads += 1;
     return async () => {
       log.push('hydrated');
+      island.removeAttribute('ssr');
       onHydrate();
     };
   };
@@ -174,6 +177,7 @@ test('code that fails to load is reported and asked for again on the next intera
     if (attempt === 1) throw new Offline({ attempt });
     return async () => {
       log.push('hydrated');
+      island.removeAttribute('ssr');
       listen('button', 'click');
     };
   };
@@ -197,7 +201,6 @@ test('an island Astro could not load stays armed, then is left as markup', async
   const { island, settled } = setUp('<button>Add</button>');
   // From Astro 7 a failed import is reported by Astro and answered with a no-op, and
   // the island keeps the `ssr` attribute that hydration clears.
-  island.setAttribute('ssr', '');
   const errors = reported(island);
   let loads = 0;
   const nothing = (): void => undefined;
@@ -284,6 +287,31 @@ test('preload can wait until the island nears the viewport', async () => {
   await settled();
   expect(loads()).toBe(0);
   intersect([{ isIntersecting: true }]);
+  await settled();
+  expect(loads()).toBe(1);
+});
+
+test('an island put back in the document is not armed twice, nor once it has hydrated', async () => {
+  const { island, load, listen, log, loads, settled } = setUp('<button>Add</button>');
+  const start = () =>
+    interaction(
+      load(() => listen('button', 'click')),
+      options(''),
+      island,
+    );
+  // Astro runs the directive again when the island is detached and attached, as slot
+  // content is while the island around it hydrates.
+  start();
+  start();
+  const button = island.querySelector('button');
+  press(island);
+  button?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  await settled();
+  expect(loads()).toBe(1);
+  expect(log).toEqual(['hydrated', 'click button']);
+
+  start();
+  press(island);
   await settled();
   expect(loads()).toBe(1);
 });

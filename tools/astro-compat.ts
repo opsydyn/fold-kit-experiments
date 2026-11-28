@@ -1,7 +1,15 @@
 // Build and import the two packed Astro packages in isolated consumer projects.
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -11,6 +19,8 @@ const repo = resolve(import.meta.dir, '..');
 const wrapper = join(repo, 'packages', 'astro-foldkit');
 const renderer = join(repo, 'packages', 'astro-effect-ui', 'dist');
 const fixture = join(wrapper, 'test', 'compat', 'fixture');
+// The renderer's own pages, laid over the forwarding package's: slots and a runtime module.
+const rendererFixture = join(repo, 'packages', 'astro-effect-ui', 'test', 'compat', 'fixture');
 const majors = process.argv.slice(2);
 if (majors.length === 0) majors.push('5', '6', '7');
 if (majors.some((major) => !['5', '6', '7'].includes(major)))
@@ -55,6 +65,7 @@ function qualify() {
       // oxlint-disable-next-line linteffect/no-try-catch -- Report each supported consumer independently and reclaim its install.
       try {
         cpSync(fixture, site, { recursive: true });
+        cpSync(rendererFixture, site, { recursive: true });
         writeFileSync(
           join(site, 'package.json'),
           JSON.stringify({
@@ -101,10 +112,12 @@ function qualify() {
           `import effectUi, { type EffectUiOptions } from '@opsydyn/astro-foldkit';
 import { astroComponent, type IslandProps } from '@opsydyn/astro-foldkit/component';
 import direct from '@opsydyn/astro-effect-ui';
+import { defineIslands, type ClientRuntime } from '@opsydyn/astro-effect-ui/runtime';
 const options: EffectUiOptions = { interaction: false };
 const props: IslandProps = { start: 7 };
 const compatible: typeof direct = effectUi;
-void [compatible(options), astroComponent, props];
+const runtime: ClientRuntime = defineIslands().clientRuntime({});
+void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), astroComponent, props, runtime];
 `,
         );
         run(
@@ -132,7 +145,48 @@ void [compatible(options), astroComponent, props];
         assert(island.includes('data-effect-ui-state'), 'Effect UI state is missing.');
         assert(staticPage.includes('Count: 7'), 'Static SSR markup is missing.');
         assert(!staticPage.includes('<astro-island'), 'Static page has an interactive island.');
-        console.log(`Astro ${major}: packed imports, SSR and deferred hydration markup passed.`);
+        // The renderer reads prerendering from Astro's render context, which is not
+        // public. A build is prerendered, so its islands must say their data may be stale.
+        assert(island.includes('"~static":true'), 'A prerendered island is not marked static.');
+
+        const slots = readFileSync(join(site, 'dist', 'slots', 'index.html'), 'utf8');
+        // Astro 5 and 6 keep the white space around a slot's content.
+        assert(
+          /<astro-slot>\s*<p>Body from Astro<\/p>/.test(slots),
+          'The default slot is missing from its island.',
+        );
+        assert(
+          slots.includes('<astro-slot name="footer"><small>Foot</small></astro-slot>'),
+          'A named slot is missing from its island.',
+        );
+        // Astro adds a template for a slot it could not find in the renderer's markup.
+        assert(!slots.includes('<template data-astro-template'), 'Astro did not find a slot.');
+        assert(/<astro-slot><astro-island[^>]*>/.test(slots), 'A nested island is missing.');
+        assert(slots.includes('Count: 5'), 'A nested island was not rendered.');
+        assert(slots.includes('<h2>Static</h2><!--'), 'The static card is missing.');
+        assert(slots.includes('<p>Static body</p>'), 'The static slot content is missing.');
+        assert(
+          !/<astro-slot>\s*<p>Static body/.test(slots) && !slots.includes('<astro-static-slot'),
+          'A static slot kept its wrapper.',
+        );
+
+        const greeter = readFileSync(join(site, 'dist', 'runtime', 'index.html'), 'utf8');
+        assert(greeter.includes('Greeting pending'), 'The runtime page was not rendered.');
+        assert(
+          existsSync(join(site, 'server-runtime.txt')),
+          'The server runtime module was not used.',
+        );
+        const assets = join(site, 'dist', '_astro');
+        const scripts = readdirSync(assets).filter((file) => file.endsWith('.js'));
+        assert(
+          scripts.some((file) =>
+            readFileSync(join(assets, file), 'utf8').includes('Compat fallback'),
+          ),
+          'The client runtime module was not bundled.',
+        );
+        console.log(
+          `Astro ${major}: packed imports, SSR and deferred hydration markup passed, with slots and runtime modules.`,
+        );
       } catch (error) {
         failed = true;
         console.error(`Astro ${major}: ${String(error)}`);

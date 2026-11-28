@@ -7,3 +7,6 @@ tasks:
     script: 'tsc --noEmit'
   test:
     script: 'vitest run'
+  size-check:
+    script: 'bun tools/size-budget.ts'
+    deps: ['build']

@@ -1,8 +1,10 @@
 import type { Component, Renderer } from '@effect/ui';
 import { BrowserHost, type Html, HtmlHydrate } from '@effect/ui/html';
-import { Cause, Effect, Exit, Scope } from 'effect';
+import { Cause, Effect, Exit, ManagedRuntime, Scope } from 'effect';
 
 import { asIslandComponent, IslandRendererError, type IslandProps } from './component';
+import type { AnyClientRuntime, ClientRuntime, IslandFailure, IslandFallback } from './runtime';
+import { fillSlotElements, keepSlotNodes, slotFiller, slotsOf, withSlots } from './slots';
 
 /**
  * Dispatched on an island whose component failed. Its detail holds the `error` and the
@@ -10,7 +12,13 @@ import { asIslandComponent, IslandRendererError, type IslandProps } from './comp
  */
 const ERROR_EVENT = 'effect-ui:error';
 
-type IslandFailure = Readonly<{ error: unknown; phase: 'activate' | 'run' }>;
+/** What the islands of a page share: where their effects run, and what failure shows. */
+type Host = Readonly<{
+  run: typeof Effect.runPromise;
+  fallback: IslandFallback | undefined;
+  /** Runs the app's hook, when it has one. */
+  notify: ((failure: IslandFailure) => Promise<void>) | undefined;
+}>;
 
 /** One start of an island's component. */
 type Run = Readonly<{
@@ -26,23 +34,13 @@ type Entry = Readonly<{
   ready: Promise<void>;
 }>;
 
-const entries = new WeakMap<HTMLElement, Entry>();
-
-function report(island: HTMLElement, detail: IslandFailure): void {
-  island.setAttribute('data-effect-ui-failed', '');
-  const view = island.ownerDocument.defaultView;
-  if (view === null) return;
-  island.dispatchEvent(
-    new view.CustomEvent(ERROR_EVENT, { bubbles: true, composed: true, detail }),
-  );
-}
-
 /**
  * Starts the component in the island. `fresh` builds it from its props, as `client:only`
  * does and as a kept island does when its props change; otherwise the server's markup
  * is adopted.
  */
 const activate = (
+  host: Host,
   island: HTMLElement,
   component: Component.Any,
   props: IslandProps,
@@ -56,7 +54,7 @@ const activate = (
   // container of a root that fails.
   let restore = () => {};
   let live = false;
-  let failure: Cause.Cause<unknown> | undefined;
+  let failure: IslandRendererError | undefined;
 
   const dispose = () => {
     closing ??= Promise.resolve().then(() => {
@@ -65,39 +63,57 @@ const activate = (
     });
     return closing;
   };
-  const fail = async (detail: IslandFailure) => {
-    await dispose().catch((cause) => console.error('Could not dispose Effect UI island.', cause));
-    restore();
-    report(island, detail);
+  const report = (detail: IslandFailure) => {
+    island.setAttribute('data-effect-ui-failed', '');
+    const view = island.ownerDocument.defaultView;
+    if (view !== null) {
+      island.dispatchEvent(
+        new view.CustomEvent(ERROR_EVENT, { bubbles: true, composed: true, detail }),
+      );
+    }
+    return host.notify?.(detail);
   };
-  const failed = (cause: Cause.Cause<unknown>) =>
-    new IslandRendererError({
+  const fail = async (detail: IslandFailure) => {
+    // A configured fallback is Effect UI's to show, in the failed component's place, so
+    // the runtime stays. Otherwise it is closed and the island's earlier markup put back.
+    if (failure === undefined || host.fallback === undefined) {
+      await dispose().catch((cause) => console.error('Could not dispose Effect UI island.', cause));
+      restore();
+    }
+    await Promise.resolve(report(detail)).catch((cause) =>
+      console.error('Could not report the Effect UI island failure.', cause),
+    );
+  };
+  /** The component failed: Effect UI calls this through the fallback it is given. */
+  const componentFailed = (cause: Cause.Cause<unknown>) => {
+    if (failure !== undefined) return;
+    const error = new IslandRendererError({
       message: `The ${component.definition.name} island failed.`,
       cause: Cause.squash(cause),
     });
-
-  const options: BrowserHost.MountOptions<Html.Elements> = {
-    head: false,
-    // Effect UI shows this in the root's place once the root has failed. It is only a
-    // placeholder: the island is closed and restored as soon as the failure is seen.
-    fallback: (result, h) => {
-      if (failure === undefined) {
-        const cause = result.cause;
-        failure = cause;
-        if (live) queueMicrotask(() => void fail({ error: failed(cause), phase: 'run' }));
-      }
-      return h.span.attr('hidden', '');
-    },
+    failure = error;
+    if (live) queueMicrotask(() => void fail({ error, phase: 'run' }));
   };
+  const fallback: IslandFallback = (result, h) => {
+    componentFailed(result.cause);
+    // With no configured view this is only a placeholder: the island is closed and
+    // restored as soon as the failure has been seen.
+    return host.fallback === undefined ? h.span.attr('hidden', '') : host.fallback(result, h);
+  };
+  const options: BrowserHost.MountOptions<Html.Elements> = { head: false, fallback };
 
   const start = Effect.gen(function* () {
-    if (Object.keys(slots).length > 0) {
-      return yield* new IslandRendererError({
-        message: 'Astro Effect UI slots are unsupported.',
-      });
-    }
     const definition = asIslandComponent(component);
+    const filled = slotsOf(component, slots);
     const root = island.querySelector(':scope > [data-effect-ui-root]');
+    // Slot content the server rendered is kept as nodes, so hydration can hand it back.
+    const fill =
+      filled === undefined
+        ? undefined
+        : slotFiller(filled, fresh ? new Map() : keepSlotNodes(island));
+    const target =
+      filled === undefined ? definition : withSlots(component, props, filled, { fill, fallback });
+    const given = filled === undefined ? props : {};
     if (fresh) {
       const before = [...island.childNodes];
       const container = root ?? island.ownerDocument.createElement('div');
@@ -109,7 +125,7 @@ const activate = (
       } else {
         container.replaceChildren();
       }
-      yield* BrowserHost.mountEffect(definition, props, container, options);
+      yield* BrowserHost.mountEffect(target, given, container, options);
     } else {
       const state = island.querySelector(':scope > script[data-effect-ui-state]')?.textContent;
       if (!root || !state) {
@@ -124,21 +140,28 @@ const activate = (
       // SAFETY: Only this renderer emits the adjacent state script using HtmlServer.serializeState.
       const hydrationState = JSON.parse(state) as Renderer.State;
       const hydrated = yield* HtmlHydrate.hydrateEffect(
-        definition,
-        props,
+        target,
+        given,
         root,
         hydrationState,
         options,
       );
+      // Before the browser can paint: adoption has just emptied the slot elements.
+      if (fill !== undefined) fillSlotElements(island, fill);
       yield* hydrated.adopted;
     }
-    if (failure !== undefined) return yield* failed(failure);
+    if (fill !== undefined) fillSlotElements(island, fill);
+    if (failure !== undefined) return yield* failure;
     live = true;
   });
 
-  const ready = Effect.runPromise(start.pipe(Scope.provide(scope)), {
-    signal: controller.signal,
-  }).catch(async (error) => {
+  const traced = start.pipe(
+    Scope.provide(scope),
+    Effect.withSpan('astro-effect-ui.activate', {
+      attributes: { component: component.definition?.name ?? 'unknown' },
+    }),
+  );
+  const ready = host.run(traced, { signal: controller.signal }).catch(async (error) => {
     if (controller.signal.aborted) return;
     await fail({ error, phase: 'activate' });
     throw error;
@@ -146,41 +169,64 @@ const activate = (
   return { ready, dispose };
 };
 
-export default function renderer(island: HTMLElement) {
-  return (
-    component: Component.Any,
-    props: IslandProps,
-    slots: Record<string, string>,
-    { client }: { client: string },
-  ): Promise<void> => {
-    const requested = island.getAttribute('props');
-    const current = entries.get(island);
-    // Astro calls again whenever the `props` attribute is written, changed or not.
-    if (current !== undefined && current.props === requested) return current.ready;
+/** The client renderer, with every island run in the app's runtime when it has one. */
+export function makeClientRenderer(runtime: AnyClientRuntime = {}) {
+  const { onError } = runtime;
+  // The app's layer is built when the first island starts and shared by the rest. An
+  // island's effects need the HTML host, which Effect UI provides, and that layer's
+  // services, which `astroComponent` has checked each component against.
+  const run =
+    runtime.layer === undefined ? Effect.runPromise : ManagedRuntime.make(runtime.layer).runPromise;
+  const host: Host = {
+    run,
+    fallback: runtime.fallback,
+    notify:
+      onError === undefined
+        ? undefined
+        : // SAFETY: the hook was typed against the services the layer provides.
+          (failure) => run(onError(failure) as ReturnType<NonNullable<ClientRuntime['onError']>>),
+  };
+  const entries = new WeakMap<HTMLElement, Entry>();
 
-    let run: Promise<Run>;
-    if (current === undefined) {
-      run = Promise.resolve(activate(island, component, props, slots, client === 'only'));
-      const onUnmount = () => {
-        const last = entries.get(island);
-        entries.delete(island);
-        void last?.run
-          .then((started) => started.dispose())
-          .catch((error) => console.error('Could not dispose Effect UI island.', error));
-      };
-      island.addEventListener('astro:unmount', onUnmount, { once: true });
-    } else {
-      // An island kept across a navigation was given new props. A root's props are
-      // fixed once it starts, so the component is rebuilt and its Model starts over.
-      run = current.run.then(async (last) => {
-        await last.ready.catch(() => undefined);
-        await last.dispose();
-        island.removeAttribute('data-effect-ui-failed');
-        return activate(island, component, props, slots, true);
-      });
-    }
-    const entry: Entry = { props: requested, run, ready: run.then((started) => started.ready) };
-    entries.set(island, entry);
-    return entry.ready;
+  return function renderer(island: HTMLElement) {
+    return (
+      component: Component.Any,
+      props: IslandProps,
+      slots: Record<string, string>,
+      { client }: { client: string },
+    ): Promise<void> => {
+      const requested = island.getAttribute('props');
+      const current = entries.get(island);
+      // Astro calls again whenever the `props` attribute is written, changed or not.
+      if (current !== undefined && current.props === requested) return current.ready;
+
+      let run: Promise<Run>;
+      if (current === undefined) {
+        const first = activate(host, island, component, props, slots, client === 'only');
+        run = Promise.resolve(first);
+        const onUnmount = () => {
+          const last = entries.get(island);
+          entries.delete(island);
+          void last?.run
+            .then((started) => started.dispose())
+            .catch((error) => console.error('Could not dispose Effect UI island.', error));
+        };
+        island.addEventListener('astro:unmount', onUnmount, { once: true });
+      } else {
+        // An island kept across a navigation was given new props. A root's props are
+        // fixed once it starts, so the component is rebuilt and its Model starts over.
+        run = current.run.then(async (last) => {
+          await last.ready.catch(() => undefined);
+          await last.dispose();
+          island.removeAttribute('data-effect-ui-failed');
+          return activate(host, island, component, props, slots, true);
+        });
+      }
+      const entry: Entry = { props: requested, run, ready: run.then((started) => started.ready) };
+      entries.set(island, entry);
+      return entry.ready;
+    };
   };
 }
+
+export default makeClientRenderer();

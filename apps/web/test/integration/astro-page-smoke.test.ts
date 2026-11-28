@@ -163,8 +163,12 @@ describe('Astro page rendering smoke', () => {
         const chartsResponse = await fetch(`http://127.0.0.1:${port}/charts`);
         expect(chartsResponse.ok).toBe(true);
         const chartsHtml = await chartsResponse.text();
-        expect(count(chartsHtml, '<div data-effect-ui-root>')).toBe(7);
-        expect(count(chartsHtml, 'data-effect-ui-state')).toBe(7);
+        // Every chart is an island: 41 spec charts hydrate on interaction, 7 when seen.
+        expect(count(chartsHtml, '<div data-effect-ui-root>')).toBe(48);
+        expect(count(chartsHtml, 'data-effect-ui-state')).toBe(48);
+        expect(count(chartsHtml, 'client="interaction"')).toBe(41);
+        expect(count(chartsHtml, 'client="visible"')).toBe(7);
+        expect(count(chartsHtml, 'client="load"')).toBe(0);
         expect(count(chartsHtml, 'data-foldkit-island')).toBe(0);
         expect(count(chartsHtml, 'data-foldkit-app')).toBe(0);
         expect(count(chartsHtml, 'data-phyllotaxis-viewport')).toBe(1);

@@ -4134,5 +4134,178 @@
         "outcome": "caught"
       }
     ]
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 29,
+    "budgetSkipped": 9,
+    "failed": false,
+    "run": 46193378838,
+    "attempt": 1,
+    "commit": "be9ee40c632edc88f257a72a882f43df7c31d22c",
+    "startedAt": "2026-11-28T21:47:36Z",
+    "reportSha256": "e200f7f8c69953eae908cfe8bc431ab63b6ce3060d0e45a50ec6be5c341bd1b5",
+    "entries": [
+      {
+        "id": "401630ddb2f44e21a42e76ce",
+        "file": "src/ui/inspect-chart/component.ts",
+        "fn": "inspectChart.init",
+        "genre": "FnValue",
+        "line": 54,
+        "outcome": "missed"
+      },
+      {
+        "id": "f323f2d2c889a2fcdf7a46d3",
+        "file": "src/ui/inspect-chart/component.ts",
+        "fn": "inspectChart.update",
+        "genre": "FnValue",
+        "line": 55,
+        "outcome": "caught"
+      },
+      {
+        "id": "1e557cd04b15fac33e219149",
+        "file": "src/ui/inspect-chart/core.ts",
+        "fn": "update",
+        "genre": "FnValue",
+        "line": 37,
+        "outcome": "caught"
+      },
+      {
+        "id": "a971bf938c2547077c59a5ca",
+        "file": "src/ui/inspect-chart/core.ts",
+        "fn": "update",
+        "genre": "FnValue",
+        "line": 37,
+        "outcome": "caught"
+      },
+      {
+        "id": "8544cb3b54a89e7a8f05b5bc",
+        "file": "src/ui/inspect-chart/core.ts",
+        "fn": "update.PointedMark",
+        "genre": "FnValue",
+        "line": 38,
+        "outcome": "caught"
+      },
+      {
+        "id": "6dd470b69a288ded3ee01174",
+        "file": "src/ui/inspect-chart/core.ts",
+        "fn": "update.ClearedMark",
+        "genre": "FnValue",
+        "line": 39,
+        "outcome": "missed"
+      },
+      {
+        "id": "de921f000b4c7b2e94548190",
+        "file": "src/ui/inspect-chart/core.ts",
+        "fn": "update.PressedChartKey",
+        "genre": "FnValue",
+        "line": 40,
+        "outcome": "caught"
+      },
+      {
+        "id": "3b1aee6857733f44b886187f",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "titleOf",
+        "genre": "FnValue",
+        "line": 31,
+        "outcome": "caught"
+      },
+      {
+        "id": "51893ff761dcc1817193775a",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "titleOf",
+        "genre": "FnValue",
+        "line": 31,
+        "outcome": "caught"
+      },
+      {
+        "id": "85fce6208747733aa53d8a74",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "titleOf",
+        "genre": "FnValue",
+        "line": 31,
+        "outcome": "caught"
+      },
+      {
+        "id": "083a625248cb5a40373057a4",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "ringOf",
+        "genre": "FnValue",
+        "line": 34,
+        "outcome": "caught"
+      },
+      {
+        "id": "a2f21be0274942e4ae4b38a3",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "ringOf",
+        "genre": "FnValue",
+        "line": 34,
+        "outcome": "caught"
+      },
+      {
+        "id": "06633c8032c30600cb781c6a",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "inspectablesOf",
+        "genre": "FnValue",
+        "line": 40,
+        "outcome": "caught"
+      },
+      {
+        "id": "420f389492d18b28267dba88",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "inspectablesOf",
+        "genre": "FnValue",
+        "line": 40,
+        "outcome": "caught"
+      },
+      {
+        "id": "4b1579afb7ae642f3ecfb440",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "refKey",
+        "genre": "FnValue",
+        "line": 64,
+        "outcome": "caught"
+      },
+      {
+        "id": "5789dd81dc124351b6f9d0ae",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "refKey",
+        "genre": "FnValue",
+        "line": 64,
+        "outcome": "caught"
+      },
+      {
+        "id": "35acb3cddd83da82c83a2846",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "emphasise",
+        "genre": "FnValue",
+        "line": 74,
+        "outcome": "caught"
+      },
+      {
+        "id": "d5339a4ed26ae1092d849e60",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "emphasise",
+        "genre": "FnValue",
+        "line": 74,
+        "outcome": "caught"
+      },
+      {
+        "id": "33dfd4aca9a0ef9db4d0ed44",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "readoutOf",
+        "genre": "FnValue",
+        "line": 106,
+        "outcome": "caught"
+      },
+      {
+        "id": "395fdb0f1c40188b62faa048",
+        "file": "src/ui/inspect-chart/marks.ts",
+        "fn": "readoutOf",
+        "genre": "FnValue",
+        "line": 106,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

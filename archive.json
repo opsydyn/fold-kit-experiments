@@ -2568,5 +2568,42 @@
         "description": "Custom replay: reject a flat graph with exactly 100 nodes."
       }
     ]
+  },
+  {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46162875081,
+    "attempt": 1,
+    "commit": "b9a19acd45d68cef4713c2f95e5767b28b66e97e",
+    "startedAt": "2026-11-28T16:01:02Z",
+    "reportSha256": "ac1a4765a82e23505a499bb71dbed817e4a3e59b4dd9d6b3f0ce592de7a4886e",
+    "entries": [
+      {
+        "id": "47434606e330580e5ef0a603",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "cec254c4a128d942fd973c7a",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "fcf999e3071a382b77893676",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

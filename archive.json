@@ -4581,5 +4581,42 @@
         "description": "Custom replay: use the station alone as the cache key, sharing API and fixture snapshots."
       }
     ]
+  },
+  {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46198608641,
+    "attempt": 1,
+    "commit": "0fdfe7887a4d3c205de96281e0f9a52014512560",
+    "startedAt": "2026-11-28T22:50:04Z",
+    "reportSha256": "d6d753521723db0e6d15135e9d22a05580fa6fe560e9305c24f76902dd0eb135",
+    "entries": [
+      {
+        "id": "47434606e330580e5ef0a603",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "cec254c4a128d942fd973c7a",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "fcf999e3071a382b77893676",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

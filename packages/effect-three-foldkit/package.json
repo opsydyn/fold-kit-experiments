@@ -55,7 +55,7 @@
     "@microsoft/api-extractor": "7.59.4",
     "@opsydyn/effect-three": "workspace:*",
     "@opsydyn/effect-three-troika": "workspace:*",
-    "@opsydyn/oxlint-effect": "2.0.1",
+    "@opsydyn/oxlint-effect": "2.4.0",
     "@types/bun": "1.4.3",
     "@types/pngjs": "6.0.5",
     "@types/three": "0.186.0",

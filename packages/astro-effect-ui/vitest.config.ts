@@ -6,6 +6,6 @@ export default defineConfig({
     tags: testTags,
     name: 'astro-effect-ui',
     environment: 'happy-dom',
-    include: ['test/client.test.ts'],
+    include: ['test/*.test.ts'],
   },
 });

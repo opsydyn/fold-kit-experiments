@@ -15,7 +15,7 @@ import { Chart as StreamgraphApp } from '../apps/streamgraph/main';
 import { Chart as WaterfallApp } from '../apps/waterfall/main';
 import { Chart as WindRoseApp } from '../apps/wind-rose/main';
 import { ZoomableLine as ZoomableLineApp } from '../apps/zoomable-line/main';
-import { mountEffectUi, mountStaticChart } from './mount-effect-ui';
+import { mountEffectUi, mountSpecChart } from './mount-effect-ui';
 
 export default {
   title: 'Charts/Advanced',
@@ -84,7 +84,7 @@ export const Phyllotaxis: StoryObj = {
 
 export const Candlestick: StoryObj = {
   name: 'Candlestick chart',
-  render: () => mountStaticChart(CandlestickApp),
+  render: () => mountSpecChart(CandlestickApp),
   parameters: {
     docs: { description: { story: 'OHLC candlesticks — NVDA Apr–May 2024.' } },
   },
@@ -92,7 +92,7 @@ export const Candlestick: StoryObj = {
 
 export const Waterfall: StoryObj = {
   name: 'Waterfall chart',
-  render: () => mountStaticChart(WaterfallApp),
+  render: () => mountSpecChart(WaterfallApp),
   parameters: {
     docs: { description: { story: 'Annual P&L — cumulative bridge bars with +/- colouring.' } },
   },
@@ -100,7 +100,7 @@ export const Waterfall: StoryObj = {
 
 export const BulletChart: StoryObj = {
   name: 'Bullet chart',
-  render: () => mountStaticChart(BulletApp),
+  render: () => mountSpecChart(BulletApp),
   parameters: {
     docs: { description: { story: 'KPI vs target with comparative range bands.' } },
   },
@@ -108,7 +108,7 @@ export const BulletChart: StoryObj = {
 
 export const BumpChart: StoryObj = {
   name: 'Bump / rank chart',
-  render: () => mountStaticChart(BumpApp),
+  render: () => mountSpecChart(BumpApp),
   parameters: {
     docs: { description: { story: 'JS framework rankings over time — curveNatural rank lines.' } },
   },
@@ -116,7 +116,7 @@ export const BumpChart: StoryObj = {
 
 export const CorrelationMatrix: StoryObj = {
   name: 'Correlation matrix',
-  render: () => mountStaticChart(CorrelationMatrixApp),
+  render: () => mountSpecChart(CorrelationMatrixApp),
   parameters: {
     docs: {
       description: {
@@ -128,7 +128,7 @@ export const CorrelationMatrix: StoryObj = {
 
 export const DivergingStackedBar: StoryObj = {
   name: 'Diverging stacked bar',
-  render: () => mountStaticChart(DivergingStackedBarApp),
+  render: () => mountSpecChart(DivergingStackedBarApp),
   parameters: {
     docs: {
       description: { story: 'Likert survey responses — cumsum stacking, net score on hover.' },
@@ -138,7 +138,7 @@ export const DivergingStackedBar: StoryObj = {
 
 export const WindRose: StoryObj = {
   name: 'Wind rose',
-  render: () => mountStaticChart(WindRoseApp),
+  render: () => mountSpecChart(WindRoseApp),
   parameters: {
     docs: {
       description: { story: 'Wind frequency by direction — polar wedge segments with gap.' },
@@ -148,7 +148,7 @@ export const WindRose: StoryObj = {
 
 export const Streamgraph: StoryObj = {
   name: 'Streamgraph',
-  render: () => mountStaticChart(StreamgraphApp),
+  render: () => mountSpecChart(StreamgraphApp),
   parameters: {
     docs: {
       description: { story: 'JS framework downloads — flowing stacked areas around a baseline.' },
@@ -158,7 +158,7 @@ export const Streamgraph: StoryObj = {
 
 export const Radar: StoryObj = {
   name: 'Radar / spider chart',
-  render: () => mountStaticChart(RadarApp),
+  render: () => mountSpecChart(RadarApp),
   parameters: {
     docs: { description: { story: 'Language comparison across 5 dimensions.' } },
   },

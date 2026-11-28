@@ -1,0 +1,11 @@
+---
+import Card from '../apps/card/island';
+import Counter from '../apps/counter/island';
+---
+
+<Card client:load title="Hydrated">
+  <p>Body from Astro</p>
+  <small slot="footer">Foot</small>
+</Card>
+<Card client:load title="Nested"><Counter client:load start={5} /></Card>
+<Card title="Static"><p>Static body</p></Card>

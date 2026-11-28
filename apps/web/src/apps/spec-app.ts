@@ -1,9 +1,9 @@
 import type { View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
-import { compilePlot, plotTable } from '@opsydyn/foldkit-viz/plot';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
 import { Schema } from 'effect';
+
+import { inspectChart } from '../ui/inspect-chart/component';
 
 export const staticChart = (view: (h: Html.H<never>) => View.Content<never>) =>
   Html.component({
@@ -16,8 +16,5 @@ export const staticChart = (view: (h: Html.H<never>) => View.Content<never>) =>
     view,
   });
 
-export const specApp = (spec: PlotSpec) => {
-  const geometry = compilePlot(spec);
-  const table = plotTable(spec);
-  return staticChart((h) => plotChart(h, geometry, { summary: true, table }));
-};
+/** A gallery chart from a spec: static until it is hydrated, then its marks can be inspected. */
+export const specApp = (spec: PlotSpec) => inspectChart(spec);

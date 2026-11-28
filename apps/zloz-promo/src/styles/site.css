@@ -429,6 +429,24 @@ pre {
   gap: 64px;
   padding: 48px 0 64px;
 }
+.origin-pronunciation {
+  max-width: 45ch;
+  margin-block-end: 18px;
+  padding: 14px 16px;
+  border-inline-start: 3px solid var(--link);
+  background: var(--surface);
+  font-size: 14px;
+}
+.origin-pronunciation-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-block-end: 6px;
+}
+.origin-pronunciation strong {
+  font: 700 24px/1.15 var(--mono);
+}
 .origin p + p {
   margin-top: 18px;
 }

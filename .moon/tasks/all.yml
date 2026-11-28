@@ -7,6 +7,7 @@ implicitInputs:
   - '/package.json'
 
 taskOptions:
-  # Every task runs in CI whatever changed; moon's default runs only tasks it
-  # finds affected. Locally the cache decides what runs again.
+  # Every task that is asked for runs in CI whatever changed; moon's default runs
+  # only tasks it finds affected. Locally the cache decides what runs again.
+  # A pull request is narrowed by project instead, in tools/ci-scope.ts.
   runInCI: always

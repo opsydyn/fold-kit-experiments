@@ -363,10 +363,12 @@ test('root tests include the hook while strict checks and workspace tests stay i
   const commands = ci.jobs.check.steps.filter((step) => step.run);
   expect(commands.map((step) => step.run)).toEqual([
     'bun install --frozen-lockfile',
+    // Narrows a pull request to the projects it affects; tools/ci-scope.test.ts pins it.
+    'bun tools/ci-scope.ts',
     'bunx --no-install playwright install --with-deps --only-shell chromium',
     'bun run ci:check',
   ]);
-  expect(commands[1]['working-directory']).toBe('apps/zloz-team');
+  expect(commands[2]['working-directory']).toBe('apps/zloz-team');
 });
 
 test('trusted formatter allowlist matches all configured release components', async () => {

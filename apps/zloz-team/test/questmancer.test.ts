@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { Actor, Fixture } from '@opsydyn/zloz-server/test/fixture-contract';
 import { Schema } from 'effect';
 import { chromium, type Browser, type Locator, type WebSocketRoute } from 'playwright';
-import { expect as browserExpect } from 'playwright/test';
+import { expect as playwrightExpect } from 'playwright/test';
 
 import type { RoomView } from '../src/questmancer/contracts';
 import { stopLocalStack } from '../tools/stop-local-stack';
@@ -28,6 +28,8 @@ const inspectorEnabled = process.env.PUBLIC_QUESTMANCER_DEVTOOLS === '1';
 const interactive = inspectorEnabled && process.env.ZLOZ_QUESTMANCER_INSPECTOR_INTERACTIVE === '1';
 const inspectorFrame = 'iframe[title="Effect UI inspector"]';
 const fixtureTimeout = interactive ? 2_147_483_647 : 150_000;
+// Browser action timeouts do not cover assertions. A cold dev-server reload can delay hydration.
+const browserExpect = playwrightExpect.configure({ timeout: 25_000 });
 
 async function runQuestmancer() {
   const appPort = port();

@@ -58,15 +58,17 @@ fixture.
 
 Use `bun run test:questmancer-inspector` for the automated version. It picks
 Brasswick’s room heading and verifies the owning `QuestmancerTable` instance,
-the `ObservedRoom` update, the backdrop before and after, and the title
-command. Set `ZLOZ_QUESTMANCER_EVIDENCE` to save an inspector screenshot.
+the `ObservedRoom` update, the `connection.room.backdrop.title` diff, and
+the title command. Wicket keeps the last known room visible while offline.
+After reconnect, the inspector shows `connection._tag` changing from
+`Reconnecting` to `Live` as the room catches up in the same document.
+Set `ZLOZ_QUESTMANCER_EVIDENCE` to save screenshots of both field diffs.
 
 Each launch copies the tracked working files into a temporary directory and
 installs matching Effect UI, UI Kit and DevTools snapshots there. Rerun the
 command to pick up edits from the worktree. The launcher removes the temporary
 copy at exit. Normal builds use the published runtime pins. The overlay
-runs on the loopback development table with WebMCP disabled. Questmancer’s
-current model codec shows the diff as one serialized value.
+runs on the loopback development table with WebMCP disabled.
 
 ## Reviewed staging plan
 

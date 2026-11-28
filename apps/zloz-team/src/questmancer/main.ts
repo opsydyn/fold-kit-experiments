@@ -7,15 +7,16 @@ import { Effect, Schedule, Schema, Stream } from 'effect';
 import { boardView } from './board';
 import { boardEditor, fit, graphFor } from './board-state';
 import { baseArt } from './client-paths';
+import { RoomConnection, roomFor } from './connection';
 import {
   initialScene,
   mayMove,
   type BackdropJob,
-  type PartyLedgerEntry,
+  PartyLedgerEntry,
+  RoomView,
   seatNames,
   seats,
   type Participant,
-  type RoomView,
   type RoomNotice,
 } from './contracts';
 import {
@@ -42,34 +43,45 @@ type Props = typeof Props.Type;
 const Instructions =
   'Drag an available token, or focus it and use the arrow keys. Drag the scene to pan. Scroll to zoom.';
 
-type StartRequest = { id: string; prompt: string };
-type BackdropRequest = StartRequest & { kind: 'backdrop'; title: string };
-type BackdropComposer = Readonly<{
-  title: string;
-  prompt: string;
-  attempt: BackdropRequest | null;
-  action: 'idle' | 'starting' | 'revealing';
-  status: string;
-}>;
-type Model = Readonly<{
-  editor: EditorState;
-  authoringUrl: string;
-  participant: Participant;
-  room: RoomView | null;
-  connection: 'connecting' | 'live' | 'reconnecting' | 'denied';
-  prompt: string;
-  attempt: StartRequest | null;
-  busy: boolean;
-  status: string;
-  backdropComposer: BackdropComposer;
-  ledger: LedgerModel;
-  partyEntries: readonly PartyLedgerEntry[] | null;
-  partyRefreshFailed: boolean;
-  dragVersion: number | null;
-  movement: 'idle' | 'sending' | number;
-}>;
-// SAFETY: Astro hydration restores the JSON snapshot this component produced in init.
-const ModelSchema = Schema.fromJsonString(Schema.Unknown) as Schema.Codec<Model, string>;
+const StartRequest = Schema.Struct({ id: Schema.String, prompt: Schema.String });
+const ModelSchema = Schema.Struct({
+  connection: RoomConnection,
+  authoringUrl: Schema.String,
+  participant: Schema.Union([
+    Schema.Struct({ role: Schema.Literal('dm'), joined: Schema.Literal(true) }),
+    Schema.Struct({
+      role: Schema.Literal('player'),
+      seat: Schema.Literals(seats),
+      joined: Schema.Boolean,
+    }),
+  ]),
+  // SAFETY: Astro hydrates the editor's own snapshot. JSON omits its explicit undefined fields.
+  editor: Schema.fromJsonString(Schema.Unknown) as Schema.Codec<EditorState, string>,
+  // SAFETY: Astro hydrates the Ledger snapshot produced by this component.
+  ledger: Schema.fromJsonString(Schema.Unknown) as Schema.Codec<LedgerModel, string>,
+  prompt: Schema.String,
+  attempt: Schema.NullOr(StartRequest),
+  busy: Schema.Boolean,
+  status: Schema.String,
+  backdropComposer: Schema.Struct({
+    title: Schema.String,
+    prompt: Schema.String,
+    attempt: Schema.NullOr(
+      Schema.Struct({
+        ...StartRequest.fields,
+        kind: Schema.Literal('backdrop'),
+        title: Schema.String,
+      }),
+    ),
+    action: Schema.Literals(['idle', 'starting', 'revealing']),
+    status: Schema.String,
+  }),
+  partyEntries: Schema.NullOr(Schema.Array(PartyLedgerEntry)),
+  partyRefreshFailed: Schema.Boolean,
+  dragVersion: Schema.NullOr(Schema.Number),
+  movement: Schema.Union([Schema.Literals(['idle', 'sending']), Schema.Number]),
+});
+type Model = typeof ModelSchema.Type;
 type Update = Readonly<{ model: Model; commands?: readonly Command.Command<Message>[] }>;
 const Message = UiSchema.TaggedEnum({
   ObservedBoardInput: { input: BrowserInput },
@@ -172,8 +184,7 @@ function init({ authoringUrl, seat }: Props): Update {
       authoringUrl,
       participant,
       editor: boardEditor(initialScene),
-      room: null,
-      connection: 'connecting',
+      connection: RoomConnection.Connecting(),
       prompt: '',
       attempt: null,
       busy: false,
@@ -190,7 +201,8 @@ function init({ authoringUrl, seat }: Props): Update {
 }
 
 function reconcile(model: Model): Model {
-  const { room, editor, movement } = model;
+  const { connection, editor, movement } = model;
+  const room = roomFor(connection);
   if (
     !room ||
     editor.gesture.type !== 'idle' ||
@@ -214,27 +226,40 @@ const resultError = (value: Schema.Json) =>
   Schema.is(ErrorResponse)(value) ? value.error : 'Connection interrupted. Try again.';
 
 function update(model: Model, message: Message): Update {
-  const { participant, authoringUrl } = model;
+  const { participant, authoringUrl, connection } = model;
   const { role } = participant;
+  const room = roomFor(connection);
   const send = (request: { action: string; payload: Schema.Json }) =>
     Send.make({ authoringUrl, ...request });
   return Message.match(message, {
     ObservedRoom: ({ result }) => {
       // SAFETY: The subscription emits this message only with a successful room response.
       const reply = result as ApiResult;
-      // SAFETY: The successful room endpoint returns the room projection.
-      const room = reply.value as RoomView;
-      if (room.version < (model.room?.version ?? -1)) return { model };
-      return { model: reconcile({ ...model, room, connection: 'live' }) };
+      const observed = reply.value;
+      if (
+        RoomConnection.is('Denied')(connection) ||
+        !Schema.is(RoomView)(observed) ||
+        observed.version < (room?.version ?? -1)
+      )
+        return { model };
+      return {
+        model: reconcile({ ...model, connection: RoomConnection.Live({ room: observed }) }),
+      };
     },
-    InterruptedRoomConnection: (): Update => ({
-      model: { ...model, connection: 'reconnecting', partyRefreshFailed: true },
-    }),
+    InterruptedRoomConnection: (): Update =>
+      RoomConnection.is('Denied')(connection)
+        ? { model }
+        : {
+            model: {
+              ...model,
+              connection: RoomConnection.Reconnecting({ lastKnownRoom: room }),
+              partyRefreshFailed: true,
+            },
+          },
     LostRoomAccess: (): Update => ({
       model: {
         ...model,
-        connection: 'denied',
-        room: null,
+        connection: RoomConnection.Denied(),
         editor: boardEditor(initialScene),
         partyEntries: null,
         ledger: initialLedger,
@@ -249,7 +274,7 @@ function update(model: Model, message: Message): Update {
           : model.editor;
       const editor = updateEditor(start, event, {
         canMoveNode: (node) =>
-          !model.room || model.movement !== 'idle' || !mayMove(participant, node.id)
+          !room || model.movement !== 'idle' || !mayMove(participant, node.id)
             ? 'You cannot move this token right now.'
             : null,
       });
@@ -259,7 +284,7 @@ function update(model: Model, message: Message): Update {
           event.size.height !== model.editor.surface?.height);
       if (measured) return { model: { ...model, editor: fit(editor, event.size) } };
       if (event.type === 'NodeDragStarted') {
-        const token = model.room?.tokens.find(({ id }) => id === event.id);
+        const token = room?.tokens.find(({ id }) => id === event.id);
         return { model: { ...model, editor, dragVersion: token?.positionVersion ?? null } };
       }
       if (
@@ -276,7 +301,7 @@ function update(model: Model, message: Message): Update {
           : event.type === 'PointerReleased' && started.type === 'node-drag'
             ? started.ids[0]
             : undefined;
-      const token = model.room?.tokens.find((entry) => entry.id === id);
+      const token = room?.tokens.find((entry) => entry.id === id);
       const next = editor.graph.nodes.find((node) => node.id === id);
       const updated = { ...model, editor, dragVersion: null };
       if (
@@ -350,7 +375,6 @@ function update(model: Model, message: Message): Update {
       };
     },
     ClickedReveal: ({ id, style }) => {
-      const room = model.room;
       const job = room?.backdropJob;
       const composer = model.backdropComposer;
       if (
@@ -471,7 +495,8 @@ function update(model: Model, message: Message): Update {
 }
 
 function awaitingGeneration(model: Model) {
-  return model.room?.job?.status === 'pending' && model.room.job.id !== model.attempt?.id;
+  const job = roomFor(model.connection)?.job;
+  return job?.status === 'pending' && job.id !== model.attempt?.id;
 }
 
 function targetsCurrentRoom(room: RoomView, job: BackdropJob) {
@@ -480,7 +505,7 @@ function targetsCurrentRoom(room: RoomView, job: BackdropJob) {
 
 function canGenerateBackdrop(model: Model) {
   const composer = model.backdropComposer;
-  const job = model.room?.backdropJob;
+  const job = roomFor(model.connection)?.backdropJob;
   return (
     composer.action === 'idle' &&
     composer.title.trim().length > 0 &&
@@ -601,7 +626,7 @@ function backdropPanel(model: Model, room: RoomView, h: Html.H<Message>) {
 }
 
 function spritePanel(model: Model, h: Html.H<Message>) {
-  const job = model.room?.job;
+  const job = roomFor(model.connection)?.job;
   return h.aside.class('sprite-panel').children(
     h.h2.children('Pip’s artwork'),
     h.label.attr('for', 'sprite-prompt').children('Describe the sprite'),
@@ -654,9 +679,10 @@ function spritePanel(model: Model, h: Html.H<Message>) {
 }
 
 function view(h: Html.H<Message>, model: Model) {
-  const { authoringUrl, participant } = model;
+  const { authoringUrl, participant, connection } = model;
   const { role } = participant;
-  const backdrop = model.room?.backdrop ?? initialScene.backdrop;
+  const room = roomFor(connection);
+  const backdrop = room?.backdrop ?? initialScene.backdrop;
   const backdropUrl =
     backdrop.style === 'generated'
       ? authoringUrl + 'assets/' + backdrop.assetId
@@ -680,7 +706,7 @@ function view(h: Html.H<Message>, model: Model) {
       h.div
         .class('scene-actions')
         .children(
-          ...(model.room ? [h.a.attr('href', '#librarians-ledger').children('Ledger')] : []),
+          ...(room ? [h.a.attr('href', '#librarians-ledger').children('Ledger')] : []),
           h.button
             .attr('type', 'button')
             .on('click', Message.ClickedFitScene())
@@ -696,11 +722,11 @@ function view(h: Html.H<Message>, model: Model) {
           descriptionId: 'questmancer-live-instructions',
           onInput: (input) => Message.ObservedBoardInput({ input }),
           canMoveNode: (node) =>
-            !model.room || model.movement !== 'idle' || !mayMove(participant, node.id)
+            !room || model.movement !== 'idle' || !mayMove(participant, node.id)
               ? 'You cannot move this token right now.'
               : null,
           artFor: (id) => {
-            const token = model.room?.tokens.find((entry) => entry.id === id);
+            const token = room?.tokens.find((entry) => entry.id === id);
             return token?.assetId
               ? authoringUrl + 'assets/' + token.assetId
               : baseArt + id + '.png';
@@ -722,35 +748,37 @@ function view(h: Html.H<Message>, model: Model) {
           .attr('role', 'status')
           .class('room-status')
           .children(
-            model.connection === 'reconnecting'
-              ? 'Reconnecting to the room…'
-              : model.connection === 'denied'
-                ? 'Room access ended. Return to your team to join again.'
-                : '',
+            RoomConnection.match(connection, {
+              Connecting: () => '',
+              Live: () => '',
+              Reconnecting: () => 'Reconnecting to the room…',
+              Denied: () => 'Room access ended. Return to your team to join again.',
+            }),
           ),
-        ...(role === 'dm' && model.room
+        ...(role === 'dm' && room
           ? [
               ledgerView(h, model.ledger, backdrop, authoringUrl, (message) =>
                 Message.ObservedLedgerInput({ message }),
               ),
             ]
           : []),
-        ...(role === 'player' && model.room
+        ...(role === 'player' && room
           ? [partyLedgerView(h, model.partyEntries, model.partyRefreshFailed, authoringUrl)]
           : []),
       ),
-      ...(role === 'dm' && model.room
+      ...(role === 'dm' && room
         ? [
             h.div
               .class('authoring-panel')
-              .children(backdropPanel(model, model.room, h), spritePanel(model, h)),
+              .children(backdropPanel(model, room, h), spritePanel(model, h)),
           ]
         : []),
     ),
   );
 }
 
-const roomTitle = (model: Model) => (model.room?.backdrop ?? initialScene.backdrop).title;
+const roomTitle = (model: Model) =>
+  (roomFor(model.connection)?.backdrop ?? initialScene.backdrop).title;
 
 export const QuestmancerTable = Html.component({
   name: 'QuestmancerTable',
@@ -770,7 +798,7 @@ export const QuestmancerTable = Html.component({
       : step.run(ReflectRoomTitle.make({ title: roomTitle(result.model) }));
   },
   subscriptions: ({ model }) => [
-    model.connection !== 'denied' &&
+    !RoomConnection.is('Denied')(model.connection) &&
       Subscription.make(
         'QuestmancerRoom',
         [model.authoringUrl, model.participant.role] as const,

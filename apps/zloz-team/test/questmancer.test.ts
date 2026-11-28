@@ -523,8 +523,14 @@ async function runQuestmancer() {
         await browserExpect(inspector.getByText(/From Subscription QuestmancerRoom/)).toBeVisible();
         await inspector.getByRole('tab', { name: /^Model/ }).click();
         const model = inspector.getByRole('tabpanel', { name: /^Model/ });
-        await browserExpect(model.locator('del')).toContainText('The Aurora Gate');
-        await browserExpect(model.locator('ins')).toContainText('The Moonwell Observatory');
+        await model.getByRole('button', { name: /^connection(?:,|$)/ }).click();
+        await model.getByRole('button', { name: /^room(?:,|$)/ }).click();
+        await model.getByRole('button', { name: /^backdrop(?:,|$)/ }).click();
+        const title = model.locator('[data-change="changed"]').filter({ hasText: /^title/ });
+        await browserExpect(title.locator('del')).toHaveText('"The Aurora Gate"');
+        await browserExpect(title.locator('ins')).toHaveText('"The Moonwell Observatory"');
+        await title.scrollIntoViewIfNeeded();
+        await capture(brasswickPage.locator(inspectorFrame), 'devtools-reveal-fields');
         await inspector.getByRole('tab', { name: /^Commands/ }).click();
         const commands = inspector.getByRole('tabpanel', { name: /^Commands/ });
         await browserExpect(commands).toContainText('QuestmancerReflectRoomTitle');
@@ -545,11 +551,32 @@ async function runQuestmancer() {
       await browserExpect(
         wicketPage.getByRole('heading', { name: 'The Aurora Gate' }),
       ).toBeVisible();
+      const wicketDocument = await wicketPage.evaluate(() => performance.timeOrigin);
       wicketDisconnected = false;
       await browserExpect.poll(() => wicketConnections).toBe(2);
       await browserExpect(
         wicketPage.getByRole('heading', { name: 'The Moonwell Observatory', exact: true }),
       ).toBeVisible();
+      expect(await wicketPage.evaluate(() => performance.timeOrigin)).toBe(wicketDocument);
+      await browserExpect(wicketPage.getByText('Reconnecting to the room…')).toHaveCount(0);
+      if (inspectorEnabled) {
+        const reconnectInspector = wicketPage.frameLocator(inspectorFrame);
+        await reconnectInspector
+          .getByRole('button', { name: 'Pick an element on the page' })
+          .click();
+        await wicketPage.getByRole('heading', { name: 'The Moonwell Observatory' }).click();
+        await reconnectInspector
+          .getByRole('button', { name: /ObservedRoom/ })
+          .first()
+          .click();
+        await reconnectInspector.getByRole('tab', { name: /^Model/ }).click();
+        const model = reconnectInspector.getByRole('tabpanel', { name: /^Model/ });
+        await model.getByRole('button', { name: /^connection(?:,|$)/ }).click();
+        const tag = model.locator('[data-change="changed"]').filter({ hasText: /^_tag/ });
+        await browserExpect(tag.locator('del')).toHaveText('"Reconnecting"');
+        await browserExpect(tag.locator('ins')).toHaveText('"Live"');
+        await capture(wicketPage.locator(inspectorFrame), 'devtools-reconnect-fields');
+      }
 
       const generated = await read(api + 'assets/' + job.assetId, wicket.cookie);
       expect(generated.status).toBe(200);

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { Actor, Fixture } from '@opsydyn/zloz-server/test/fixture-contract';
 import { Schema } from 'effect';
 import { chromium, type Browser, type Locator, type WebSocketRoute } from 'playwright';
-import { expect as browserExpect } from 'playwright/test';
+import { expect as playwrightExpect } from 'playwright/test';
 
 import type { RoomView } from '../src/questmancer/contracts';
 import { stopLocalStack } from '../tools/stop-local-stack';
@@ -28,6 +28,8 @@ const inspectorEnabled = process.env.PUBLIC_QUESTMANCER_DEVTOOLS === '1';
 const interactive = inspectorEnabled && process.env.ZLOZ_QUESTMANCER_INSPECTOR_INTERACTIVE === '1';
 const inspectorFrame = 'iframe[title="Effect UI inspector"]';
 const fixtureTimeout = interactive ? 2_147_483_647 : 150_000;
+// Browser action timeouts do not cover assertions. A cold dev-server reload can delay hydration.
+const browserExpect = playwrightExpect.configure({ timeout: 25_000 });
 
 async function runQuestmancer() {
   const appPort = port();
@@ -222,6 +224,9 @@ async function runQuestmancer() {
         );
       });
       const artwork = dm.locator('.scene-art');
+      await browserExpect(
+        dm.locator('astro-island:not([ssr])').filter({ has: artwork }),
+      ).toHaveCount(1);
       await dm.getByRole('button', { name: 'Fit scene', exact: true }).click();
       const fitted = await artwork.evaluate((node) => getComputedStyle(node).transform);
       await dm.getByRole('button', { name: 'Zoom in', exact: true }).press('Enter');
@@ -378,8 +383,10 @@ async function runQuestmancer() {
 
       const pages = invitedPages;
       for (const [index, page] of pages.entries()) {
-        await page.goto(origin + '/app');
+        await page.goto(origin + '/app', { waitUntil: 'commit' });
         await page.getByRole('link', { name: 'Join party', exact: true }).click();
+        // Let the dev server finish loading the lobby before submitting its native form.
+        await page.waitForLoadState('networkidle');
         await page.getByRole('button', { name: 'Join party', exact: true }).click();
         await browserExpect(page).toHaveURL(origin + lobby + '/table');
         await browserExpect(
@@ -518,8 +525,14 @@ async function runQuestmancer() {
         await browserExpect(inspector.getByText(/From Subscription QuestmancerRoom/)).toBeVisible();
         await inspector.getByRole('tab', { name: /^Model/ }).click();
         const model = inspector.getByRole('tabpanel', { name: /^Model/ });
-        await browserExpect(model.locator('del')).toContainText('The Aurora Gate');
-        await browserExpect(model.locator('ins')).toContainText('The Moonwell Observatory');
+        await model.getByRole('button', { name: /^connection(?:,|$)/ }).click();
+        await model.getByRole('button', { name: /^room(?:,|$)/ }).click();
+        await model.getByRole('button', { name: /^backdrop(?:,|$)/ }).click();
+        const title = model.locator('[data-change="changed"]').filter({ hasText: /^title/ });
+        await browserExpect(title.locator('del')).toHaveText('"The Aurora Gate"');
+        await browserExpect(title.locator('ins')).toHaveText('"The Moonwell Observatory"');
+        await title.scrollIntoViewIfNeeded();
+        await capture(brasswickPage.locator(inspectorFrame), 'devtools-reveal-fields');
         await inspector.getByRole('tab', { name: /^Commands/ }).click();
         const commands = inspector.getByRole('tabpanel', { name: /^Commands/ });
         await browserExpect(commands).toContainText('QuestmancerReflectRoomTitle');
@@ -540,11 +553,32 @@ async function runQuestmancer() {
       await browserExpect(
         wicketPage.getByRole('heading', { name: 'The Aurora Gate' }),
       ).toBeVisible();
+      const wicketDocument = await wicketPage.evaluate(() => performance.timeOrigin);
       wicketDisconnected = false;
       await browserExpect.poll(() => wicketConnections).toBe(2);
       await browserExpect(
         wicketPage.getByRole('heading', { name: 'The Moonwell Observatory', exact: true }),
       ).toBeVisible();
+      expect(await wicketPage.evaluate(() => performance.timeOrigin)).toBe(wicketDocument);
+      await browserExpect(wicketPage.getByText('Reconnecting to the room…')).toHaveCount(0);
+      if (inspectorEnabled) {
+        const reconnectInspector = wicketPage.frameLocator(inspectorFrame);
+        await reconnectInspector
+          .getByRole('button', { name: 'Pick an element on the page' })
+          .click();
+        await wicketPage.getByRole('heading', { name: 'The Moonwell Observatory' }).click();
+        await reconnectInspector
+          .getByRole('button', { name: /ObservedRoom/ })
+          .first()
+          .click();
+        await reconnectInspector.getByRole('tab', { name: /^Model/ }).click();
+        const model = reconnectInspector.getByRole('tabpanel', { name: /^Model/ });
+        await model.getByRole('button', { name: /^connection(?:,|$)/ }).click();
+        const tag = model.locator('[data-change="changed"]').filter({ hasText: /^_tag/ });
+        await browserExpect(tag.locator('del')).toHaveText('"Reconnecting"');
+        await browserExpect(tag.locator('ins')).toHaveText('"Live"');
+        await capture(wicketPage.locator(inspectorFrame), 'devtools-reconnect-fields');
+      }
 
       const generated = await read(api + 'assets/' + job.assetId, wicket.cookie);
       expect(generated.status).toBe(200);

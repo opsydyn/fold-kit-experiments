@@ -383,8 +383,17 @@ async function runQuestmancer() {
 
       const pages = invitedPages;
       for (const [index, page] of pages.entries()) {
-        await page.goto(origin + '/app', { waitUntil: 'commit' });
-        await page.getByRole('link', { name: 'Join party', exact: true }).click();
+        const joinParty = page.getByRole('link', { name: 'Join party', exact: true });
+        // A cold Vite reload can interrupt navigation. Retry only the read-only trip home.
+        await browserExpect(async () => {
+          if (page.url() === origin + team) {
+            await page
+              .getByRole('link', { name: 'Your teams', exact: true })
+              .click({ timeout: 5_000 });
+          }
+          await browserExpect(joinParty).toBeVisible({ timeout: 5_000 });
+        }).toPass({ timeout: 25_000 });
+        await joinParty.click();
         // Let the dev server finish loading the lobby before submitting its native form.
         await page.waitForLoadState('networkidle');
         await page.getByRole('button', { name: 'Join party', exact: true }).click();

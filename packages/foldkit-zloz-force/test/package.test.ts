@@ -91,41 +91,49 @@ console.log('force-consumer-ok');
 `;
     const consumer = path.join(directory, 'consumer.ts');
     await writeFile(consumer, source);
-    const tsc = path.join(root, 'packages/foldkit-zloz-force/node_modules/.bin/tsc');
+    const tsc = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
+    // Run Node directly so compiler output is visible even if the child stalls.
+    const compile = async (label: string, args: readonly string[]) => {
+      console.info(`[force-consumer] TypeScript ${label}`);
+      const started = performance.now();
+      const compiler = Bun.spawn(['node', tsc, ...args, consumer], {
+        cwd: directory,
+        stdin: 'ignore',
+        stdout: 'inherit',
+        stderr: 'inherit',
+        timeout: 120_000,
+        killSignal: 'SIGKILL',
+      });
+      const code = await compiler.exited;
+      if (code !== 0) {
+        const elapsed = Math.round(performance.now() - started);
+        throw new Error(
+          `TypeScript ${label} failed after ${elapsed}ms (${compiler.signalCode ?? code}).`,
+        );
+      }
+    };
     for (const resolution of ['Bundler', 'NodeNext']) {
-      console.info(`[force-consumer] TypeScript ${resolution}`);
-      await exec(
-        tsc,
-        [
-          '--noEmit',
-          '--strict',
-          '--skipLibCheck',
-          '--target',
-          'ES2022',
-          '--module',
-          resolution === 'NodeNext' ? 'NodeNext' : 'ESNext',
-          '--moduleResolution',
-          resolution,
-          consumer,
-        ],
-        bound(120_000, directory),
-      );
-    }
-    console.info('[force-consumer] TypeScript emit');
-    await exec(
-      tsc,
-      [
+      await compile(resolution, [
+        '--noEmit',
+        '--strict',
         '--skipLibCheck',
         '--target',
         'ES2022',
         '--module',
-        'NodeNext',
-        '--outDir',
-        'compiled',
-        consumer,
-      ],
-      bound(120_000, directory),
-    );
+        resolution === 'NodeNext' ? 'NodeNext' : 'ESNext',
+        '--moduleResolution',
+        resolution,
+      ]);
+    }
+    await compile('emit', [
+      '--skipLibCheck',
+      '--target',
+      'ES2022',
+      '--module',
+      'NodeNext',
+      '--outDir',
+      'compiled',
+    ]);
     for (const runtime of ['node', 'bun']) {
       console.info(`[force-consumer] ${runtime} execution`);
       const result = await exec(

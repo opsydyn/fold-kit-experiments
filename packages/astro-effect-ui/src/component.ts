@@ -4,6 +4,7 @@ import { Data } from 'effect';
 
 export class IslandRendererError extends Data.TaggedError('IslandRendererError')<{
   readonly message: string;
+  readonly cause?: unknown;
 }> {}
 
 export type IslandProps = object;

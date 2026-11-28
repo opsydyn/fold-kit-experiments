@@ -27,7 +27,17 @@ export default {
     const rendered = await Effect.runPromise(
       HtmlServer.renderToHtml(asIslandComponent(component), props, { static: isPrerendered }),
     );
-    if (!metadata?.hydrate) return { html: rendered.html };
+    if (!metadata?.hydrate) {
+      // `model` is absent when the root failed or was deferred to the browser. With no
+      // client directive nothing will ever render it, so the page would carry a hole.
+      if (rendered.model === undefined) {
+        const message = `${metadata?.displayName ?? component.definition.name} rendered nothing on the server and has no client directive.`;
+        // A build stops rather than publish the hole; a request is still answered.
+        if (isPrerendered) throw new IslandRendererError({ message });
+        console.error(`[astro-effect-ui] ${message}`);
+      }
+      return { html: rendered.html };
+    }
     const state = HtmlServer.serializeState(rendered.state);
     return {
       html: `<div data-effect-ui-root>${rendered.html}</div><script type="application/json" data-effect-ui-state>${state}</script>`,

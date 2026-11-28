@@ -28,6 +28,8 @@ The [force eligibility advisory](../../.github/workflows/force-eligibility-advis
 
 The [Mermaid label advisory](../../.github/workflows/mermaid-labels-advisory.yml) runs the public exporter suite with three label replacements: empty text, unchanged input and the literal `xyzzy`. With the pinned tool installed, run `bun moon run foldkit-zloz:build` followed by `python3 -B tools/mutant-cafe/mermaid_labels.py "$(mktemp -d)"` to collect the verdicts and per-mutant JUnit reports.
 
+The [ELK routes advisory](../../.github/workflows/elk-routes-advisory.yml) replays an empty route, a single point at the origin, and a custom replacement that omits each section’s bends. With the pinned tool installed, run `bun moon run foldkit-zloz:build`, then `python3 -B tools/mutant-cafe/elk_routes.py "$(mktemp -d)"` to collect the layout suite’s control and three JUnit reports.
+
 ## P0 tests
 
 Use the shared Vitest tag `{ tags: ['p0'] }` on a test when its failure would justify holding a release. Name the user impact in the test. The first two [Zloz history tests tagged P0](../../apps/zloz-demo/test/history.test.ts) protect the working document and undo history when someone reviews an older edition and returns to the present.

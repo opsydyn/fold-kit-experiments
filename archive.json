@@ -4583,6 +4583,82 @@
     ]
   },
   {
+    "workspace": "packages/foldkit-dash",
+    "selected": 7,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46198608604,
+    "attempt": 1,
+    "commit": "0fdfe7887a4d3c205de96281e0f9a52014512560",
+    "startedAt": "2026-11-28T22:50:04Z",
+    "reportSha256": "85b2307048052edc9eebb1d510dec89b588ae205bf49bcc05f73a5a52bb71979",
+    "entries": [
+      {
+        "id": "0b3fd077727c4abd44376700",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with 1"
+      },
+      {
+        "id": "58be5b45479f11c961ad6401",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with 0"
+      },
+      {
+        "id": "71394b5bd8f8930e2344aec3",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with false"
+      },
+      {
+        "id": "a51ef1599c896b66b6f898ab",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with \"\""
+      },
+      {
+        "id": "b4be9dffdff22c336a69bf3c",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with text"
+      },
+      {
+        "id": "cd03b1bdffed42ee2ea9ace2",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with null"
+      },
+      {
+        "id": "d8bf5dd29bbb8d3ad404ba52",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with \"xyzzy\""
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-viz",
     "selected": 3,
     "budgetSkipped": 0,

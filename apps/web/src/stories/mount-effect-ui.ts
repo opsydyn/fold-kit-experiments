@@ -1,7 +1,7 @@
 import { BrowserHost } from '@effect/ui/html';
 import { Effect, Exit, Scope } from 'effect';
 
-import type { staticChart } from '../apps/spec-app';
+import type { specApp, staticChart } from '../apps/spec-app';
 
 export function mountEffectUi(
   // Storybook owns the scope and the callback supplies the mount.
@@ -31,5 +31,10 @@ export function mountEffectUi(
 }
 
 export function mountStaticChart(chart: ReturnType<typeof staticChart>): HTMLElement {
+  return mountEffectUi((host) => BrowserHost.mountEffect(chart, {}, host, { head: false }));
+}
+
+/** Mounts a gallery chart from a spec, whose marks can be inspected. */
+export function mountSpecChart(chart: ReturnType<typeof specApp>): HTMLElement {
   return mountEffectUi((host) => BrowserHost.mountEffect(chart, {}, host, { head: false }));
 }

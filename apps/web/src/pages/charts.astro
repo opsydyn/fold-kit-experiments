@@ -52,6 +52,9 @@ import * as gridStyles from '../apps/charts/charts.css';
 import Layout from '../layouts/Layout.astro';
 import * as layoutStyles from '../layouts/layout.css';
 
+// The gallery's data is fixed, so the page is built once and served as a file.
+export const prerender = true;
+
 /** Standalone explorations, each its own page; the gallery below embeds the small charts. */
 const explorations = [
   {
@@ -136,151 +139,151 @@ const idOf = (href: string): string => `exploration${href.replaceAll('/', '-')}`
   <div class={gridStyles.grid}>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Budget breakdown</p>
-      <DonutApp />
+      <DonutApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Monthly figures</p>
-      <BarApp />
+      <BarApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Monthly trend</p>
-      <LineApp />
+      <LineApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Monthly revenue</p>
-      <AreaApp />
+      <AreaApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Experience vs salary</p>
-      <ScatterApp />
+      <ScatterApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Price vs rating by sales</p>
-      <BubbleApp />
+      <BubbleApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>JS ecosystem</p>
-      <ForceGraphApp />
+      <ForceGraphApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Language comparison</p>
-      <RadarApp />
+      <RadarApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Tech revenue by segment</p>
-      <TreemapApp />
+      <TreemapApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>JS framework downloads</p>
-      <StreamgraphApp />
+      <StreamgraphApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Tech market cap by sector</p>
-      <SunburstApp />
+      <SunburstApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Traffic by hour &amp; day</p>
-      <HeatmapApp />
+      <HeatmapApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Tech sector cross-investment</p>
-      <ChordApp />
+      <ChordApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>UK energy flow</p>
-      <SankeyApp />
+      <SankeyApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Language families</p>
-      <PackedCirclesApp />
+      <PackedCirclesApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Salary by level</p>
-      <BoxPlotApp />
+      <BoxPlotApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>NVDA Apr – May</p>
-      <CandlestickApp />
+      <CandlestickApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Annual P&amp;L</p>
-      <WaterfallApp />
+      <WaterfallApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>System metrics</p>
-      <GaugeApp />
+      <GaugeApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Car comparison</p>
-      <ParallelCoordsApp />
+      <ParallelCoordsApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>2025 commit activity</p>
-      <CalendarHeatmapApp />
+      <CalendarHeatmapApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Stock price — zoom &amp; pan</p>
-      <ZoomableLineApp client:load />
+      <ZoomableLineApp client:visible />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Phyllotaxis — zoom &amp; mini map</p>
-      <PhyllotaxisApp client:load />
+      <PhyllotaxisApp client:visible />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Salary distribution</p>
-      <HistogramApp />
+      <HistogramApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>MPG vs horsepower by origin</p>
-      <SymbolScatterApp />
+      <SymbolScatterApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Frontend tech stack</p>
-      <TidyTreeApp />
+      <TidyTreeApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Product launch timeline</p>
-      <TimelineApp />
+      <TimelineApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Salary by level</p>
-      <ViolinApp />
+      <ViolinApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Indo-European language family</p>
-      <RadialTreeApp />
+      <RadialTreeApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>npm packages — downloads vs stars</p>
-      <LogScatterApp />
+      <LogScatterApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Curve interpolation types</p>
-      <CurveComparisonApp />
+      <CurveComparisonApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Monthly revenue growth</p>
-      <DivergingBarApp />
+      <DivergingBarApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>API response times</p>
-      <ThresholdBarApp />
+      <ThresholdBarApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Easing functions</p>
-      <EasingCurvesApp client:load />
+      <EasingCurvesApp client:visible />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Color space interpolation</p>
-      <ColorSpacesApp client:load />
+      <ColorSpacesApp client:visible />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Bivariate density contour</p>
-      <DensityContourApp />
+      <DensityContourApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Voronoi diagram</p>
-      <VoronoiDiagramApp />
+      <VoronoiDiagramApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Map projections</p>
@@ -288,47 +291,47 @@ const idOf = (href: string): string => `exploration${href.replaceAll('/', '-')}`
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>KPI vs targets</p>
-      <BulletApp />
+      <BulletApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>JS framework rankings</p>
-      <BumpApp />
+      <BumpApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>JS tooling dependency network</p>
-      <ArcDiagramApp />
+      <ArcDiagramApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell} id="linked-views">
       <p class={gridStyles.cellLabel}>Experience vs salary — linked views</p>
-      <LinkedChartsApp client:load />
+      <LinkedChartsApp client:visible />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Response time — brush filter</p>
-      <HistogramBrushApp client:load />
+      <HistogramBrushApp client:visible />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Developer survey — Likert responses</p>
-      <DivergingStackedBarApp />
+      <DivergingStackedBarApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Tech stock return correlations</p>
-      <CorrelationMatrixApp />
+      <CorrelationMatrixApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Wind frequency by direction</p>
-      <WindRoseApp />
+      <WindRoseApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Animated bar chart — tween entry</p>
-      <AnimatedBarApp client:load />
+      <AnimatedBarApp client:visible />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>US state GDP index tile grid</p>
-      <TileGridMapApp />
+      <TileGridMapApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>World internet penetration</p>
-      <ChoroplethApp />
+      <ChoroplethApp client:interaction={{ hover: true }} />
     </div>
   </div>
 </Layout>

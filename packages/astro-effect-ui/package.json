@@ -5,12 +5,15 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./component": "./src/component.ts"
+    "./component": "./src/component.ts",
+    "./runtime": "./src/runtime.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsdown && bun tools/stage-package.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "size:check": "bun tools/size-budget.ts",
+    "size:write": "bun tools/size-budget.ts --write"
   },
   "dependencies": {
     "@effect/ui": "catalog:",

@@ -5,7 +5,7 @@ import { Chart as ChoroplethApp } from '../apps/choropleth/main';
 import { Chart as MapProjectionsApp } from '../apps/map-projections/main';
 import { Chart as TileGridMapApp } from '../apps/tile-grid-map/main';
 import { ZoomableChoropleth as ZoomableChoroplethApp } from '../apps/zoomable-choropleth/main';
-import { mountEffectUi, mountStaticChart } from './mount-effect-ui';
+import { mountEffectUi, mountSpecChart, mountStaticChart } from './mount-effect-ui';
 
 export default {
   title: 'Charts/Geographic',
@@ -25,7 +25,7 @@ export const MapProjections: StoryObj = {
 
 export const ChoroplethMap: StoryObj = {
   name: 'Choropleth world map',
-  render: () => mountStaticChart(ChoroplethApp),
+  render: () => mountSpecChart(ChoroplethApp),
   parameters: {
     docs: {
       description: {
@@ -54,7 +54,7 @@ export const ZoomableChoroplethMap: StoryObj = {
 
 export const TileGridMap: StoryObj = {
   name: 'Tile grid map',
-  render: () => mountStaticChart(TileGridMapApp),
+  render: () => mountSpecChart(TileGridMapApp),
   parameters: {
     docs: {
       description: {

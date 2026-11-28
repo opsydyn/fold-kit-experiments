@@ -1,7 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test';
 
+/** The gallery's interactive charts hydrate when they scroll into view. */
 async function hydrated(island: Locator) {
   await expect(island.locator('[data-effect-ui-root]')).toHaveCount(1);
+  await island.scrollIntoViewIfNeeded();
   await expect(island).not.toHaveAttribute('ssr');
 }
 
@@ -222,4 +224,54 @@ test('complexity field inspects, selects and clears an orbit mark from the keybo
   await expect(
     page.getByRole('table', { name: 'Modules by systemic risk' }).getByRole('row'),
   ).toHaveCount(43);
+});
+
+test('a gallery chart stays static until it is pointed at, then reads out its marks', async ({
+  page,
+}) => {
+  const scripts: Array<string> = [];
+  page.on('response', (response) => {
+    if (/\/(?:@id|_astro|node_modules|src)\/.*(?:effect|foldkit-viz)/.test(response.url())) {
+      scripts.push(response.url());
+    }
+  });
+  await page.goto('/charts');
+  const chart = page.getByRole('group', { name: 'Monthly figures: arrow keys read its values' });
+  const island = page.locator('astro-island').filter({ has: chart });
+  const readout = chart.locator('p[aria-live="polite"]');
+  const bars = chart.locator('.plot-mark.plot-bar rect');
+  await expect(bars).toHaveCount(6);
+  await expect(island).toHaveAttribute('ssr', '');
+  await expect(readout).toHaveText('');
+
+  // The hover that hydrates the chart is also read out: nothing is lost to the wait.
+  await bars.nth(3).hover();
+  await expect(readout).toHaveText('Apr: 91');
+  await expect(island).not.toHaveAttribute('ssr');
+  await expect(bars.nth(3)).toHaveAttribute('opacity', '1');
+  await expect(bars.nth(0)).toHaveAttribute('opacity', '0.35');
+
+  await bars.nth(0).hover();
+  await expect(readout).toHaveText('Jan: 42');
+  await page.getByRole('heading', { name: 'Chart gallery' }).hover();
+  await expect(readout).toHaveText('');
+  await expect(bars.nth(0)).toHaveAttribute('opacity', '1');
+
+  // The keyboard reads the same marks, and Escape puts the chart back at rest.
+  // Focusing can scroll the chart under a resting pointer, so park the pointer first.
+  await chart.focus();
+  await page.mouse.move(1, 1);
+  await expect(readout).toHaveText('');
+  await page.keyboard.press('ArrowRight');
+  await expect(readout).toHaveText('Jan: 42');
+  await page.keyboard.press('End');
+  await expect(readout).toHaveText('Jun: 38');
+  await page.keyboard.press('Escape');
+  await expect(readout).toHaveText('');
+
+  // A chart nobody touched is still the server's markup.
+  const untouched = page
+    .locator('astro-island')
+    .filter({ has: page.getByRole('group', { name: /^Budget breakdown/ }) });
+  await expect(untouched).toHaveAttribute('ssr', '');
 });

@@ -96,10 +96,10 @@ test('hydration requires a direct root and a state script', async () => {
   );
 });
 
-test('unsupported slots leave client-only fallbacks in place', async () => {
+test('content for a slot the component does not declare leaves the fallback in place', async () => {
   const island = makeIsland('<p>Fallback</p>');
   await expect(
-    renderer(island)(Summary, {}, { default: 'slot' }, { client: 'only' }),
-  ).rejects.toThrow('Astro Effect UI slots are unsupported.');
+    renderer(island)(Summary, {}, { default: '<b>slot</b>' }, { client: 'only' }),
+  ).rejects.toThrow('Summary has no slot named "default". It declares: none.');
   expect(island.textContent).toBe('Fallback');
 });

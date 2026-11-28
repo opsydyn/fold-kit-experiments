@@ -10,7 +10,10 @@ surface, and review the diff.
 // exported as default
 const effectUi: typeof standalone;
 const effectUi: typeof standalone;
-type EffectUiOptions = { readonly interaction?: boolean };
+type EffectUiOptions = {
+  readonly interaction?: boolean;
+  readonly runtime?: { readonly server?: string; readonly client?: string };
+};
 ```
 
 ## ./component

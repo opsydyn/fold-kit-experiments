@@ -11,7 +11,7 @@ import {
   waitForPublication,
 } from './zloz-release-train.mjs';
 
-const version = '1.0.0-next.0';
+const version = '1.0.0-next.1';
 const renderer = '@opsydyn/astro-effect-ui';
 // Run 46079781017 published the renderer before npm's tag listing converged.
 const firstPublication = {
@@ -46,7 +46,7 @@ const quiet = (file, args, cwd) => execFileSync(file, args, { cwd, encoding: 'ut
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const writeJson = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2) + '\n');
 
-function verifyCandidate(manifest, component, seen, snapshot) {
+function verifyCandidate(manifest, component, seen) {
   assert.equal(manifest.name, `@opsydyn/${component}`);
   assert.equal(manifest.version, version);
   assert.notEqual(manifest.private, true);
@@ -64,7 +64,11 @@ function verifyCandidate(manifest, component, seen, snapshot) {
     }
   }
   if (component === 'astro-effect-ui') {
-    assert.equal(manifest.dependencies['@effect/ui'], snapshot);
+    // The app writes its components with Effect UI, so it chooses the copy: the
+    // renderer declares a peer and pins nothing (docs/adr/0131). Effect UI has no npm
+    // releases yet, only snapshots installed by URL, which no range can name.
+    assert.equal(manifest.dependencies?.['@effect/ui'], undefined);
+    assert.equal(manifest.peerDependencies['@effect/ui'], '*');
     assert.equal(manifest.publishConfig.tag, 'next');
   }
   seen.add(manifest.name);
@@ -174,7 +178,7 @@ async function prepare(sourceSha, directory) {
     );
     const archive = join(archives, packed.filename);
     const manifest = JSON.parse(quiet('tar', ['-xOf', archive, 'package/package.json']));
-    verifyCandidate(manifest, component, seen, catalog['@effect/ui']);
+    verifyCandidate(manifest, component, seen);
     candidates.push({ component, manifest, archive, integrity: packed.integrity });
   }
   await installConsumer(join(directory, 'packed-consumer'), candidates, catalog, true);
@@ -243,7 +247,7 @@ async function publish(sourceSha, directory) {
   const seen = new Set();
   const existing = new Map();
   for (const item of candidates) {
-    verifyCandidate(item.manifest, item.component, seen, catalog['@effect/ui']);
+    verifyCandidate(item.manifest, item.component, seen);
     const { name } = item.manifest;
     item.archive = join(directory, 'archives', basename(item.archive));
     const digest = createHash('sha512').update(readFileSync(item.archive)).digest('base64');

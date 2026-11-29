@@ -4939,6 +4939,18 @@
     ]
   },
   {
+    "workspace": "apps/web",
+    "selected": 0,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46243238076,
+    "attempt": 1,
+    "commit": "4bbec0280a27f5ceb350ae6664f6c981fa79001b",
+    "startedAt": "2026-11-29T08:34:19Z",
+    "reportSha256": "f17ce39f12eb385b9cb08e86047c8bfbc00e441797d7b91ec71648e13f814993",
+    "entries": []
+  },
+  {
     "workspace": "packages/dataset-explorer",
     "selected": 3,
     "budgetSkipped": 0,

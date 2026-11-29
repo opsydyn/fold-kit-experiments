@@ -68,7 +68,7 @@ test('racing duplicate and changed-payload submissions are bound to one result b
       const request = parseOperationRequest(fixture.move);
       const results = yield* Effect.all(
         [domain.execute(actor, target, request), domain.execute(actor, target, request)],
-        { concurrency: 'unbounded' },
+        { concurrency: 2 },
       );
       expect(results[0]).toEqual(results[1]);
       expect((yield* domain.read(actor, target))?.version).toBe(1);
@@ -119,7 +119,7 @@ test('a changed-payload race cannot make two edits or disclose the first payload
           Effect.result(domain.execute(actor, target, first)),
           Effect.result(domain.execute(actor, target, second)),
         ],
-        { concurrency: 'unbounded' },
+        { concurrency: 2 },
       );
       expect(settled.filter((result) => result._tag === 'Success')).toHaveLength(1);
       expect(settled.filter((result) => result._tag === 'Failure')).toHaveLength(1);
@@ -229,7 +229,7 @@ test('shared assessments use independent revisions, exact retry binding and curr
           domain.saveAssessment(actor, target, request),
           domain.saveAssessment(actor, target, request),
         ],
-        { concurrency: 'unbounded' },
+        { concurrency: 2 },
       );
       expect(first[0]).toEqual(first[1]);
       expect(first[0].decision).toMatchObject({
@@ -262,7 +262,7 @@ test('shared assessments use independent revisions, exact retry binding and curr
             expectedRevision: 1,
           }),
         ],
-        { concurrency: 'unbounded' },
+        { concurrency: 2 },
       );
       expect(raced.filter((reply) => reply.decision.status === 'accepted')).toHaveLength(1);
       expect(raced.filter((reply) => reply.decision.status === 'rejected')).toMatchObject([

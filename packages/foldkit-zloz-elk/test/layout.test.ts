@@ -95,6 +95,45 @@ test('real ELK lays out variable-size nodes, fixed ports and routes without muta
   expect(JSON.stringify(request)).toBe(before);
 });
 
+test('published routes retain intermediate ELK bends in order between their ports', async () => {
+  const layout = createElkLayout({
+    elk: {
+      layout: async (input) => {
+        const result = await new ELK().layout(input);
+        const [source, target] = result.children ?? [];
+        const edge = result.edges?.[0];
+        if (!source || !target || !edge) throw new Error('Expected two nodes and one edge');
+        Object.assign(source, { x: 0, y: 1.5 });
+        Object.assign(target, { x: 300, y: 10 });
+        edge.sections = [
+          {
+            id: 'section',
+            startPoint: { x: 140, y: 24 },
+            bendPoints: [
+              { x: 200, y: 24 },
+              { x: 200, y: 100 },
+            ],
+            endPoint: { x: 300, y: 100 },
+          },
+        ];
+        return result;
+      },
+    },
+  });
+  const result = await layout(layoutRequest(createEditor(graph), 'bent-route'));
+  expect(result.routes).toEqual([
+    {
+      id: 'e:0',
+      points: [
+        { x: 140, y: 24 },
+        { x: 200, y: 24 },
+        { x: 200, y: 100 },
+        { x: 300, y: 100 },
+      ],
+    },
+  ]);
+});
+
 test('empty and disconnected graphs remain valid; caller-supplied engines retain ownership', async () => {
   const empty = await createElkLayout()(
     layoutRequest(createEditor({ nodes: [], edges: [] }), 'empty'),

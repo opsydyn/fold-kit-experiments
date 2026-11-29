@@ -1168,8 +1168,7 @@ export function view(h: Html.H<Message>, model: Model) {
                       h.textarea
                         .attr('aria-label', 'Canonical v3 model JSON')
                         .value(state.text)
-                        .on('input', ({ value: text }) => Message.ChangedText({ text }))
-                        .children(),
+                        .on('input', ({ value: text }) => Message.ChangedText({ text })),
                     ),
                     button('Open in new session', Message.ClickedOpen()),
                     h.p.children(

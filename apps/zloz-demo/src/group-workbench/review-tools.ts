@@ -521,8 +521,7 @@ export function nativeReviewToolsView<M>(
         h.textarea
           .attr('aria-label', 'V3 patch or evidence JSON')
           .value(tools.text)
-          .on('input', ({ value: text }) => onEvent({ type: 'TextChanged', text }))
-          .children(),
+          .on('input', ({ value: text }) => onEvent({ type: 'TextChanged', text })),
       ),
       event('Review patch', { type: 'PatchReviewed' }),
       event('Reopen evidence read-only', { type: 'OpenEvidenceClicked' }),

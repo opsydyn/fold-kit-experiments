@@ -76,8 +76,7 @@ export function nativeView(model: Model, h: Html.H<Message>) {
             .attr('aria-label', 'Proposal JSON')
             .value(model.native.text)
             .attr('rows', '7')
-            .on('input', ({ value: text }) => Message.ChangedProposalText({ text }))
-            .children(),
+            .on('input', ({ value: text }) => Message.ChangedProposalText({ text })),
         ),
         file('proposal', 'Open v2 proposal'),
         button('Review proposal', Message.ClickedReviewProposal(), !!model.native.pending),

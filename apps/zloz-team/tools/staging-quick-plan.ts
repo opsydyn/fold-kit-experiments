@@ -87,13 +87,27 @@ const normalizeAssets = (assets: WorkerProps['assets']) =>
     ? { ...assets, directory: checkoutPath(assets.directory) }
     : assets;
 
-const frontendServiceBindings = new Set(['ZLOZ_BACKEND', 'QUESTMANCER']);
-const normalizeEnvironment = (value: WorkerProps['env']) =>
+const resourceBindings: ReadonlyMap<string, readonly string[]> = new Map([
+  ['ZlozTeamStagingApp', ['ZLOZ_BACKEND', 'QUESTMANCER']],
+  ['QuestmancerPrivateWorker', ['ROOM', 'SPRITES', 'GENERATE']],
+]);
+
+export function unchangedWorkerEnvironmentBindings(
+  worker: StackPlan['resources'][number] | undefined,
+): readonly string[] {
+  if (worker?.resourceType !== 'Cloudflare.Worker') return [];
+  const eligible = resourceBindings.get(worker.fqn) ?? [];
+  return worker.bindings
+    .filter(({ sid, action }) => action === 'noop' && eligible.includes(sid))
+    .map(({ sid }) => sid);
+}
+
+const normalizeEnvironment = (value: WorkerProps['env'], unchangedBindings: readonly string[]) =>
   Predicate.isObject(value)
     ? Object.fromEntries(
         Object.entries(value).map(([key, entry]) => [
           key,
-          frontendServiceBindings.has(key) ? 'existing service binding' : entry,
+          unchangedBindings.includes(key) ? 'existing resource binding' : entry,
         ]),
       )
     : value;
@@ -150,7 +164,7 @@ const normalizeWorkerExports = (value: WorkerSettings['exports']) =>
 export function changedWorkerSettings(
   previous: WorkerSettings,
   next: WorkerSettings,
-  frontendWorker = false,
+  unchangedBindings: readonly string[] = [],
 ): readonly string[] {
   const previousEntries = new Map(Object.entries(previous));
   const nextEntries = new Map(Object.entries(next));
@@ -166,12 +180,12 @@ export function changedWorkerSettings(
         normalizeWorkerExports(previous[key]),
         normalizeWorkerExports(next[key]),
       );
-    // Persisted values and live frontend service references have different
-    // representations. The guard independently requires every binding to be a no-op.
-    if (key === 'env' && frontendWorker)
+    // Alchemy lowers these resource references to binding data. A no-op binding
+    // proves the target is unchanged even when persisted and live props differ.
+    if (key === 'env' && unchangedBindings.length)
       return !isDeepStrictEqual(
-        normalizeEnvironment(previous[key]),
-        normalizeEnvironment(next[key]),
+        normalizeEnvironment(previous[key], unchangedBindings),
+        normalizeEnvironment(next[key], unchangedBindings),
       );
     return !isDeepStrictEqual(previousEntries.get(key), nextEntries.get(key));
   });

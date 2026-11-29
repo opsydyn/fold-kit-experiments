@@ -18,6 +18,7 @@ import {
   QuickStagingPlanRejected,
   changedWorkerSettings,
   rejectQuickStagingPlan,
+  unchangedWorkerEnvironmentBindings,
 } from './staging-quick-plan';
 
 const mode = process.argv[2];
@@ -52,7 +53,9 @@ const deploy = Effect.gen(function* () {
     const settings = changedWorkerSettings(
       row.state.props,
       row.props,
-      row.resource.FQN === 'ZlozTeamStagingApp',
+      unchangedWorkerEnvironmentBindings(
+        plan.resources.find(({ fqn }) => fqn === row.resource.FQN),
+      ),
     );
     if (settings.length)
       return yield* new QuickStagingPlanRejected({

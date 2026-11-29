@@ -11,6 +11,10 @@ export default defineConfig({
   ],
   rules: {
     ...recommended.rules,
+    'linteffect/no-implicit-state-machine-object': [
+      'error',
+      { schemaFlagPairs: [['open', 'asking']] },
+    ],
 
     // Adoption backlog from @opsydyn/oxlint-effect 2.x. These rules are new in the 2.x
     // recommended preset (0.4.0 did not have them) and already have findings here, so they

@@ -357,7 +357,7 @@
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
         "@microsoft/api-extractor": "7.59.4",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/pngjs": "6.0.5",
         "@types/three": "0.186.0",
@@ -387,7 +387,7 @@
         "@microsoft/api-extractor": "7.59.4",
         "@opsydyn/effect-three": "workspace:*",
         "@opsydyn/effect-three-troika": "workspace:*",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/pngjs": "6.0.5",
         "@types/three": "0.186.0",
@@ -420,7 +420,7 @@
         "@dimforge/rapier3d-deterministic-compat": "0.21.0",
         "@microsoft/api-extractor": "7.59.4",
         "@opsydyn/effect-three": "workspace:*",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/three": "0.186.0",
         "oxlint": "1.88.0",
@@ -470,7 +470,7 @@
         "@arethetypeswrong/cli": "0.18.5",
         "@microsoft/api-extractor": "7.59.4",
         "@opsydyn/effect-three": "workspace:*",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/three": "0.186.0",
         "oxlint": "1.88.0",
@@ -734,7 +734,7 @@
     "@fontsource/inter": "5.3.0",
     "@microsoft/api-extractor": "7.59.4",
     "@modelcontextprotocol/sdk": "1.29.0",
-    "@opsydyn/oxlint-effect": "2.0.1",
+    "@opsydyn/oxlint-effect": "2.4.0",
     "@phosphor-icons/core": "2.1.1",
     "@types/bun": "1.4.3",
     "@types/hast": "^3.0.5",
@@ -1340,7 +1340,7 @@
 
     "@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@workspace:packages/foldkit-zloz-mermaid"],
 
-    "@opsydyn/oxlint-effect": ["@opsydyn/oxlint-effect@2.0.1", "", { "dependencies": { "@oxlint/plugins": "^1.71.0" } }, "sha512-vY8DwhMSbNvtFiD5b6ekcXNHzLdCS+6rYLM70ajteJoStX0mdb+bf9M6OPyG5tkbYG7Oao5f+pIHxIHTd/rPGg=="],
+    "@opsydyn/oxlint-effect": ["@opsydyn/oxlint-effect@2.4.0", "", { "dependencies": { "@oxlint/plugins": "^1.71.0" } }, "sha512-uiZF78Z9LjDF4ZKzmwlG7Kcc6oBqWAmNtX+Z+1RVqZIMOroITLBBUOXGtbOOqITNCnOCaft2dzumYZGTq5h3fg=="],
 
     "@opsydyn/polars-summary": ["@opsydyn/polars-summary@workspace:apps/polars-summary"],
 

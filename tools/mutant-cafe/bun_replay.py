@@ -7,11 +7,12 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 
-def discover(package, file):
+def discover(package, file, *, tsconfig=None):
     tool = Path(__file__).resolve().parent / "node_modules/.bin/mutant-cafe"
-    output = subprocess.check_output(
-        [tool, "--list", "--format", "json", "--file", file], cwd=package,
-    )
+    args = [tool, "--list", "--format", "json", "--file", file]
+    if tsconfig is not None:
+        args.extend(["--tsconfig", tsconfig])
+    output = subprocess.check_output(args, cwd=package)
     return json.loads(output)["mutants"]
 
 

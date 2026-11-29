@@ -5172,6 +5172,35 @@
     ]
   },
   {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 46243238158,
+    "attempt": 1,
+    "commit": "4bbec0280a27f5ceb350ae6664f6c981fa79001b",
+    "startedAt": "2026-11-29T08:34:19Z",
+    "reportSha256": "dd321dd6a04d1bb5ebbca8986a4dab8f614ce52f2806e7626f8b99b6912dc483",
+    "entries": [
+      {
+        "id": "540cc4f702e0c758be088d29",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "d5223e92e3ce78e8f0b2e676",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/astro-effect-ui",
     "selected": 11,
     "budgetSkipped": 5,

@@ -339,6 +339,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const viewer = await sessionPage(data.viewer.cookie, 'dark');
     // Keyboard users can leave the naming panel without creating or losing their place.
     const launcher = editor.getByRole('button', { name: 'New board', exact: true });
+    await editor.bringToFront();
     await editor.setViewportSize({ width: 390, height: 844 });
     await launcher.press('Enter');
     await browserExpect(editor.getByLabel('Board name')).toBeFocused();

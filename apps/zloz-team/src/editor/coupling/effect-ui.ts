@@ -170,7 +170,11 @@ export function view<P>(
                 : 'A shared assessment on a current relationship supplies the scope and time horizon.',
             ),
           ]),
+      // Keyed so it stays in place when a sibling above it comes or goes. The connection
+      // notice does just after a page loads, and an unkeyed sibling is then built again:
+      // the chart was removed and redrawn, and its width observer restarted.
       h.div
+        .key('measure')
         .class('coupling-measure')
         .onMount(Mount.map(ObserveCouplingWidth(), toParent))
         .children(

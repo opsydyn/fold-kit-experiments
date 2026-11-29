@@ -301,7 +301,7 @@
     },
     "packages/astro-effect-ui": {
       "name": "@opsydyn/astro-effect-ui",
-      "version": "1.0.0-next.0",
+      "version": "1.0.0-next.1",
       "dependencies": {
         "@effect/ui": "catalog:",
         "astro": "catalog:",
@@ -319,9 +319,9 @@
     },
     "packages/astro-foldkit": {
       "name": "@opsydyn/astro-foldkit",
-      "version": "1.0.0-next.0",
+      "version": "1.1.0",
       "dependencies": {
-        "@opsydyn/astro-effect-ui": "1.0.0-next.0",
+        "@opsydyn/astro-effect-ui": "1.0.0-next.1",
       },
       "devDependencies": {
         "@types/node": "^22.0.0",
@@ -353,11 +353,11 @@
     },
     "packages/effect-three": {
       "name": "@opsydyn/effect-three",
-      "version": "0.6.4",
+      "version": "0.7.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
         "@microsoft/api-extractor": "7.59.4",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/pngjs": "6.0.5",
         "@types/three": "0.186.0",
@@ -378,7 +378,7 @@
     },
     "packages/effect-three-foldkit": {
       "name": "@opsydyn/effect-three-foldkit",
-      "version": "0.6.4",
+      "version": "0.7.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
         "@effect/platform-browser": "4.1.6",
@@ -387,7 +387,7 @@
         "@microsoft/api-extractor": "7.59.4",
         "@opsydyn/effect-three": "workspace:*",
         "@opsydyn/effect-three-troika": "workspace:*",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/pngjs": "6.0.5",
         "@types/three": "0.186.0",
@@ -404,14 +404,14 @@
       },
       "peerDependencies": {
         "@effect/ui": "0.0.0",
-        "@opsydyn/effect-three": "0.6.4",
+        "@opsydyn/effect-three": "0.7.0",
         "effect": "^4.0.0",
         "three": ">=0.186.0 <0.187.0",
       },
     },
     "packages/effect-three-rapier": {
       "name": "@opsydyn/effect-three-rapier",
-      "version": "0.6.4",
+      "version": "0.7.0",
       "dependencies": {
         "@dimforge/rapier3d-compat": "0.21.0",
       },
@@ -420,7 +420,7 @@
         "@dimforge/rapier3d-deterministic-compat": "0.21.0",
         "@microsoft/api-extractor": "7.59.4",
         "@opsydyn/effect-three": "workspace:*",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/three": "0.186.0",
         "oxlint": "1.88.0",
@@ -431,7 +431,7 @@
       },
       "peerDependencies": {
         "@dimforge/rapier3d-deterministic-compat": "0.21.0",
-        "@opsydyn/effect-three": "0.6.4",
+        "@opsydyn/effect-three": "0.7.0",
         "three": ">=0.186.0 <0.187.0",
       },
       "optionalPeers": [
@@ -462,7 +462,7 @@
     },
     "packages/effect-three-troika": {
       "name": "@opsydyn/effect-three-troika",
-      "version": "0.6.4",
+      "version": "0.7.0",
       "dependencies": {
         "troika-three-text": "0.52.5",
       },
@@ -470,7 +470,7 @@
         "@arethetypeswrong/cli": "0.18.5",
         "@microsoft/api-extractor": "7.59.4",
         "@opsydyn/effect-three": "workspace:*",
-        "@opsydyn/oxlint-effect": "2.0.1",
+        "@opsydyn/oxlint-effect": "2.4.0",
         "@types/bun": "1.4.3",
         "@types/three": "0.186.0",
         "oxlint": "1.88.0",
@@ -480,7 +480,7 @@
         "typescript": "7.0.2",
       },
       "peerDependencies": {
-        "@opsydyn/effect-three": "0.6.4",
+        "@opsydyn/effect-three": "0.7.0",
         "three": ">=0.186.0 <0.187.0",
       },
     },
@@ -531,7 +531,7 @@
     },
     "packages/foldkit-viz": {
       "name": "@opsydyn/foldkit-viz",
-      "version": "0.19.1",
+      "version": "1.0.0",
       "devDependencies": {
         "@duckdb/node-api": "2.0.0-r.1",
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92",
@@ -612,7 +612,7 @@
       },
       "peerDependencies": {
         "@alchemy.run/domain": "2.0.0-beta.85",
-        "@opsydyn/foldkit-zloz": "1.0.0-next.0",
+        "@opsydyn/foldkit-zloz": "1.0.0-next.1",
         "alchemy": "2.0.0-beta.85",
         "effect": "^4.1.0",
       },
@@ -734,7 +734,7 @@
     "@fontsource/inter": "5.3.0",
     "@microsoft/api-extractor": "7.59.4",
     "@modelcontextprotocol/sdk": "1.29.0",
-    "@opsydyn/oxlint-effect": "2.0.1",
+    "@opsydyn/oxlint-effect": "2.4.0",
     "@phosphor-icons/core": "2.1.1",
     "@types/bun": "1.4.3",
     "@types/hast": "^3.0.5",
@@ -785,16 +785,16 @@
       "alchemy": "2.0.0-beta.85",
     },
     "published": {
-      "@opsydyn/astro-effect-ui": "https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz",
-      "@opsydyn/effect-three": "https://registry.npmjs.org/@opsydyn/effect-three/-/effect-three-1.0.0-next.0.tgz",
-      "@opsydyn/effect-three-foldkit": "https://registry.npmjs.org/@opsydyn/effect-three-foldkit/-/effect-three-foldkit-1.0.0-next.0.tgz",
-      "@opsydyn/effect-three-rapier": "https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.0.tgz",
-      "@opsydyn/effect-three-troika": "https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.0.tgz",
-      "@opsydyn/foldkit-viz": "https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz",
-      "@opsydyn/foldkit-zloz": "https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.0.tgz",
-      "@opsydyn/foldkit-zloz-elk": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.0.tgz",
-      "@opsydyn/foldkit-zloz-force": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-force/-/foldkit-zloz-force-1.0.0-next.0.tgz",
-      "@opsydyn/foldkit-zloz-mermaid": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.0.tgz",
+      "@opsydyn/astro-effect-ui": "https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz",
+      "@opsydyn/effect-three": "https://registry.npmjs.org/@opsydyn/effect-three/-/effect-three-1.0.0-next.1.tgz",
+      "@opsydyn/effect-three-foldkit": "https://registry.npmjs.org/@opsydyn/effect-three-foldkit/-/effect-three-foldkit-1.0.0-next.1.tgz",
+      "@opsydyn/effect-three-rapier": "https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.1.tgz",
+      "@opsydyn/effect-three-troika": "https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.1.tgz",
+      "@opsydyn/foldkit-viz": "https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz",
+      "@opsydyn/foldkit-zloz": "https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.1.tgz",
+      "@opsydyn/foldkit-zloz-elk": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.1.tgz",
+      "@opsydyn/foldkit-zloz-force": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-force/-/foldkit-zloz-force-1.0.0-next.1.tgz",
+      "@opsydyn/foldkit-zloz-mermaid": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.1.tgz",
     },
     "strict": {
       "oxlint": "1.88.0",
@@ -1310,7 +1310,7 @@
 
     "@opsydyn/docs": ["@opsydyn/docs@workspace:apps/docs"],
 
-    "@opsydyn/effect-three": ["@opsydyn/effect-three@https://registry.npmjs.org/@opsydyn/effect-three/-/effect-three-1.0.0-next.0.tgz", { "peerDependencies": { "effect": "^4.0.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-vG4P2fMN14NPdezXMEbfzJrPso5xIATBUNPwoGP6gJ1MnFH3z5St0o4/bADgk52mEY9v/CUtTdEMYKhYeCwLqQ=="],
+    "@opsydyn/effect-three": ["@opsydyn/effect-three@https://registry.npmjs.org/@opsydyn/effect-three/-/effect-three-1.0.0-next.1.tgz", { "peerDependencies": { "effect": "^4.0.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-k5R93zRhMnJOlTUgNXW49mcA+Qf9ueu4LQ07RRw2CGEkc1k4KvRoh5aVVwauNgrws3hX5EVESsvpZlNCdIoLyQ=="],
 
     "@opsydyn/effect-three-foldkit": ["@opsydyn/effect-three-foldkit@workspace:packages/effect-three-foldkit"],
 
@@ -1340,7 +1340,7 @@
 
     "@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@workspace:packages/foldkit-zloz-mermaid"],
 
-    "@opsydyn/oxlint-effect": ["@opsydyn/oxlint-effect@2.0.1", "", { "dependencies": { "@oxlint/plugins": "^1.71.0" } }, "sha512-vY8DwhMSbNvtFiD5b6ekcXNHzLdCS+6rYLM70ajteJoStX0mdb+bf9M6OPyG5tkbYG7Oao5f+pIHxIHTd/rPGg=="],
+    "@opsydyn/oxlint-effect": ["@opsydyn/oxlint-effect@2.4.0", "", { "dependencies": { "@oxlint/plugins": "^1.71.0" } }, "sha512-uiZF78Z9LjDF4ZKzmwlG7Kcc6oBqWAmNtX+Z+1RVqZIMOroITLBBUOXGtbOOqITNCnOCaft2dzumYZGTq5h3fg=="],
 
     "@opsydyn/polars-summary": ["@opsydyn/polars-summary@workspace:apps/polars-summary"],
 
@@ -3396,7 +3396,7 @@
 
     "@microsoft/tsdoc-config/ajv": ["ajv@8.18.0", "", { "dependencies": { "fast-deep-equal": "^3.1.3", "fast-uri": "^3.0.1", "json-schema-traverse": "^1.0.0", "require-from-string": "^2.0.2" } }, "sha512-PlXPeEWMXMZ7sPYOHqmDyCJzcfNrUr3fGNKtezX14ykXOEIvyK81d+qydx89KY5O71FKMPaQ2vBfBFI5NHR63A=="],
 
-    "@opsydyn/dataset-explorer/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/dataset-explorer/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
     "@opsydyn/effect-three-foldkit/@opsydyn/effect-three": ["@opsydyn/effect-three@workspace:packages/effect-three"],
 
@@ -3410,13 +3410,13 @@
 
     "@opsydyn/effect-three-rapier/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
-    "@opsydyn/effect-three-samples/@opsydyn/effect-three-foldkit": ["@opsydyn/effect-three-foldkit@https://registry.npmjs.org/@opsydyn/effect-three-foldkit/-/effect-three-foldkit-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": "^4.0.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-5COJ/w84TUsYbyaSQS6pic3TnzVAx3ryv5tBVAZPpXdZo5EvLUpMDG7HcuZzBOaniwcU2HrUbnxVWf/+4nk+nA=="],
+    "@opsydyn/effect-three-samples/@opsydyn/effect-three-foldkit": ["@opsydyn/effect-three-foldkit@https://registry.npmjs.org/@opsydyn/effect-three-foldkit/-/effect-three-foldkit-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": "^4.0.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-x5/56G0dD6AQv3/LIM2eGD8PWT79ffh7kmt07oJgD6zG6gBgYFZrz79/cdzzXwXknRoNHg8d2NrMIc8P+/dpLQ=="],
 
-    "@opsydyn/effect-three-samples/@opsydyn/effect-three-rapier": ["@opsydyn/effect-three-rapier@https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.0.tgz", { "dependencies": { "@dimforge/rapier3d-compat": "0.21.0" }, "peerDependencies": { "@dimforge/rapier3d-deterministic-compat": "0.21.0", "@opsydyn/effect-three": "1.0.0-next.0", "three": ">=0.186.0 <0.187.0" }, "optionalPeers": ["@dimforge/rapier3d-deterministic-compat"] }, "sha512-8qOR35XmA7jrYMNPgDEFEkkKYTlITq3p41QZzuTDVzHuWP69KNwEXazEDEjuC2QxlTShlp7BNyL5UVvgXHjk5w=="],
+    "@opsydyn/effect-three-samples/@opsydyn/effect-three-rapier": ["@opsydyn/effect-three-rapier@https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.1.tgz", { "dependencies": { "@dimforge/rapier3d-compat": "0.21.0" }, "peerDependencies": { "@dimforge/rapier3d-deterministic-compat": "0.21.0", "@opsydyn/effect-three": "1.0.0-next.1", "three": ">=0.186.0 <0.187.0" }, "optionalPeers": ["@dimforge/rapier3d-deterministic-compat"] }, "sha512-dj55aQ9cTdaAXTQ3LO1YS80BiUjCZp3n7covnURyQPnK2JjR8o4TEnir8Fr9hBU3xa/xhLgMZ51ZtIqKIAgNZw=="],
 
-    "@opsydyn/effect-three-samples/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.0.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-niEdx0O8vhT9eU4wGSdqezX2EM1Viqzmwse/jp3nsCORj4uPrzHGnBjw1K48TTTbAf4VyHwvlwDG1rwNBOe14A=="],
+    "@opsydyn/effect-three-samples/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.1.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.1", "three": ">=0.186.0 <0.187.0" } }, "sha512-RtF6VVHIKVOAFkLBrtQsOB5ySfti7bplZUXFjDVuPNawIii8tBf6rDUqvBZVaV2psg15GFnVRW7j2Z/FrrLBSQ=="],
 
-    "@opsydyn/effect-three-samples/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/effect-three-samples/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
     "@opsydyn/effect-three-troika/@opsydyn/effect-three": ["@opsydyn/effect-three@workspace:packages/effect-three"],
 
@@ -3424,71 +3424,71 @@
 
     "@opsydyn/effect-three-troika/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
-    "@opsydyn/foldkit-dash/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/foldkit-dash/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
     "@opsydyn/foldkit-viz/@opsydyn/effect-three": ["@opsydyn/effect-three@workspace:packages/effect-three"],
 
-    "@opsydyn/foldkit-zloz-alchemy/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-gXHYZuADv/ORnj1aSDw9nQLMld+u0IW4Vl1dBePQ4O7y9VATtqkh7iMQxn/D9VEHCMgB82/+pEHO+QRNAeRdmA=="],
+    "@opsydyn/foldkit-zloz-alchemy/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-jtHRBOgD60XseDAYPjDONT9XPLTYl+5I2H+CDkNvRpb8Apo2cTRZeAKYIZxZyA6TyX6H9MtbywbRlRM4CAtP9g=="],
 
     "@opsydyn/oxlint-effect/@oxlint/plugins": ["@oxlint/plugins@1.83.0", "", {}, "sha512-qD64wr6SS1DL7YbJQ8WWjyUfFfrJsvAy9Vo0sG/PYUQy30w0uemN2h6j4xuvj4noyETDpzcGC20sv+FH7GrN5A=="],
 
-    "@opsydyn/polars-summary/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/polars-summary/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
-    "@opsydyn/promo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz", { "dependencies": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92" }, "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-H0b6+OMU3CzLUcdrc1+TlwlvB7jPCU/VzGfKkyi5Soe3QgAMOc5ZBDWXc95C+eK6BykO8MCOR4bUVGZf6BaVzQ=="],
+    "@opsydyn/promo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "*", "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-nS/yg+NoOe0Q/PrZWXItZHRyyRgOcKoGV8z0uLwmD9duRNsGhICpTZ75G1SAKo1okGo43vdRwEuoJUuZr2Ebog=="],
 
-    "@opsydyn/promo/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/promo/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
-    "@opsydyn/tech-radar/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz", { "dependencies": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92" }, "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-H0b6+OMU3CzLUcdrc1+TlwlvB7jPCU/VzGfKkyi5Soe3QgAMOc5ZBDWXc95C+eK6BykO8MCOR4bUVGZf6BaVzQ=="],
+    "@opsydyn/tech-radar/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "*", "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-nS/yg+NoOe0Q/PrZWXItZHRyyRgOcKoGV8z0uLwmD9duRNsGhICpTZ75G1SAKo1okGo43vdRwEuoJUuZr2Ebog=="],
 
-    "@opsydyn/tech-radar/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.0.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-niEdx0O8vhT9eU4wGSdqezX2EM1Viqzmwse/jp3nsCORj4uPrzHGnBjw1K48TTTbAf4VyHwvlwDG1rwNBOe14A=="],
+    "@opsydyn/tech-radar/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.1.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.1", "three": ">=0.186.0 <0.187.0" } }, "sha512-RtF6VVHIKVOAFkLBrtQsOB5ySfti7bplZUXFjDVuPNawIii8tBf6rDUqvBZVaV2psg15GFnVRW7j2Z/FrrLBSQ=="],
 
-    "@opsydyn/tech-radar/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/tech-radar/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
-    "@opsydyn/three-promo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz", { "dependencies": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92" }, "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-H0b6+OMU3CzLUcdrc1+TlwlvB7jPCU/VzGfKkyi5Soe3QgAMOc5ZBDWXc95C+eK6BykO8MCOR4bUVGZf6BaVzQ=="],
+    "@opsydyn/three-promo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "*", "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-nS/yg+NoOe0Q/PrZWXItZHRyyRgOcKoGV8z0uLwmD9duRNsGhICpTZ75G1SAKo1okGo43vdRwEuoJUuZr2Ebog=="],
 
-    "@opsydyn/three-promo/@opsydyn/effect-three-rapier": ["@opsydyn/effect-three-rapier@https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.0.tgz", { "dependencies": { "@dimforge/rapier3d-compat": "0.21.0" }, "peerDependencies": { "@dimforge/rapier3d-deterministic-compat": "0.21.0", "@opsydyn/effect-three": "1.0.0-next.0", "three": ">=0.186.0 <0.187.0" }, "optionalPeers": ["@dimforge/rapier3d-deterministic-compat"] }, "sha512-8qOR35XmA7jrYMNPgDEFEkkKYTlITq3p41QZzuTDVzHuWP69KNwEXazEDEjuC2QxlTShlp7BNyL5UVvgXHjk5w=="],
+    "@opsydyn/three-promo/@opsydyn/effect-three-rapier": ["@opsydyn/effect-three-rapier@https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.1.tgz", { "dependencies": { "@dimforge/rapier3d-compat": "0.21.0" }, "peerDependencies": { "@dimforge/rapier3d-deterministic-compat": "0.21.0", "@opsydyn/effect-three": "1.0.0-next.1", "three": ">=0.186.0 <0.187.0" }, "optionalPeers": ["@dimforge/rapier3d-deterministic-compat"] }, "sha512-dj55aQ9cTdaAXTQ3LO1YS80BiUjCZp3n7covnURyQPnK2JjR8o4TEnir8Fr9hBU3xa/xhLgMZ51ZtIqKIAgNZw=="],
 
-    "@opsydyn/three-promo/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.0.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-niEdx0O8vhT9eU4wGSdqezX2EM1Viqzmwse/jp3nsCORj4uPrzHGnBjw1K48TTTbAf4VyHwvlwDG1rwNBOe14A=="],
+    "@opsydyn/three-promo/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.1.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.1", "three": ">=0.186.0 <0.187.0" } }, "sha512-RtF6VVHIKVOAFkLBrtQsOB5ySfti7bplZUXFjDVuPNawIii8tBf6rDUqvBZVaV2psg15GFnVRW7j2Z/FrrLBSQ=="],
 
-    "@opsydyn/web/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz", { "dependencies": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92" }, "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-H0b6+OMU3CzLUcdrc1+TlwlvB7jPCU/VzGfKkyi5Soe3QgAMOc5ZBDWXc95C+eK6BykO8MCOR4bUVGZf6BaVzQ=="],
+    "@opsydyn/web/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "*", "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-nS/yg+NoOe0Q/PrZWXItZHRyyRgOcKoGV8z0uLwmD9duRNsGhICpTZ75G1SAKo1okGo43vdRwEuoJUuZr2Ebog=="],
 
-    "@opsydyn/web/@opsydyn/effect-three-rapier": ["@opsydyn/effect-three-rapier@https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.0.tgz", { "dependencies": { "@dimforge/rapier3d-compat": "0.21.0" }, "peerDependencies": { "@dimforge/rapier3d-deterministic-compat": "0.21.0", "@opsydyn/effect-three": "1.0.0-next.0", "three": ">=0.186.0 <0.187.0" }, "optionalPeers": ["@dimforge/rapier3d-deterministic-compat"] }, "sha512-8qOR35XmA7jrYMNPgDEFEkkKYTlITq3p41QZzuTDVzHuWP69KNwEXazEDEjuC2QxlTShlp7BNyL5UVvgXHjk5w=="],
+    "@opsydyn/web/@opsydyn/effect-three-rapier": ["@opsydyn/effect-three-rapier@https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.1.tgz", { "dependencies": { "@dimforge/rapier3d-compat": "0.21.0" }, "peerDependencies": { "@dimforge/rapier3d-deterministic-compat": "0.21.0", "@opsydyn/effect-three": "1.0.0-next.1", "three": ">=0.186.0 <0.187.0" }, "optionalPeers": ["@dimforge/rapier3d-deterministic-compat"] }, "sha512-dj55aQ9cTdaAXTQ3LO1YS80BiUjCZp3n7covnURyQPnK2JjR8o4TEnir8Fr9hBU3xa/xhLgMZ51ZtIqKIAgNZw=="],
 
-    "@opsydyn/web/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.0.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.0", "three": ">=0.186.0 <0.187.0" } }, "sha512-niEdx0O8vhT9eU4wGSdqezX2EM1Viqzmwse/jp3nsCORj4uPrzHGnBjw1K48TTTbAf4VyHwvlwDG1rwNBOe14A=="],
+    "@opsydyn/web/@opsydyn/effect-three-troika": ["@opsydyn/effect-three-troika@https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.1.tgz", { "dependencies": { "troika-three-text": "0.52.5" }, "peerDependencies": { "@opsydyn/effect-three": "1.0.0-next.1", "three": ">=0.186.0 <0.187.0" } }, "sha512-RtF6VVHIKVOAFkLBrtQsOB5ySfti7bplZUXFjDVuPNawIii8tBf6rDUqvBZVaV2psg15GFnVRW7j2Z/FrrLBSQ=="],
 
-    "@opsydyn/web/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/web/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
-    "@opsydyn/web/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-gXHYZuADv/ORnj1aSDw9nQLMld+u0IW4Vl1dBePQ4O7y9VATtqkh7iMQxn/D9VEHCMgB82/+pEHO+QRNAeRdmA=="],
+    "@opsydyn/web/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-jtHRBOgD60XseDAYPjDONT9XPLTYl+5I2H+CDkNvRpb8Apo2cTRZeAKYIZxZyA6TyX6H9MtbywbRlRM4CAtP9g=="],
 
-    "@opsydyn/web/@opsydyn/foldkit-zloz-elk": ["@opsydyn/foldkit-zloz-elk@https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.0.tgz", { "dependencies": { "elkjs": "0.12.1" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.0" } }, "sha512-b5yZ6wuk47dXUUazcmDp6cs44GgPriwnvYoP55roHjB7kFuZrhuZ99FazAYTUj7Z5Smn9b10nNUY/v3STlpxwQ=="],
+    "@opsydyn/web/@opsydyn/foldkit-zloz-elk": ["@opsydyn/foldkit-zloz-elk@https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.1.tgz", { "dependencies": { "elkjs": "0.12.1" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.1" } }, "sha512-8hfreSsqiDcuw/eHeXr9mxr9s87mB6uXDF7Y35TfOgQWVANfoFkFtU1wMd8fsMMOJT+WcRB+1h9S1cm3ZVQrdg=="],
 
-    "@opsydyn/zloz-demo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz", { "dependencies": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92" }, "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-H0b6+OMU3CzLUcdrc1+TlwlvB7jPCU/VzGfKkyi5Soe3QgAMOc5ZBDWXc95C+eK6BykO8MCOR4bUVGZf6BaVzQ=="],
+    "@opsydyn/zloz-demo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "*", "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-nS/yg+NoOe0Q/PrZWXItZHRyyRgOcKoGV8z0uLwmD9duRNsGhICpTZ75G1SAKo1okGo43vdRwEuoJUuZr2Ebog=="],
 
-    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-gXHYZuADv/ORnj1aSDw9nQLMld+u0IW4Vl1dBePQ4O7y9VATtqkh7iMQxn/D9VEHCMgB82/+pEHO+QRNAeRdmA=="],
+    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-jtHRBOgD60XseDAYPjDONT9XPLTYl+5I2H+CDkNvRpb8Apo2cTRZeAKYIZxZyA6TyX6H9MtbywbRlRM4CAtP9g=="],
 
-    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-elk": ["@opsydyn/foldkit-zloz-elk@https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.0.tgz", { "dependencies": { "elkjs": "0.12.1" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.0" } }, "sha512-b5yZ6wuk47dXUUazcmDp6cs44GgPriwnvYoP55roHjB7kFuZrhuZ99FazAYTUj7Z5Smn9b10nNUY/v3STlpxwQ=="],
+    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-elk": ["@opsydyn/foldkit-zloz-elk@https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.1.tgz", { "dependencies": { "elkjs": "0.12.1" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.1" } }, "sha512-8hfreSsqiDcuw/eHeXr9mxr9s87mB6uXDF7Y35TfOgQWVANfoFkFtU1wMd8fsMMOJT+WcRB+1h9S1cm3ZVQrdg=="],
 
-    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-force": ["@opsydyn/foldkit-zloz-force@https://registry.npmjs.org/@opsydyn/foldkit-zloz-force/-/foldkit-zloz-force-1.0.0-next.0.tgz", { "dependencies": { "@opsydyn/foldkit-viz": "1.0.0-next.0" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.0" } }, "sha512-ytDsVFC0iUQeeDGMcPdXdfiGF9ARE4lPaYtX/1A5kBVsXnCbmrRVEvBZyoM1m6W1pm1d5wODBMT5j8i/nBdRRQ=="],
+    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-force": ["@opsydyn/foldkit-zloz-force@https://registry.npmjs.org/@opsydyn/foldkit-zloz-force/-/foldkit-zloz-force-1.0.0-next.1.tgz", { "dependencies": { "@opsydyn/foldkit-viz": "1.0.0-next.1" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.1" } }, "sha512-UOZnbXSVvIOPLr4z8Yy0sP3yOZVz3HFoEjk9BthGQal8/NYH1f3Wxj9khWuQKWWsZ9LSq7FUqmlrka/yzt9vaw=="],
 
-    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.0.tgz", { "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.0" } }, "sha512-3hnuKwgMUm2bhr6lA2EKQb4I+nlzvB7WVV24t4N3NhGwTAA8lRIs6Fe4vrJ+NUghNEcy4XnmDMlGox8VvCG28g=="],
+    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.1.tgz", { "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.1" } }, "sha512-cDtyhPapuIAuDmpKRu9G2HjrLbzmBBYDBU2KRFSb+y3mXWNh365dZHiOE58tfYZY4PF40qRvJc82nPMV6iXvIA=="],
 
-    "@opsydyn/zloz-promo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz", { "dependencies": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92" }, "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-H0b6+OMU3CzLUcdrc1+TlwlvB7jPCU/VzGfKkyi5Soe3QgAMOc5ZBDWXc95C+eK6BykO8MCOR4bUVGZf6BaVzQ=="],
+    "@opsydyn/zloz-promo/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "*", "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-nS/yg+NoOe0Q/PrZWXItZHRyyRgOcKoGV8z0uLwmD9duRNsGhICpTZ75G1SAKo1okGo43vdRwEuoJUuZr2Ebog=="],
 
-    "@opsydyn/zloz-promo/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-gXHYZuADv/ORnj1aSDw9nQLMld+u0IW4Vl1dBePQ4O7y9VATtqkh7iMQxn/D9VEHCMgB82/+pEHO+QRNAeRdmA=="],
+    "@opsydyn/zloz-promo/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-jtHRBOgD60XseDAYPjDONT9XPLTYl+5I2H+CDkNvRpb8Apo2cTRZeAKYIZxZyA6TyX6H9MtbywbRlRM4CAtP9g=="],
 
-    "@opsydyn/zloz-promo/@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.0.tgz", { "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.0" } }, "sha512-3hnuKwgMUm2bhr6lA2EKQb4I+nlzvB7WVV24t4N3NhGwTAA8lRIs6Fe4vrJ+NUghNEcy4XnmDMlGox8VvCG28g=="],
+    "@opsydyn/zloz-promo/@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.1.tgz", { "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.1" } }, "sha512-cDtyhPapuIAuDmpKRu9G2HjrLbzmBBYDBU2KRFSb+y3mXWNh365dZHiOE58tfYZY4PF40qRvJc82nPMV6iXvIA=="],
 
-    "@opsydyn/zloz-server/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-gXHYZuADv/ORnj1aSDw9nQLMld+u0IW4Vl1dBePQ4O7y9VATtqkh7iMQxn/D9VEHCMgB82/+pEHO+QRNAeRdmA=="],
+    "@opsydyn/zloz-server/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-jtHRBOgD60XseDAYPjDONT9XPLTYl+5I2H+CDkNvRpb8Apo2cTRZeAKYIZxZyA6TyX6H9MtbywbRlRM4CAtP9g=="],
 
-    "@opsydyn/zloz-team/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.0.tgz", { "dependencies": { "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92" }, "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-H0b6+OMU3CzLUcdrc1+TlwlvB7jPCU/VzGfKkyi5Soe3QgAMOc5ZBDWXc95C+eK6BykO8MCOR4bUVGZf6BaVzQ=="],
+    "@opsydyn/zloz-team/@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "*", "astro": ">=5.0.0 <8", "effect": "~4.1.0" } }, "sha512-nS/yg+NoOe0Q/PrZWXItZHRyyRgOcKoGV8z0uLwmD9duRNsGhICpTZ75G1SAKo1okGo43vdRwEuoJUuZr2Ebog=="],
 
-    "@opsydyn/zloz-team/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/zloz-team/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
-    "@opsydyn/zloz-team/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.0.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-gXHYZuADv/ORnj1aSDw9nQLMld+u0IW4Vl1dBePQ4O7y9VATtqkh7iMQxn/D9VEHCMgB82/+pEHO+QRNAeRdmA=="],
+    "@opsydyn/zloz-team/@opsydyn/foldkit-zloz": ["@opsydyn/foldkit-zloz@https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-1.0.0-next.1.tgz", { "peerDependencies": { "@effect/ui": "0.0.0", "effect": ">=4.1.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "effect"] }, "sha512-jtHRBOgD60XseDAYPjDONT9XPLTYl+5I2H+CDkNvRpb8Apo2cTRZeAKYIZxZyA6TyX6H9MtbywbRlRM4CAtP9g=="],
 
-    "@opsydyn/zloz-team/@opsydyn/foldkit-zloz-elk": ["@opsydyn/foldkit-zloz-elk@https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.0.tgz", { "dependencies": { "elkjs": "0.12.1" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.0" } }, "sha512-b5yZ6wuk47dXUUazcmDp6cs44GgPriwnvYoP55roHjB7kFuZrhuZ99FazAYTUj7Z5Smn9b10nNUY/v3STlpxwQ=="],
+    "@opsydyn/zloz-team/@opsydyn/foldkit-zloz-elk": ["@opsydyn/foldkit-zloz-elk@https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-1.0.0-next.1.tgz", { "dependencies": { "elkjs": "0.12.1" }, "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.1" } }, "sha512-8hfreSsqiDcuw/eHeXr9mxr9s87mB6uXDF7Y35TfOgQWVANfoFkFtU1wMd8fsMMOJT+WcRB+1h9S1cm3ZVQrdg=="],
 
-    "@opsydyn/zloz-team/@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.0.tgz", { "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.0" } }, "sha512-3hnuKwgMUm2bhr6lA2EKQb4I+nlzvB7WVV24t4N3NhGwTAA8lRIs6Fe4vrJ+NUghNEcy4XnmDMlGox8VvCG28g=="],
+    "@opsydyn/zloz-team/@opsydyn/foldkit-zloz-mermaid": ["@opsydyn/foldkit-zloz-mermaid@https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-1.0.0-next.1.tgz", { "peerDependencies": { "@opsydyn/foldkit-zloz": "1.0.0-next.1" } }, "sha512-cDtyhPapuIAuDmpKRu9G2HjrLbzmBBYDBU2KRFSb+y3mXWNh365dZHiOE58tfYZY4PF40qRvJc82nPMV6iXvIA=="],
 
     "@oxc-parser/binding-wasm32-wasi/@emnapi/core": ["@emnapi/core@1.9.2", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.1", "tslib": "^2.4.0" } }, "sha512-UC+ZhH3XtczQYfOlu3lNEkdW/p4dsJ1r/bP7H8+rhao3TTTMO1ATq/4DdIi23XuGoFY+Cz0JmCbdVl0hz9jZcA=="],
 
@@ -4246,7 +4246,7 @@
 
     "@opsydyn/foldkit-viz/@opsydyn/effect-three/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
-    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-force/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@1.0.0-next.0", "", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-9kbjBdq+Vh1khXsYwAoQg+w6oO2uKlQVWBY1VbSXM85osEzM5UBBJmX2pWay7kw0HHX99BZcZDx13vHshMLJwg=="],
+    "@opsydyn/zloz-demo/@opsydyn/foldkit-zloz-force/@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@1.0.0-next.1", "", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": "1.0.0-next.1", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-/pVjWN2Q/n9SKW0IMRoY4zv+dFf9AZGMyEnQs5zfWBoB/D/0iu3la5LiS0US0wGlEuSRA3/3mJElcbtiUagmLA=="],
 
     "@oxc-resolver/binding-wasm32-wasi/@emnapi/core/@emnapi/wasi-threads": ["@emnapi/wasi-threads@1.2.2", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA=="],
 

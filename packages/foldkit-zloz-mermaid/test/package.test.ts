@@ -170,12 +170,14 @@ console.log('mermaid-consumer-ok');
       });
       expect(result.stdout.trim()).toBe('mermaid-consumer-ok');
     }
-    // Install the pinned renderer for the optional view entry.
+    // Install the pinned renderer for the optional view entry. Unlike the packed archives
+    // above, these two come from a registry, so `--offline` passed only when an earlier
+    // task had left them in npm's cache. A pull request's scoped run has no such task.
     await exec(
       'npm',
       [
         'install',
-        '--offline',
+        '--prefer-offline',
         '--ignore-scripts',
         '--no-audit',
         '--no-fund',

@@ -2,7 +2,7 @@
 
 `@opsydyn/astro-foldkit` 1.x forwards the integration and component adapter
 from `@opsydyn/astro-effect-ui`. Both import paths use the same renderer.
-This branch uses the `1.0.0-next.0` archives for local qualification.
+This branch uses the `1.0.0-next.1` archives for local qualification.
 
 ```ts
 import { defineConfig } from 'astro/config';

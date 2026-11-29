@@ -16,7 +16,7 @@ const isTeamsWorker = (row: StackPlan['resources'][number]) =>
 
 export function rejectQuickStagingPlan(
   plan: Pick<StackPlan, 'stack' | 'resources' | 'actions'>,
-  boardRelease = false,
+  release = false,
 ) {
   if (plan.stack.name !== STAGING_STACK || plan.stack.stage !== 'staging')
     return new QuickStagingPlanRejected({ message: 'The plan must target Teams staging.' });
@@ -36,10 +36,21 @@ export function rejectQuickStagingPlan(
     return new QuickStagingPlanRejected({ message: 'The existing backend binding is required.' });
   for (const row of plan.resources) {
     const boardDatabase =
-      boardRelease && row.fqn === 'ZlozTeamAuth' && row.resourceType === 'Cloudflare.D1Database';
+      release && row.fqn === 'ZlozTeamAuth' && row.resourceType === 'Cloudflare.D1Database';
+    const privateWorker =
+      release &&
+      row.fqn === 'QuestmancerPrivateWorker' &&
+      row.resourceType === 'Cloudflare.Worker' &&
+      plan.resources.some(
+        (resource) =>
+          resource.fqn === 'ZlozTeamStagingApp' &&
+          resource.bindings.some(
+            (binding) => binding.sid === 'QUESTMANCER' && binding.action === 'noop',
+          ),
+      );
     if (
       row.action !== 'noop' &&
-      (row.action !== 'update' || !(isTeamsWorker(row) || boardDatabase))
+      (row.action !== 'update' || !(isTeamsWorker(row) || privateWorker || boardDatabase))
     )
       return new QuickStagingPlanRejected({ message: `${row.fqn} requires ${row.action}.` });
     if (row.bindings.some((binding) => binding.action !== 'noop'))
@@ -50,7 +61,10 @@ export function rejectQuickStagingPlan(
 }
 
 const checkoutPath = (value: string | undefined) =>
-  value?.replace(/^.*\/(apps\/zloz-team\/?|apps\/zloz-server\/src\/worker\.ts)$/, '$1');
+  value?.replace(
+    /^.*\/(apps\/zloz-team(?:\/src\/questmancer\/(?:worker\.ts|fixtures))?\/?|apps\/zloz-server\/src\/worker\.ts)$/,
+    '$1',
+  );
 
 const normalizeSource = (source: WorkerProps['source']) => {
   if (!source) return source;
@@ -67,6 +81,11 @@ const normalizeSource = (source: WorkerProps['source']) => {
     }),
   );
 };
+
+const normalizeAssets = (assets: WorkerProps['assets']) =>
+  Predicate.isObject(assets) && 'directory' in assets && Predicate.isString(assets.directory)
+    ? { ...assets, directory: checkoutPath(assets.directory) }
+    : assets;
 
 const frontendServiceBindings = new Set(['ZLOZ_BACKEND', 'QUESTMANCER']);
 const normalizeEnvironment = (value: WorkerProps['env']) =>
@@ -140,6 +159,8 @@ export function changedWorkerSettings(
       return !isDeepStrictEqual(checkoutPath(previous[key]), checkoutPath(next[key]));
     if (key === 'source')
       return !isDeepStrictEqual(normalizeSource(previous[key]), normalizeSource(next[key]));
+    if (key === 'assets')
+      return !isDeepStrictEqual(normalizeAssets(previous[key]), normalizeAssets(next[key]));
     if (key === 'exports')
       return !isDeepStrictEqual(
         normalizeWorkerExports(previous[key]),

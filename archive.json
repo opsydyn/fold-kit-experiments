@@ -6113,5 +6113,34 @@
         "description": "Custom replay: drop every bend while retaining the endpoints of each ELK section."
       }
     ]
+  },
+  {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 46277060385,
+    "attempt": 1,
+    "commit": "8c5ae7f8d88a140147c053c906e5265c262aeb4a",
+    "startedAt": "2026-11-29T15:12:08Z",
+    "reportSha256": "4e43e7c93dd92af8cddedf0035d31fd555ff971c96345fcb77b8db2d97c6f082",
+    "entries": [
+      {
+        "id": "540cc4f702e0c758be088d29",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "d5223e92e3ce78e8f0b2e676",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

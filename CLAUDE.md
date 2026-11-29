@@ -30,7 +30,8 @@ train. See the [migration guide](docs/assessments/2026-11-26-effect-ui-1.0-migra
 `@opsydyn/astro-effect-ui` ([`packages/astro-effect-ui`](packages/astro-effect-ui/README.md))
 is the Astro renderer and the canonical package: `astro-foldkit` is its earlier name and
 only forwards to it. Its workspace manifest is private. The `effect-ui-next` train
-publishes the package it stages in `dist/`, under the `next` tag.
+publishes the package it stages in `dist/`, under the `next` tag, and moves `latest` with
+it until the renderer has a stable release.
 
 **Private packages:**
 

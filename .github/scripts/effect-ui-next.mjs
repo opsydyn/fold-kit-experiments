@@ -11,7 +11,7 @@ import {
   waitForPublication,
 } from './zloz-release-train.mjs';
 
-const version = '1.0.0-next.1';
+const version = '1.0.0-next.2';
 const renderer = '@opsydyn/astro-effect-ui';
 // Run 46079781017 published the renderer before npm's tag listing converged.
 const firstPublication = {
@@ -203,29 +203,44 @@ async function verifyRegistry(item, read, controlSha) {
   throw new Error(`Timed out verifying registry artifact and provenance for ${item.manifest.name}`);
 }
 
+/**
+ * The renderer has no stable release yet, so its `latest` follows the train: npm shows a
+ * package's page, and installs it by default, from `latest`. Once `latest` names anything
+ * but a version of this train, a stable release owns it and the train leaves it alone.
+ */
+const followsTrain = (latest) => latest === undefined || /^1\.0\.0-next\.\d+$/.test(latest);
+
 async function verifyTags(name, previous) {
-  let removed = false;
+  const follow = name === renderer && followsTrain(previous.latest);
+  let asked = false;
+  let seen = null;
   for (let attempt = 0; attempt < 48; attempt += 1) {
     const tags = await registryRequest(tagsUrl(name));
     if (tags?.next === version) {
-      if (previous.rendererFirstPublish && tags.latest === version) {
-        if (!removed) {
-          removed = true;
-          const result = spawnSync('npm', ['dist-tag', 'rm', name, 'latest'], {
-            stdio: 'inherit',
-          });
-          if (result.error) throw result.error;
-          if (result.status !== 0) {
-            console.warn(`npm retained the automatic first-publish latest tag for ${name}`);
-            return tags;
-          }
-        }
-      } else {
+      if (!follow) {
         assert.equal(tags.latest, previous.latest, `Unexpected latest tag change on ${name}`);
         return tags;
       }
+      if (tags.latest === version) return tags;
+      seen = tags;
+      if (!asked) {
+        asked = true;
+        const result = spawnSync('npm', ['dist-tag', 'add', `${name}@${version}`, 'latest'], {
+          stdio: 'inherit',
+        });
+        // The version is published and verified by now. A tag that will not move is
+        // reported, not fatal: failing here would strand the packages still to publish.
+        if (result.error || result.status !== 0) {
+          console.warn(`npm kept latest at ${tags.latest} for ${name}; move it by hand`);
+          return tags;
+        }
+      }
     }
     await wait(5_000);
+  }
+  if (seen) {
+    console.warn(`npm has not shown latest at ${version} for ${name}; check it by hand`);
+    return seen;
   }
   throw new Error(`npm tags did not converge for ${name}`);
 }
@@ -267,7 +282,6 @@ async function publish(sourceSha, directory) {
     existing.set(name, {
       metadata,
       latest: rendererFirstPublish ? undefined : tags?.latest,
-      rendererFirstPublish,
       publishedSha,
     });
   }

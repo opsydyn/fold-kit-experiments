@@ -4,7 +4,7 @@
 # (`deps: ['^:build']`), and caches every task by the hash of its inputs. The
 # repository root is one more project, for the repo-wide lint and format checks.
 #
-#   bun run ci:check        the CI `check` job, cached, in this checkout
+#   bun run ci:check        the CI `check`, cached, in this checkout
 #   bun run ci:clean        the same in a fresh checkout of HEAD (pre-push)
 #   bun moon run web:build  one task and whatever it depends on
 #

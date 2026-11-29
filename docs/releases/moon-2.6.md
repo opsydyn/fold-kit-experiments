@@ -39,25 +39,23 @@ JSON keys that were renamed (`runInCi` to `runInCI`, `schema` to `$schema`, `typ
   checkout inside `.worktrees/` with the pattern set, it hashed 4,338. Both checkouts now
   hash the same files, so the shared worktree cache can serve one from the other.
 
-## Review: what moon offers that we do not use
+## Review: what moon offers that we did not use
 
-In the order it would pay.
+The first two were taken up in the same change, and
+[ADR 0134](../adr/0134-run-the-check-in-three-jobs-with-mains-cache.md) records how.
 
-1. **Keep the cache between CI runs.** Still the largest saving, and still blocked by
+1. **Keep the cache between CI runs.** It was blocked by
    [ADR 0133](../adr/0133-scope-a-pull-request-to-the-projects-it-affects.md)'s gap: some
    tasks read a workspace dependency's source without declaring it, so a kept cache could
    pass a project its dependency broke. moon has an input for this, `project://^`, every
-   file of the projects this one depends on. Tried here as an implicit input, it expands
-   only for dependencies declared in a manifest as workspace packages. It adds nothing for
-   `astro-foldkit` (the renderer), `foldkit-zloz` (Viz), `web` (the Zloz demo) and the
-   root's five, which moon knows only through task dependencies. Those need a named
-   `project://<id>` input each. Once the gap is closed, the cache can be kept with
-   `actions/cache` on `.moon/cache`, or with moon's remote cache (`remote` in the workspace
-   config), which needs a `bazel-remote` server or Depot. moon documents no backend on
-   GitHub's own cache.
-2. **Split the long job.** `moon ci --job <index> --job-total <total>` shards a run across
-   runners. ADR 0133 already lists splitting the Teams browser tests from `check`; this is
-   the moon feature for it.
+   file of the projects this one depends on. It expands only for dependencies a manifest
+   declares with `workspace:`, so the projects that reach a workspace package another way
+   name it with `dependsOn`. With the gap closed, pull requests restore main's cache
+   through `actions/cache`. moon's remote cache (`remote` in the workspace config) needs a
+   `bazel-remote` server or Depot, and moon documents no backend on GitHub's own cache.
+2. **Split the long job.** `moon run --job <index> --job-total <total>` shards a run
+   across runners by task. The check was split by project instead, since one task is six
+   of its thirteen minutes and a share that selects no task fails the run.
 3. **Not worth adopting:**
    - `cacheStrategy: 'outputs'` on `^:build` dependencies, which reruns a dependent only
      when the dependency's built files change. Tried on `foldkit-zloz-elk:typecheck`: it

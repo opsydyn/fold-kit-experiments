@@ -1,4 +1,4 @@
-// Scopes a pull request's `check` job to the projects it affects.
+// Scopes a pull request's `check` to the projects it affects.
 //
 // CI otherwise runs every task of every project from an empty cache. On a pull
 // request this asks moon which projects the change touches, adds every project

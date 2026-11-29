@@ -5415,6 +5415,35 @@
     ]
   },
   {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 46264859836,
+    "attempt": 1,
+    "commit": "8f4f7d245cb66a28e029142f8fbd68231fd79914",
+    "startedAt": "2026-11-29T12:56:41Z",
+    "reportSha256": "24bdb60522697c341d11c2e181d852bc834a3f0d1979e71bf26921b455555c37",
+    "entries": [
+      {
+        "id": "540cc4f702e0c758be088d29",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "d5223e92e3ce78e8f0b2e676",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-zloz-force",
     "selected": 3,
     "budgetSkipped": 0,

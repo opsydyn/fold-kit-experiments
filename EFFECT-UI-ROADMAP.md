@@ -2,18 +2,16 @@
 
 Last assessed 29 November 2026.
 
-The release baseline and qualification candidate are recorded separately below.
-
-Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz and Three packages. Use the [product roadmap](docs/roadmap.md) for product sequencing and the [migration assessment](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for cutover and publishing evidence.
+Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz and Three packages. Use the [product roadmap](docs/roadmap.md) for product sequencing and the [migration assessment](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for cutover and publishing evidence.
 
 ## Release baseline
 
-- The maintained monorepo has moved to Effect UI. The assessed main commit pins UI, Kit and DevTools to `77dcd92`, with Effect and its companion packages at `4.1.6`. Maintained apps consume published Opsydyn `1.0.0-next.1` artifacts through the Bun catalog. The standalone Astro renderer owns Astro integration and declares Effect UI as a peer. [Assessed catalog](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/package.json)
-- The qualification worktree uses `1b89db4` for UI, Kit and DevTools. The tarballs remain compatible with Effect `4.1.6` by declared peer range. Evaluate Effect `4.1.7` as a separate dependency change. [Candidate commit](https://github.com/Effect-TS/ui/commit/1b89db4f3f99ea4996fc6b5065a0c3a25c728fad) · [Effect 4.1.7](https://github.com/Effect-TS/effect/releases/tag/effect%404.1.7)
+- At main commit `d5e75331`, the monorepo pins UI, Kit and DevTools to `1b89db4` and consumes the eleven Opsydyn `1.0.0-next.3` archives. The standalone Astro renderer owns Astro integration and declares Effect UI as a peer. [Main catalog](https://github.com/opsydyn/fold-kit-experiments/blob/d5e753317f4a2e78bcf8fe8efe331eaf1d376514/package.json) · [Published train](https://github.com/opsydyn/fold-kit-experiments/actions/runs/46301318477)
+- Effect and its companion packages remain at `4.1.6`. Assess Effect `4.1.7` separately. [Effect 4.1.7 release](https://github.com/Effect-TS/effect/releases/tag/effect%404.1.7)
 
 ## Next `next` release
 
-Qualify one commit-pinned set of UI, Kit and DevTools packages in a worktree. Start with Astro and the existing Questmancer inspector, then exercise one Teams save. Keep the list benchmark independent of the snapshot upgrade.
+Qualify the next snapshot as one commit-pinned set of UI, Kit and DevTools packages. Start with Astro and the Questmancer inspector, then exercise one Teams save. Keep the list benchmark independent of the snapshot upgrade.
 
 - [ ] **Preserve Astro/Viz hydration.** Carry the SVG namespace fix forward until the packed Astro consumer regression passes on an unpatched candidate. Verify dynamically added SVG `title` and `desc`, retained server-rendered nodes, and keyboard-driven chart updates in Chromium, Firefox and WebKit. Exercise deferred first interaction, island teardown and slot adoption through the published renderer contract. [SVG patch evidence](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/docs/assessments/2026-11-26-effect-ui-1.0-migration.md#L667-L690) · [Astro slots ADR](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/docs/adr/0132-fill-effect-ui-slots-from-astro.md)
 - [ ] **Qualify DevTools lifecycle and recording filters.** Use the exposed recording filters. The current local pilot probes for `DevTools.attach`; the `1b89db4` browser package still includes that hook. Verify any replacement integration starts before Astro hydration and closes with its owning scope. Keep the existing localhost development restriction. Verify field-level reconnect diffs in Questmancer and use a Teams drag burst to check that a deliberate edit stays in the history buffer. Excluded entries can still reach a configured DevTools server. [Recording filters #594](https://github.com/Effect-TS/ui/pull/594) · [Questmancer pilot](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/apps/zloz-team/src/questmancer/table-app.ts#L6-L17)
@@ -25,7 +23,7 @@ Qualify one commit-pinned set of UI, Kit and DevTools packages in a worktree. St
 - On `1b89db4`, full workspace typecheck, lint and formatting passed. The three Złóż Demo textarea views use the new builder with `.value()` and no children.
 - The existing SVG namespace patch was rebased. Six Promo browser checks across Chromium, Firefox and WebKit passed for Bars and Dataset Explorer. All 35 Astro renderer tests passed, as did the packed Astro 5, 6 and 7 checks for SSR, deferred markup, runtime modules and slots.
 - The release-blocking tests passed. Złóż Web passed four browser cases and Złóż Demo passed 56 release browser cases, with four Chromium-only pinch cases skipped in other engines. The Złóż Demo unit suite passed 212 tests. The Promo signal fixture uses its own window’s event constructor so the host can release its development hooks on teardown.
-- The local four-seat Questmancer test passed with DevTools enabled. It asserted the reveal title diff and the connection tag changing from `Reconnecting` to `Live`, with catch-up and reconnect in the existing documents. The Teams canvas drag-buffer check remains open.
+- The local four-seat Questmancer test passed with DevTools enabled. It asserted the reveal title diff and the connection tag changing from `Reconnecting` to `Live`, with catch-up and reconnect in the existing documents. The [local inspector screenshots](apps/zloz-team/docs/evidence/questmancer-websockets/README.md#local-inspector--28-november-2026) capture both diffs. The Teams canvas drag-buffer check remains open.
 - A browser probe on the authenticated Teams assessment fixture observed the save succeed. The outgoing POST had no `traceparent` header. A follow-up needs explicit propagation from the browser Command and span parenting across the Worker boundary before the end-to-end trace can be accepted.
 
 ## Independent experiments

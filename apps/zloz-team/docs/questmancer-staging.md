@@ -70,6 +70,15 @@ command to pick up edits from the worktree. The launcher removes the temporary
 copy at exit. Normal builds use the published runtime pins. The overlay
 runs on the loopback development table with WebMCP disabled.
 
+## Signed-in staging acceptance · 28 November 2026
+
+The DM, Mira, Brasswick, and Wicket exercised a fresh reveal, reconnect, and
+Ledger draft and publish. The follow-up on `3a06a55b` verified that Mira’s
+already-open Firefox tab caught up to the current room and published recap
+without a reload. The [signed-in staging record](evidence/questmancer-websockets/README.md#signed-in-teams-staging--28-november-2026)
+links the corresponding deployments. The [local inspector screenshots](evidence/questmancer-websockets/README.md#local-inspector--28-november-2026)
+show the reveal and reconnect field changes.
+
 ## Reviewed staging plan
 
 Follow the existing [Teams staging runbook](staging-runbook.md) for the
@@ -100,13 +109,13 @@ deterministic input. The separately verified live FLUX prototype still uses a
 Mac-specific image normalizer. Live hosted inference and portable normalization
 need their own qualification.
 
-## Local evidence
+## Local evidence before staging activation
 
 - Result — complete
 - Claim — A Teams owner hosted Moonwell from the dashboard, and three invited teammates joined and moved their own tokens. Each player reconnected and decoded the archived backdrop in the published Ledger.
 - Evidence — The focused Questmancer test passed in four Chrome contexts. It exercised signed fixture sessions, membership, two Workflow art jobs, R2 retrieval, DM-only notes, publication and access denial after removal. Repository lint, typecheck and the local production-style Teams build passed.
 - Remaining uncertainty — Live hosted inference and the Cloudflare account plan remain unqualified. The Teams retry reported 185 passing tests, three skipped, and two failures in Diagram Evolution and shared Undo on this checkout.
-- Next — Review the full staging plan and resolve the diagram regression gate before activation. Recommendation — hold staging activation.
+- At this checkpoint, the recommendation was to hold activation pending plan review and the diagram regression gate. See the signed-in staging acceptance above for the later hosted outcome.
 
 ## Owner preview
 

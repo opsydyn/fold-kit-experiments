@@ -1,5 +1,10 @@
 # Each task is the package script of the same name without its dependency
 # builds, which moon runs first from `deps`. tools/ci-parity.test.ts checks this.
+
+# Bun links the workspace renderer here because the pinned version is the
+# workspace's own, and moon reads only `workspace:` entries as dependencies.
+dependsOn: ['astro-effect-ui']
+
 tasks:
   build:
     script: 'tsdown'

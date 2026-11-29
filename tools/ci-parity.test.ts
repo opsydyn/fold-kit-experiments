@@ -39,6 +39,7 @@ interface MoonTask {
 interface MoonProject {
   readonly id?: string;
   readonly tags?: ReadonlyArray<string>;
+  readonly dependsOn?: ReadonlyArray<string>;
   readonly tasks?: Readonly<Record<string, MoonTask>>;
 }
 interface TaggedInputs {
@@ -47,9 +48,16 @@ interface TaggedInputs {
 }
 interface Manifest {
   readonly name: string;
+  readonly version?: string;
   readonly scripts?: Readonly<Record<string, string>>;
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly peerDependencies?: Readonly<Record<string, string>>;
+  readonly optionalDependencies?: Readonly<Record<string, string>>;
+  readonly workspaces?: {
+    readonly catalog?: Readonly<Record<string, string>>;
+    readonly catalogs?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  };
 }
 interface MoonWorkspace {
   readonly hasher: {
@@ -93,6 +101,7 @@ interface Project {
   readonly id: string;
   readonly dir: string;
   readonly tags: ReadonlyArray<string>;
+  readonly dependsOn: ReadonlyArray<string>;
   readonly manifest: Manifest;
   readonly tasks: Readonly<Record<string, MoonTask>>;
 }
@@ -108,6 +117,7 @@ const projects: ReadonlyArray<Project> = await Promise.all(
       id: config.id ?? basename(dir),
       dir,
       tags: config.tags ?? [],
+      dependsOn: config.dependsOn ?? [],
       manifest: await json<Manifest>(path),
       tasks: config.tasks ?? {},
     };
@@ -121,6 +131,49 @@ const workspaceDeps = (project: Project): ReadonlyArray<Project> =>
   Object.entries({ ...project.manifest.dependencies, ...project.manifest.devDependencies })
     .filter(([, version]) => version.startsWith('workspace:'))
     .flatMap(([name]) => byName.get(name) ?? []);
+
+/** A `catalog:` entry's version, from the root catalogs; any other entry as written. */
+function resolved(name: string, spec: string): string {
+  if (!spec.startsWith('catalog:')) return spec;
+  const catalog = spec.slice('catalog:'.length);
+  const versions =
+    catalog === ''
+      ? rootManifest.workspaces?.catalog
+      : rootManifest.workspaces?.catalogs?.[catalog];
+  return versions?.[name] ?? spec;
+}
+
+/**
+ * The workspace packages Bun links into a project: those it asks for by
+ * `workspace:`, and those it asks for by a version the workspace's own satisfies,
+ * as a published package does. An archive URL installs the published package.
+ */
+const linked = (project: Project): ReadonlyArray<Project> =>
+  Object.entries({
+    ...project.manifest.peerDependencies,
+    ...project.manifest.optionalDependencies,
+    ...project.manifest.dependencies,
+    ...project.manifest.devDependencies,
+  }).flatMap(([name, written]) => {
+    const dep = byName.get(name);
+    if (dep === undefined) return [];
+    const spec = resolved(name, written);
+    const version = dep.manifest.version;
+    const local =
+      spec.startsWith('workspace:') ||
+      (version !== undefined && !spec.includes(':') && Bun.semver.satisfies(version, spec));
+    return local ? [dep] : [];
+  });
+
+/** Every project whose source a project can read: what Bun links, followed all the way. */
+function reach(project: Project, seen = new Set<string>()): ReadonlySet<string> {
+  for (const dep of linked(project))
+    if (!seen.has(dep.id)) {
+      seen.add(dep.id);
+      reach(dep, seen);
+    }
+  return seen;
+}
 
 /** Every workspace package a project reaches through its workspace dependencies. */
 function closure(project: Project, seen = new Set<string>()): ReadonlySet<string> {
@@ -473,7 +526,29 @@ describe('moon leaves installs and files to the workspace', () => {
     expect(ignored.filter((pattern) => !workspace.hasher.ignorePatterns.includes(pattern))).toEqual(
       [],
     );
-    expect(inherited.implicitInputs).toEqual(['/bun.lock', '/package.json']);
+    expect(inherited.implicitInputs).toEqual(['/bun.lock', '/package.json', 'project://^']);
+  });
+
+  // Bun links a workspace package into a project that asks for it, and the
+  // project's typecheck, lint and tests then read its source whether or not the
+  // task depends on its build. `project://^` hashes the projects moon knows this
+  // one depends on, one step out, so each project has to name them all. Without
+  // that a cached result survives a change that breaks it, which is what kept the
+  // cache out of CI (docs/adr/0133, docs/adr/0134).
+  test('a project names every workspace package it can reach, however deep', () => {
+    const missing = projects.flatMap((project) => {
+      const named = new Set([...workspaceDeps(project).map(({ id }) => id), ...project.dependsOn]);
+      return [...reach(project)]
+        .filter((id) => !named.has(id))
+        .map((id) => `${project.id} reaches ${id}`);
+    });
+    expect(missing).toEqual([]);
+    // Every name is a project, so a typo cannot stand in for a dependency.
+    expect(
+      projects.flatMap(({ id, dependsOn }) =>
+        dependsOn.filter((dep) => !byId.has(dep)).map((dep) => `${id}: ${dep}`),
+      ),
+    ).toEqual([]);
   });
 
   test('no installs, syncs or manifest rewrites on its own', () => {

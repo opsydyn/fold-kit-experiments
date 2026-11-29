@@ -16,6 +16,7 @@ import { update } from '../../src/examples/signals/update.ts';
 const window = new Window();
 globalThis.window = window;
 globalThis.document = window.document;
+globalThis.Event = window.Event;
 globalThis.Element = window.Element;
 globalThis.HTMLElement = window.HTMLElement;
 globalThis.requestAnimationFrame = window.requestAnimationFrame.bind(window);

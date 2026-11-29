@@ -23,7 +23,7 @@ export const transitions = `const cubeNode = (model: Model, cube: Cube, index: n
     material: sharedMaterial(cube.paint),
   });`;
 
-export const installation = `npm install @opsydyn/effect-three @opsydyn/effect-three-foldkit three effect https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92
+export const installation = `npm install @opsydyn/effect-three @opsydyn/effect-three-foldkit three effect https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4
 # when a scene needs physics or labels
 npm install @opsydyn/effect-three-rapier @opsydyn/effect-three-troika`;
 

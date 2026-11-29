@@ -512,7 +512,7 @@
   },
   "devDependencies": {
     "@duckdb/node-api": "2.0.0-r.1",
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
     "@opsydyn/effect-three": "workspace:*",
     "@opsydyn/testing": "workspace:*",
     "@types/node": "^22.0.0",

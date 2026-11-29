@@ -36,9 +36,11 @@ changed, `astro-foldkit:typecheck` was still served from the cache.
    satisfies, and `foldkit-zloz-force` and `foldkit-viz-py` reach `effect-three` through
    Viz. `tools/ci-parity.test.ts` works out from the manifests what Bun links into each
    project, follows it all the way, and fails for a project that does not name it all.
-2. **A pull request restores main's latest cache.** Each part of the check restores
-   `.moon/cache` under its own key (`moon-tasks-`, `moon-teams-`, `moon-integration-`), so
-   a task whose inputs main has already run is not run again.
+2. **A pull request restores main's latest cache.** Each part of the check restores it
+   under its own key (`moon-tasks-`, `moon-teams-`, `moon-integration-`), so a task whose
+   inputs main has already run is not run again. What is kept is `.moon/cache/blobs` and
+   `.moon/cache/manifests`: results and outputs, stored by content. The rest of
+   `.moon/cache` is the state of the checkout that wrote it.
 3. **A push to main never reads the cache, and saves it.** `MOON_CACHE` is `write` on a
    push: every task runs, and its result is stored. The release trains publish only from a
    main run, and that run stays the full one. Only main saves, so a pull request can
@@ -75,6 +77,25 @@ leave the project out, so the scope tool lists the other projects. `cacheStrateg
 ([moon 2.6 notes](../releases/moon-2.6.md)). `moon run --job` and `--job-total` split
 tasks across runners by position, which cannot shorten one six-minute task, and a share
 that selects no task fails the run.
+
+The cache was then carried between checkouts by hand, as `actions/cache` will carry it.
+The 98 tasks of the `tasks` job were run in this checkout with `MOON_CACHE=write`, which
+took 3m04s on a 4-core machine and ran all 98 although every one was cached. The two
+folders were copied into a fresh shallow clone elsewhere, with no `dist/` in it:
+
+| In the clone                             | Tasks run, of 98 |
+| ---------------------------------------- | ---------------- |
+| Nothing changed                          | 0, in 2 seconds  |
+| One line added to `foldkit-viz`'s source | 16               |
+
+The 16 were in Viz, in the four projects with a task that depends on it (`foldkit-viz-py`,
+`foldkit-zloz`, `foldkit-zloz-force` and `promo`) and in the root. Web and Teams install
+the published Viz, and stayed cached. All 24 `dist/` folders were restored. Of the 18
+integration tasks, 17 were cached, the other being the root's no-op.
+
+Copying the whole of `.moon/cache` did not work. With the first checkout's `states`
+folder in place, `root:catalog` hashed 4,340 files in the clone where it hashes 43, so it
+and two more root tasks missed the cache, and would miss it on every change.
 
 MEASUREDPLACEHOLDER
 

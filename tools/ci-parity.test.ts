@@ -408,6 +408,9 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
     expect(ci.env?.MOON_CACHE).toBe(
       "${{ github.event_name == 'pull_request' && 'read-write' || 'write' }}",
     );
+    // Results and outputs are stored by content. `states` belongs to the checkout that
+    // wrote it: restored into another, it made root:catalog hash every file.
+    const path = '.moon/cache/blobs\n.moon/cache/manifests\n';
     for (const job of [...PARTS.keys()]) {
       const steps = ci.jobs[job]?.steps ?? [];
       const index = (action: string) =>
@@ -420,13 +423,13 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
       expect(index('save')).toBeGreaterThan(run);
       expect(restore?.if).toBe("github.event_name == 'pull_request'");
       expect(restore?.with).toEqual({
-        path: '.moon/cache',
+        path,
         key: `moon-${job}-\${{ github.sha }}`,
         'restore-keys': `moon-${job}-`,
       });
       // Only main saves, so a pull request can neither fill nor replace what others read.
       expect(save?.if).toBe("github.event_name == 'push'");
-      expect(save?.with).toEqual({ path: '.moon/cache', key: `moon-${job}-\${{ github.sha }}` });
+      expect(save?.with).toEqual({ path, key: `moon-${job}-\${{ github.sha }}` });
     }
   });
 

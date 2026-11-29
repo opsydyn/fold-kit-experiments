@@ -29,6 +29,7 @@ one exact version, so both import paths run the same code.
 
 | `@opsydyn/astro-foldkit` | Renders   | Renderer it depends on                        |
 | ------------------------ | --------- | --------------------------------------------- |
+| `1.2.1`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.2`       |
 | `1.2.0`, `1.1.1`         | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.1`       |
 | `1.1.0`, `1.0.0`         | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.0`       |
 | `0.x`                    | FoldKit   | None. The FoldKit runtime, still installable. |

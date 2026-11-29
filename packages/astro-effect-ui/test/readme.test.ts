@@ -1,11 +1,19 @@
 import { readFileSync } from 'node:fs';
 
+import { Schema } from 'effect';
 import { expect, test } from 'vitest';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 /** The package's entry points, as `tools/stage-package.ts` exports them. */
 const entryPoints = ['../src/index.ts', '../src/component.ts', '../src/runtime.ts'];
+
+/** The part of the root manifest that names the pinned Effect UI snapshot, as its text. */
+const Manifest = Schema.fromJsonString(
+  Schema.Struct({
+    workspaces: Schema.Struct({ catalog: Schema.Record(Schema.String, Schema.String) }),
+  }),
+);
 
 const declaration = /^export (?:default )?(?:function|class|const|type) (\w+)/gm;
 
@@ -46,4 +54,14 @@ test('the README names every export of the three entry points', () => {
 test('the README names each option, field, event, attribute and span', () => {
   const readme = read('../README.md');
   expect(named.filter((name) => !readme.includes(name))).toEqual([]);
+});
+
+test('both Astro READMEs install the Effect UI snapshot the workspace pins', () => {
+  const pin = Schema.decodeUnknownSync(Manifest)(read('../../../package.json')).workspaces.catalog[
+    '@effect/ui'
+  ];
+  expect(pin).toMatch(/^https:\/\/pkg\.pr\.new\/Effect-TS\/ui\/@effect\/ui@[a-f0-9]+$/);
+  for (const readme of ['../README.md', '../../astro-foldkit/README.md']) {
+    expect(read(readme), readme).toContain(pin);
+  }
 });

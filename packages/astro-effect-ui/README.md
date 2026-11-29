@@ -30,7 +30,7 @@ keeps working. It does not re-export `/runtime`.
 ## Install
 
 ```sh
-npm install @opsydyn/astro-effect-ui@next effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92
+npm install @opsydyn/astro-effect-ui@next effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4
 ```
 
 `astro`, `effect` and `@effect/ui` are peer dependencies. Your components are written
@@ -40,7 +40,7 @@ with Effect and Effect UI, so your project chooses the copy and there is only on
 | ------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `astro`      | `>=5.0.0 <8` | Each release is built and checked against Astro 5, 6 and 7.                                                                                     |
 | `effect`     | `~4.1.0`     |                                                                                                                                                 |
-| `@effect/ui` | `*`          | Effect UI has no npm releases yet, only snapshots installed by URL, which no range can name. `77dcd92` is the one this release was tested with. |
+| `@effect/ui` | `*`          | Effect UI has no npm releases yet, only snapshots installed by URL, which no range can name. `1b89db4` is the one this release was tested with. |
 
 Node 22 or later.
 

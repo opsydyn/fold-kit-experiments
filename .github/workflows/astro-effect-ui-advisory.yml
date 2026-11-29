@@ -52,6 +52,9 @@ jobs:
           suite="$RUNNER_TEMP/astro-effect-ui-suite"
           mkdir -p "$suite"
           cp -R src test package.json tsconfig.json vitest.config.ts "$suite/"
+          # The README test reads the package's README and the root manifest, which this
+          # copy does not carry, and no mutation of client.ts could change its result.
+          rm "$suite/test/readme.test.ts"
           ln -s "$package_dir/node_modules" "$suite/node_modules"
           cd "$suite"
           "$package_dir/../../tools/mutant-cafe/node_modules/.bin/mutant-cafe" --advisory --format github \

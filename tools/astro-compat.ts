@@ -96,8 +96,11 @@ function qualify() {
           import direct from '@opsydyn/astro-effect-ui';
           import { astroComponent as a } from '@opsydyn/astro-foldkit/component';
           import { astroComponent as b } from '@opsydyn/astro-effect-ui/component';
+          import { defineIslands as c } from '@opsydyn/astro-foldkit/runtime';
+          import { defineIslands as d } from '@opsydyn/astro-effect-ui/runtime';
           assert.equal(forwarded, direct);
           assert.equal(a, b);
+          assert.equal(c, d);
           import fs from 'node:fs';
           const installed = (name) => JSON.parse(fs.readFileSync('node_modules/@opsydyn/' + name + '/package.json', 'utf8'));
           assert.equal(installed('astro-foldkit').dependencies['@opsydyn/astro-effect-ui'], installed('astro-effect-ui').version);
@@ -113,11 +116,14 @@ function qualify() {
 import { astroComponent, type IslandProps } from '@opsydyn/astro-foldkit/component';
 import direct from '@opsydyn/astro-effect-ui';
 import { defineIslands, type ClientRuntime } from '@opsydyn/astro-effect-ui/runtime';
+import { defineIslands as forwardedIslands, type ServerRuntime } from '@opsydyn/astro-foldkit/runtime';
 const options: EffectUiOptions = { interaction: false };
 const props: IslandProps = { start: 7 };
 const compatible: typeof direct = effectUi;
 const runtime: ClientRuntime = defineIslands().clientRuntime({});
-void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), astroComponent, props, runtime];
+const sameIslands: typeof defineIslands = forwardedIslands;
+const server: ServerRuntime = forwardedIslands().serverRuntime({ budget: '200 millis' });
+void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), astroComponent, props, runtime, sameIslands, server];
 `,
         );
         run(

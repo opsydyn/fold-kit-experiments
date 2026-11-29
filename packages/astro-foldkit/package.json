@@ -31,6 +31,9 @@
     "*": {
       "component": [
         "./dist/component.d.mts"
+      ],
+      "runtime": [
+        "./dist/runtime.d.mts"
       ]
     }
   },
@@ -42,6 +45,10 @@
     "./component": {
       "types": "./dist/component.d.mts",
       "import": "./dist/component.mjs"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.mts",
+      "import": "./dist/runtime.mjs"
     }
   },
   "publishConfig": {

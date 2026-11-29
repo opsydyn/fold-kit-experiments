@@ -4,7 +4,11 @@ const distribution = {
   name: manifest.name,
   version: manifest.version,
   private: true,
-  description: 'Standalone Astro integration for Effect UI HTML components.',
+  description: 'Render Effect UI components in Astro: on the server, as islands, or both.',
+  keywords: ['astro', 'astro-integration', 'astro-renderer', 'effect', 'effect-ui', 'islands'],
+  homepage:
+    'https://github.com/opsydyn/fold-kit-experiments/tree/main/packages/astro-effect-ui#readme',
+  bugs: { url: 'https://github.com/opsydyn/fold-kit-experiments/issues' },
   license: 'MIT',
   type: 'module',
   exports: {
@@ -20,4 +24,9 @@ const distribution = {
 await Bun.write(
   new URL('../dist/package.json', import.meta.url),
   JSON.stringify(distribution, null, 2) + '\n',
+);
+// npm shows the README of the archive it is given, and the archive is `dist/`.
+await Bun.write(
+  new URL('../dist/README.md', import.meta.url),
+  Bun.file(new URL('../README.md', import.meta.url)),
 );

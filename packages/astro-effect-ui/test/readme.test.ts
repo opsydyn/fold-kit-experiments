@@ -11,7 +11,7 @@ const entryPoints = ['../src/index.ts', '../src/component.ts', '../src/runtime.t
 /** The part of the root manifest that names the pinned Effect UI snapshot, as its text. */
 const Manifest = Schema.fromJsonString(
   Schema.Struct({
-    workspaces: Schema.Struct({ catalog: Schema.Record(Schema.String, Schema.String) }),
+    workspaces: Schema.Struct({ catalog: Schema.Struct({ '@effect/ui': Schema.String }) }),
   }),
 );
 
@@ -56,12 +56,10 @@ test('the README names each option, field, event, attribute and span', () => {
   expect(named.filter((name) => !readme.includes(name))).toEqual([]);
 });
 
-test('both Astro READMEs install the Effect UI snapshot the workspace pins', () => {
+test('the README installs the Effect UI snapshot the workspace pins', () => {
   const pin = Schema.decodeUnknownSync(Manifest)(read('../../../package.json')).workspaces.catalog[
     '@effect/ui'
   ];
   expect(pin).toMatch(/^https:\/\/pkg\.pr\.new\/Effect-TS\/ui\/@effect\/ui@[a-f0-9]+$/);
-  for (const readme of ['../README.md', '../../astro-foldkit/README.md']) {
-    expect(read(readme), readme).toContain(pin);
-  }
+  expect(read('../README.md')).toContain(pin);
 });

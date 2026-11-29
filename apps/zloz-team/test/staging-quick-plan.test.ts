@@ -4,7 +4,11 @@ import type { WorkerProps } from '@alchemy.run/cloudflare/Workers';
 import type { StackPlan } from 'alchemy/Alchemist';
 import { Context, Effect, Schema } from 'effect';
 
-import { changedWorkerSettings, rejectQuickStagingPlan } from '../tools/staging-quick-plan';
+import {
+  changedWorkerSettings,
+  rejectQuickStagingPlan,
+  unchangedWorkerEnvironmentBindings,
+} from '../tools/staging-quick-plan';
 
 type Plan = Pick<StackPlan, 'stack' | 'resources' | 'actions'>;
 const fixture = {
@@ -160,12 +164,61 @@ test('a fresh runner may relocate the checkout but cannot change Worker settings
 test('the current service binding is compared by the plan while other environment settings are exact', () => {
   const previous = { env: { ZLOZ_BACKEND: { id: 'existing' }, SOMETHING: 'staging' } };
   const next = { env: { ZLOZ_BACKEND: () => 'live reference', SOMETHING: 'staging' } };
-  expect(changedWorkerSettings(previous, next, true)).toEqual([]);
+  expect(changedWorkerSettings(previous, next, ['ZLOZ_BACKEND'])).toEqual([]);
   expect(changedWorkerSettings(previous, next)).toEqual(['env']);
-  expect(changedWorkerSettings(previous, { env: { ...next.env, EXTRA: true } }, true)).toEqual([
-    'env',
-  ]);
-  expect(changedWorkerSettings(previous, { env: { SOMETHING: 'staging' } }, true)).toEqual(['env']);
+  expect(
+    changedWorkerSettings(previous, { env: { ...next.env, EXTRA: true } }, ['ZLOZ_BACKEND']),
+  ).toEqual(['env']);
+  expect(
+    changedWorkerSettings(previous, { env: { SOMETHING: 'staging' } }, ['ZLOZ_BACKEND']),
+  ).toEqual(['env']);
+});
+
+test('private Worker environment projections compare through unchanged plan bindings', () => {
+  const previous = {
+    env: {
+      ROOM: { namespaceId: 'room' },
+      SPRITES: { bucketName: 'artwork' },
+      GENERATE: { workflowName: 'art' },
+      MODE: 'staging',
+    },
+  };
+  const next = {
+    env: {
+      ROOM: () => 'live room',
+      SPRITES: { id: 'live bucket' },
+      GENERATE: () => 'live workflow',
+      MODE: 'staging',
+    },
+  };
+  const worker = {
+    ...fixture.resources[0],
+    fqn: 'QuestmancerPrivateWorker',
+    bindings: [
+      { sid: 'ROOM', action: 'noop' },
+      { sid: 'SPRITES', action: 'noop' },
+      { sid: 'GENERATE', action: 'noop' },
+      { sid: 'MODE', action: 'noop' },
+    ],
+  } as const;
+  const noOpBindings = unchangedWorkerEnvironmentBindings(worker);
+  expect(changedWorkerSettings(previous, next, noOpBindings)).toEqual([]);
+  const updatedWorker = {
+    ...worker,
+    bindings: [
+      { sid: 'ROOM', action: 'noop' },
+      { sid: 'SPRITES', action: 'noop' },
+      { sid: 'GENERATE', action: 'update' },
+    ],
+  } as const;
+  expect(
+    changedWorkerSettings(previous, next, unchangedWorkerEnvironmentBindings(updatedWorker)),
+  ).toEqual(['env']);
+  expect(
+    changedWorkerSettings(previous, { env: { ...next.env, MODE: 'other' } }, noOpBindings),
+  ).toEqual(['env']);
+  const { ROOM: _removed, ...env } = next.env;
+  expect(changedWorkerSettings(previous, { env }, noOpBindings)).toEqual(['env']);
 });
 
 test('the quick deploy accepts live implementations of the same persisted Worker exports', () => {
@@ -232,18 +285,20 @@ test('the quick deploy accepts persisted references to both existing frontend Wo
       QUESTMANCER: () => 'live room worker',
     },
   };
-  expect(changedWorkerSettings(previous, candidate, true)).toEqual([]);
+  expect(changedWorkerSettings(previous, candidate, ['ZLOZ_BACKEND', 'QUESTMANCER'])).toEqual([]);
   expect(
     changedWorkerSettings(
       previous,
       {
         env: { ...candidate.env, QUESTMANCER_PREVIEW_TEAM: '' },
       },
-      true,
+      ['ZLOZ_BACKEND', 'QUESTMANCER'],
     ),
   ).toEqual(['env']);
   const { QUESTMANCER: _removed, ...withoutRoom } = candidate.env;
-  expect(changedWorkerSettings(previous, { env: withoutRoom }, true)).toEqual(['env']);
+  expect(
+    changedWorkerSettings(previous, { env: withoutRoom }, ['ZLOZ_BACKEND', 'QUESTMANCER']),
+  ).toEqual(['env']);
 
   const [app, server, database] = fixture.resources;
   for (const plan of [

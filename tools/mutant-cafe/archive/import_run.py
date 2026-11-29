@@ -14,7 +14,7 @@ def import_run(archive, raw, run_id, attempt, commit, started_at, workspace="app
     datetime.strptime(started_at, "%Y-%m-%dT%H:%M:%SZ")
     if workspace not in (
         "apps/web", "apps/zloz-demo", "packages/foldkit-viz",
-        "packages/foldkit-zloz-elk", "packages/foldkit-zloz-mermaid", "packages/foldkit-zloz-force",
+        "packages/foldkit-zloz", "packages/foldkit-zloz-elk", "packages/foldkit-zloz-mermaid", "packages/foldkit-zloz-force",
         "packages/foldkit-dash", "packages/astro-foldkit", "packages/astro-effect-ui", "packages/dataset-explorer",
     ):
         raise ValueError("Unknown advisory workspace")
@@ -45,7 +45,7 @@ def import_run(archive, raw, run_id, attempt, commit, started_at, workspace="app
                             line=line, outcome=fields[2]))
         if workspace in (
             "packages/dataset-explorer", "packages/foldkit-dash", "packages/foldkit-zloz-force",
-            "packages/foldkit-zloz-mermaid", "packages/foldkit-zloz-elk",
+            "packages/foldkit-zloz", "packages/foldkit-zloz-mermaid", "packages/foldkit-zloz-elk",
         ):
             description = mutant.get("description")
             if not isinstance(description, str) or not 0 < len(description) <= 512 or not description.isprintable():

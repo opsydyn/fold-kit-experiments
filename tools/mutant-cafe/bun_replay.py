@@ -44,7 +44,7 @@ def replay(package, file, test, candidates, output, fixtures=()):
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(package.parent / fixture, destination)
         shutil.copytree(package / "src", scratch / "src")
-        (scratch / test.parent).mkdir()
+        (scratch / test.parent).mkdir(exist_ok=True)
         shutil.copyfile(package / test, scratch / test)
         (scratch / "node_modules").symlink_to(package / "node_modules", target_is_directory=True)
         baseline, failed = run_tests(scratch, test, output / "control.xml")

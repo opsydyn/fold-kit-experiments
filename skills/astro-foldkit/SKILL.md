@@ -31,7 +31,7 @@ The previous runtime and its APIs remain in the published 0.x releases.
 | Requires a browser to initialize | `client:only="astro-effect-ui"` |
 
 See [integration and migration details](references/integration.md). The
-[counter fixture](assets/counter/) uses the private `1.0.0-next.1` renderer.
+[counter fixture](assets/counter/) uses the private `1.0.0-next.2` renderer.
 Install the local standalone renderer archive when rehearsing that version.
 
 Verify the built page with JavaScript disabled and enabled. For an Astro

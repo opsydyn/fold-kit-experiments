@@ -32,6 +32,8 @@ The [ELK routes advisory](../../.github/workflows/elk-routes-advisory.yml) repla
 
 The [viewport culling advisory](../../.github/workflows/viewport-culling-advisory.yml) runs the core renderer suite against both constant intersection results and a custom mutation that ignores layout-supplied route points. With the pinned tool installed, run `python3 -B tools/mutant-cafe/viewport_culling.py "$(mktemp -d)"` to collect the control, per-mutant JUnit reports and field guide outcomes.
 
+The [Troika colour-range advisory](../../.github/workflows/troika-colours-advisory.yml) runs the label-host suite with null, empty and misindexed colour maps. With the pinned tool installed, run `bun moon run effect-three:build`, then `python3 -B tools/mutant-cafe/troika_colours.py "$(mktemp -d)"`. Discovery uses a [non-composite TypeScript config](../mutant-cafe/tsconfig.troika.json) because the tool disables incremental compilation.
+
 ## P0 tests
 
 Use the shared Vitest tag `{ tags: ['p0'] }` on a test when its failure would justify holding a release. Name the user impact in the test. The first two [Zloz history tests tagged P0](../../apps/zloz-demo/test/history.test.ts) protect the working document and undo history when someone reviews an older edition and returns to the present.

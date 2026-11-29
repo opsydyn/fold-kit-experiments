@@ -2,10 +2,9 @@
 
 ## [1.2.1](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v1.2.0...astro-foldkit-v1.2.1) (2026-11-29)
 
-
 ### Bug Fixes
 
-* **astro-foldkit:** depend on the renderer built against Effect UI 1b89db4 ([#257](https://github.com/opsydyn/fold-kit-experiments/issues/257)) ([ef2bcdb](https://github.com/opsydyn/fold-kit-experiments/commit/ef2bcdb6e217040d4b0cba731abad48f6e9aa591))
+- **astro-foldkit:** depend on the renderer built against Effect UI 1b89db4 ([#257](https://github.com/opsydyn/fold-kit-experiments/issues/257)) ([ef2bcdb](https://github.com/opsydyn/fold-kit-experiments/commit/ef2bcdb6e217040d4b0cba731abad48f6e9aa591))
 
 ## [1.2.0](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v1.1.1...astro-foldkit-v1.2.0) (2026-11-29)
 

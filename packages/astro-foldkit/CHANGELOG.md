@@ -2,10 +2,9 @@
 
 ## [1.2.0](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v1.1.1...astro-foldkit-v1.2.0) (2026-11-29)
 
-
 ### Features
 
-* **astro-foldkit:** forward the renderer's island runtime entry ([#254](https://github.com/opsydyn/fold-kit-experiments/issues/254)) ([e612e4d](https://github.com/opsydyn/fold-kit-experiments/commit/e612e4d3f6156f0a72c6a4671f3a47ef7099de98))
+- **astro-foldkit:** forward the renderer's island runtime entry ([#254](https://github.com/opsydyn/fold-kit-experiments/issues/254)) ([e612e4d](https://github.com/opsydyn/fold-kit-experiments/commit/e612e4d3f6156f0a72c6a4671f3a47ef7099de98))
 
 ## [1.1.1](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v1.1.0...astro-foldkit-v1.1.1) (2026-11-29)
 

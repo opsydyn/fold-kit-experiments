@@ -181,7 +181,7 @@ console.log('mermaid-consumer-ok');
         '--ignore-scripts',
         '--no-audit',
         '--no-fund',
-        '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@77dcd92',
+        '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4',
         'effect@4.1.6',
       ],
       { ...options, cwd: directory },

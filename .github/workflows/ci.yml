@@ -26,27 +26,37 @@ concurrency:
   group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Each job runs its root `ci:<job>` script, a moon run that the git hooks and
-# local runs use too (tools/ci-parity.test.ts keeps them in step). CI starts
-# with an empty moon cache, so it runs every task it is asked for. A pull
-# request's shallow checkout has no main branch, so moon compares against HEAD.
+# Each job runs a root `ci:*` script, a moon run that the git hooks and local
+# runs use too (tools/ci-parity.test.ts keeps them in step). A pull request's
+# shallow checkout has no main branch, so moon compares against HEAD.
 #
-# A push to main asks for every task. A pull request's `check` job asks only for
-# the projects the change affects and their dependents: tools/ci-scope.ts works
-# them out and `ci:check` passes them on (docs/adr/0133).
+# A push to main asks for every task. A pull request's `check` asks only for the
+# projects the change affects and their dependents: tools/ci-scope.ts works
+# them out and the scripts pass them on (docs/adr/0133).
+#
+# A push to main also runs every task it asks for: it starts from an empty moon
+# cache, never reads one, and saves what it built. A pull request restores main's
+# latest cache, so a task whose inputs main has already run is not run again
+# (docs/adr/0134). The release trains publish only from a main run, and that
+# run stays the full one.
 env:
   MOON_BASE: HEAD
+  MOON_CACHE: ${{ github.event_name == 'pull_request' && 'read-write' || 'write' }}
 
 # Each job carries `timeout-minutes` because the default is six hours, and a
-# step that hangs rather than fails holds the branch for all of it. On a green
-# run `check` takes about 20 minutes and `foldkit-zloz` about 18, the browser
-# qualification being serial across three engines; the others finish in a
-# minute or two. Each budget is roughly double what its job needs, so it ends a
-# hang without failing a slow runner.
+# step that hangs rather than fails holds the branch for all of it. Each budget
+# is roughly double what its job needs, so it ends a hang without failing a slow
+# runner.
 jobs:
-  check:
+  # `check` is the required status check, and it is the gate at the end of this
+  # group: `tasks`, `teams` and `integration` run beside each other and `check`
+  # passes when all three have. Together they run what `bun run ci:check` runs
+  # in one checkout. They are apart because the Teams browser tests take six
+  # minutes on their own and the integration tests run one at a time for three;
+  # in one job a full run took thirteen minutes (docs/adr/0134).
+  tasks:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,15 +83,148 @@ jobs:
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
 
-      - name: Scope a pull request to the projects it affects
-        run: bun tools/ci-scope.ts
+      - name: Restore main's moon cache
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .moon/cache
+          # No pull request has this key, so the newest of main's is restored.
+          key: moon-tasks-${{ github.sha }}
+          restore-keys: moon-tasks-
 
-      - name: Install Playwright Chromium for Teams
+      - name: Scope a pull request to the projects it affects, leaving Teams to its own job
+        run: bun tools/ci-scope.ts --except zloz-team
+
+      # Teams, Promo and Dash drive Chromium from their tests.
+      - name: Install Playwright Chromium
+        if: env.MOON_SHARE != 'none'
         working-directory: apps/zloz-team
         run: bunx --no-install playwright install --with-deps --only-shell chromium
 
-      - name: Lint, typecheck, test, build, API reports, size budgets, then integration tests
-        run: bun run ci:check
+      - name: Lint, typecheck, test, build, API reports and size budgets
+        if: env.MOON_SHARE != 'none'
+        run: bun run ci:tasks
+
+      - name: Save the moon cache for pull requests
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .moon/cache
+          key: moon-tasks-${{ github.sha }}
+
+  teams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as its merge commit. Its first parent is
+          # the base branch, which is all tools/ci-scope.ts needs to see the change.
+          fetch-depth: 2
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Restore main's moon cache
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .moon/cache
+          # No pull request has this key, so the newest of main's is restored.
+          key: moon-teams-${{ github.sha }}
+          restore-keys: moon-teams-
+
+      - name: Scope the job to Teams, when the pull request affects it
+        run: bun tools/ci-scope.ts --only zloz-team
+
+      # Teams, Promo and Dash drive Chromium from their tests.
+      - name: Install Playwright Chromium
+        if: env.MOON_SHARE != 'none'
+        working-directory: apps/zloz-team
+        run: bunx --no-install playwright install --with-deps --only-shell chromium
+
+      - name: Typecheck, test and build Teams
+        if: env.MOON_SHARE != 'none'
+        run: bun run ci:tasks
+
+      - name: Save the moon cache for pull requests
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .moon/cache
+          key: moon-teams-${{ github.sha }}
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as its merge commit. Its first parent is
+          # the base branch, which is all tools/ci-scope.ts needs to see the change.
+          fetch-depth: 2
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Restore main's moon cache
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .moon/cache
+          # No pull request has this key, so the newest of main's is restored.
+          key: moon-integration-${{ github.sha }}
+          restore-keys: moon-integration-
+
+      - name: Scope a pull request to the projects it affects
+        run: bun tools/ci-scope.ts
+
+      - name: Tests that rebuild and pack packages, one at a time
+        run: bun run ci:integration
+
+      - name: Save the moon cache for pull requests
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .moon/cache
+          key: moon-integration-${{ github.sha }}
+
+  check:
+    # Without `always()` a failed part would skip this job, and GitHub counts a
+    # skipped required check as passed.
+    if: always()
+    needs: [tasks, teams, integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part of the check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: test "$RESULTS" = "success success success"
 
   p0:
     runs-on: ubuntu-latest

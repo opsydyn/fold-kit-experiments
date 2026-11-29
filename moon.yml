@@ -43,7 +43,7 @@ tasks:
       - '/release-please-config.json'
       - '/.release-please-manifest.json'
 
-  # `ci:check` ends with `moon run :integration`, and moon fails a run that selects
+  # `ci:integration` is `moon run :integration`, and moon fails a run that selects
   # no task. A pull request is scoped to the projects it affects
   # (tools/ci-scope.ts), and those may include no package that packs. The root is
   # always in scope, so this keeps that run valid. It checks nothing.

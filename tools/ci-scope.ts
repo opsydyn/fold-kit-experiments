@@ -15,7 +15,13 @@
 // Anything unclear runs everything: an unexpected checkout, a file that affects
 // every task, or a query moon could not answer.
 //
-//   bun tools/ci-scope.ts     (reads GITHUB_EVENT_NAME, appends to GITHUB_ENV)
+// The `check` is three jobs, and two of them split the projects between them:
+// `--only` keeps the named projects of the scope and `--except` leaves them out,
+// on a push as well as a pull request. A job left with no project sets
+// MOON_SHARE=none, and the workflow skips its run (docs/adr/0134).
+//
+//   bun tools/ci-scope.ts [--only a,b | --except a,b]
+//   (reads GITHUB_EVENT_NAME, appends to GITHUB_ENV)
 
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -68,6 +74,46 @@ export function scopeOf({ event, merge, changed, affected }: Checkout): Scope {
 export const argumentFor = (scope: Scope): string =>
   scope.kind === 'all' ? '' : `--query=project=[${scope.projects.join(',')}]`;
 
+/** The part of a scope one job runs: all of it, the named projects, or the rest. */
+export type Share =
+  | { readonly kind: 'whole' }
+  | { readonly kind: 'only'; readonly projects: ReadonlyArray<string> }
+  | { readonly kind: 'except'; readonly projects: ReadonlyArray<string> };
+
+/** What a job runs: a scope, or nothing when none of its projects is in scope. */
+export type Run = Scope | { readonly kind: 'nothing' };
+
+/**
+ * A job's share of a scope. `every` is each project moon knows, which leaving
+ * projects out of an unscoped run needs: moon's query has no "all but these".
+ * Without it that job runs everything, the other job's projects included.
+ */
+export function shareOf(scope: Scope, share: Share, every: ReadonlyArray<string> | undefined): Run {
+  if (share.kind === 'whole') return scope;
+  if (share.kind === 'only') {
+    const projects =
+      scope.kind === 'all'
+        ? [...share.projects].sort()
+        : scope.projects.filter((id) => share.projects.includes(id));
+    return projects.length === 0 ? { kind: 'nothing' } : { kind: 'projects', projects };
+  }
+  const from = scope.kind === 'all' ? every : scope.projects;
+  if (from === undefined)
+    return { kind: 'all', reason: 'moon could not list the projects to leave out' };
+  const projects = from.filter((id) => !share.projects.includes(id)).sort();
+  return projects.length === 0 ? { kind: 'nothing' } : { kind: 'projects', projects };
+}
+
+/** `--only a,b` or `--except a,b`; anything else is the whole scope. */
+export function shareFrom(args: ReadonlyArray<string>): Share {
+  const [flag, list] = args;
+  const projects = (list ?? '').split(',').filter((id) => id !== '');
+  if (projects.length === 0) return { kind: 'whole' };
+  if (flag === '--only') return { kind: 'only', projects };
+  if (flag === '--except') return { kind: 'except', projects };
+  return { kind: 'whole' };
+}
+
 const git = (...args: ReadonlyArray<string>) =>
   spawnSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -87,7 +133,7 @@ interface ByInput {
 /** Runs a moon query against the pull request's change, and returns what it printed. */
 function query(...args: ReadonlyArray<string>): string | undefined {
   // stdin is closed: moon reads changed files from it when it is not a terminal.
-  const answer = spawnSync('bun', ['moon', 'query', ...args, '--downstream', 'deep'], {
+  const answer = spawnSync('bun', ['moon', 'query', ...args], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
     env: { ...process.env, MOON_BASE: BASE, MOON_HEAD: 'HEAD' },
@@ -104,8 +150,8 @@ function query(...args: ReadonlyArray<string>): string | undefined {
  * or the docs folder, and the tasks downstream of that one.
  */
 function affectedProjects(): ReadonlyArray<string> | undefined {
-  const graph = query('projects', '--affected');
-  const input = query('affected');
+  const graph = query('projects', '--affected', '--downstream', 'deep');
+  const input = query('affected', '--downstream', 'deep');
   if (graph === undefined || input === undefined) return undefined;
   // oxlint-disable-next-line linteffect/no-try-catch -- A malformed answer runs everything.
   try {
@@ -123,6 +169,19 @@ function affectedProjects(): ReadonlyArray<string> | undefined {
   }
 }
 
+/** Every project moon knows, or undefined when it could not say. */
+function everyProject(): ReadonlyArray<string> | undefined {
+  const answer = query('projects');
+  if (answer === undefined) return undefined;
+  // oxlint-disable-next-line linteffect/no-try-catch -- A malformed answer runs everything.
+  try {
+    const { projects }: ByGraph = JSON.parse(answer);
+    return projects?.flatMap(({ id }) => (id === undefined ? [] : [id]));
+  } catch {
+    return undefined;
+  }
+}
+
 function gather(): Checkout {
   const event = process.env.GITHUB_EVENT_NAME;
   if (event !== 'pull_request') return { event, merge: false, changed: [], affected: [] };
@@ -135,13 +194,24 @@ function gather(): Checkout {
 
 if (import.meta.main) {
   const scope = scopeOf(gather());
-  if (scope.kind === 'all') {
-    console.log(`ci-scope: running every task, because ${scope.reason}.`);
+  const share = shareFrom(process.argv.slice(2));
+  // Only leaving projects out of an unscoped run needs the list of them all.
+  const every = share.kind === 'except' && scope.kind === 'all' ? everyProject() : undefined;
+  const run = shareOf(scope, share, every);
+  const file = process.env.GITHUB_ENV;
+  const set = (line: string) =>
+    file === undefined ? console.log(`  ${line}`) : appendFileSync(file, `${line}\n`);
+  if (scope.kind === 'all') console.log(`ci-scope: not scoped, because ${scope.reason}.`);
+  if (run.kind === 'nothing') {
+    console.log("ci-scope: none of this job's projects is in scope, so it runs nothing.");
+    set('MOON_SHARE=none');
+  } else if (run.kind === 'all') {
+    console.log(
+      `ci-scope: running every task${share.kind === 'whole' ? '' : `, because ${run.reason}`}.`,
+    );
   } else {
-    console.log(`ci-scope: running ${scope.projects.length} projects and what they depend on:`);
-    console.log(`  ${scope.projects.join(' ')}`);
-    const file = process.env.GITHUB_ENV;
-    if (file === undefined) console.log(`  MOON_SCOPE=${argumentFor(scope)}`);
-    else appendFileSync(file, `MOON_SCOPE=${argumentFor(scope)}\n`);
+    console.log(`ci-scope: running ${run.projects.length} projects and what they depend on:`);
+    console.log(`  ${run.projects.join(' ')}`);
+    set(`MOON_SCOPE=${argumentFor(run)}`);
   }
 }

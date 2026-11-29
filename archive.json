@@ -6379,5 +6379,42 @@
         "description": "Custom replay: ignore layout-supplied route points when deciding whether an edge is visible."
       }
     ]
+  },
+  {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46280935701,
+    "attempt": 1,
+    "commit": "1173ff1e1e5e5f821974ddeea5a4d5992d4fd4a0",
+    "startedAt": "2026-11-29T15:53:36Z",
+    "reportSha256": "65c28daebe536fdd31b526e80559b17f9b4a07b63c71e9fc9a5eec4a0af1c469",
+    "entries": [
+      {
+        "id": "47434606e330580e5ef0a603",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "cec254c4a128d942fd973c7a",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "fcf999e3071a382b77893676",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

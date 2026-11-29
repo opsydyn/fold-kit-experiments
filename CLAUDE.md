@@ -27,9 +27,12 @@ four and rewrites the adapters' peer on the core. Only `astro-foldkit` and `fold
 publish automatically; the other eight need a `publish.yml` dispatch or the zloz release
 train. See the [migration guide](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for the private candidate and the release status.
 
-**Private packages:**
+`@opsydyn/astro-effect-ui` ([`packages/astro-effect-ui`](packages/astro-effect-ui/README.md))
+is the Astro renderer and the canonical package: `astro-foldkit` is its earlier name and
+only forwards to it. Its workspace manifest is private. The `effect-ui-next` train
+publishes the package it stages in `dist/`, under the `next` tag.
 
-The standalone Astro renderer lives in [`packages/astro-effect-ui`](packages/astro-effect-ui/README.md).
+**Private packages:**
 
 | Workspace                       | Path                             | Purpose                                                   |
 | ------------------------------- | -------------------------------- | --------------------------------------------------------- |

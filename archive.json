@@ -5830,6 +5830,18 @@
     ]
   },
   {
+    "workspace": "apps/web",
+    "selected": 0,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46277060162,
+    "attempt": 1,
+    "commit": "8c5ae7f8d88a140147c053c906e5265c262aeb4a",
+    "startedAt": "2026-11-29T15:12:08Z",
+    "reportSha256": "f17ce39f12eb385b9cb08e86047c8bfbc00e441797d7b91ec71648e13f814993",
+    "entries": []
+  },
+  {
     "workspace": "packages/foldkit-zloz",
     "selected": 3,
     "budgetSkipped": 0,

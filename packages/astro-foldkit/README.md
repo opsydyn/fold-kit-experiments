@@ -14,28 +14,29 @@ to [Effect UI](https://github.com/Effect-TS/ui), the renderer was rewritten as a
 named for what it renders: `@opsydyn/astro-effect-ui`.
 
 Rather than leave the old name behind, 1.x of this package became a forwarder. It has no
-renderer of its own. It re-exports two things from the renderer and depends on it at one
-exact version, so both import paths run the same code.
+renderer of its own. It re-exports the renderer's three entry points and depends on it at
+one exact version, so both import paths run the same code.
 
-|                              | `@opsydyn/astro-effect-ui`        | `@opsydyn/astro-foldkit`                     |
-| ---------------------------- | --------------------------------- | -------------------------------------------- |
-| What it is                   | The renderer                      | The earlier name, forwarding to the renderer |
-| Start a new project with it  | Yes                               | No                                           |
-| Integration, `/component`    | Yes                               | Yes, re-exported                             |
-| `/runtime` (`defineIslands`) | Yes                               | No                                           |
-| Versions                     | `1.0.0-next.*`, on the `next` tag | `1.x` forwards; `0.x` is the FoldKit runtime |
+|                              | `@opsydyn/astro-effect-ui`             | `@opsydyn/astro-foldkit`                     |
+| ---------------------------- | -------------------------------------- | -------------------------------------------- |
+| What it is                   | The renderer                           | The earlier name, forwarding to the renderer |
+| Start a new project with it  | Yes                                    | No                                           |
+| Integration, `/component`    | Yes                                    | Yes, re-exported                             |
+| `/runtime` (`defineIslands`) | Yes                                    | Yes, re-exported from `1.2.0`                |
+| Versions                     | `1.0.0-next.*`, on `next` and `latest` | `1.x` forwards; `0.x` is the FoldKit runtime |
 
 ## Which version is which
 
 | `@opsydyn/astro-foldkit` | Renders   | Renderer it depends on                        |
 | ------------------------ | --------- | --------------------------------------------- |
-| `1.1.1`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.1`       |
+| `1.2.0`, `1.1.1`         | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.1`       |
 | `1.1.0`, `1.0.0`         | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.0`       |
 | `0.x`                    | FoldKit   | None. The FoldKit runtime, still installable. |
 
 Islands that fail visibly, `client:interaction` preloading, runtime modules and slots
 arrived in renderer `1.0.0-next.1`, so they need `1.1.1` or later of this package.
 `1.1.0` lists them in its changelog but depends on the renderer from before them.
+`/runtime` is forwarded from `1.2.0`.
 
 ## Install
 
@@ -92,27 +93,45 @@ import { Counter } from './counter';
 export default astroComponent(Counter);
 ```
 
-### What is not forwarded
+### `@opsydyn/astro-foldkit/runtime`
 
-`@opsydyn/astro-effect-ui/runtime`, which has `defineIslands`, `serverRuntime` and
-`clientRuntime`. A project that gives its islands services, a failure view or an error
-hook writes those modules with the renderer's own package:
+From `1.2.0`.
 
-```sh
-npm install @opsydyn/astro-effect-ui@1.0.0-next.1
+| Export                                 | Same as                                                 |
+| -------------------------------------- | ------------------------------------------------------- |
+| `defineIslands`                        | `defineIslands` from `@opsydyn/astro-effect-ui/runtime` |
+| `ServerRuntime`, `ClientRuntime`       | The same types                                          |
+| `IslandFailure`, `IslandFallback`      | The same types                                          |
+| `AnyServerRuntime`, `AnyClientRuntime` | The same types                                          |
+
+```ts
+// src/islands.ts
+import { defineIslands } from '@opsydyn/astro-foldkit/runtime';
+
+export const islands = defineIslands<DeleteTodo | Flags>();
 ```
 
-Install the same version this package depends on (see the table above), so the project
+`islands.astroComponent`, `islands.serverRuntime` and `islands.clientRuntime` then work
+as the renderer's README describes, and `effectUi({ runtime: { server, client } })` takes
+the two modules.
+
+### What is not forwarded
+
+The rest of `/component`: `AstroComponent`, `Accepted`, `IslandRendererError`,
+`IslandComponent`, `asIslandComponent` and `toAstro`. An app rarely names them. One that
+does imports them from `@opsydyn/astro-effect-ui/component`, after installing the
+renderer at the version this package depends on (see the table above), so the project
 has one renderer.
 
 ## Moving to the renderer's name
 
-Nothing behaves differently. Change the dependency and the two import paths:
+Nothing behaves differently. Change the dependency and the import paths:
 
 | From                               | To                                   |
 | ---------------------------------- | ------------------------------------ |
 | `@opsydyn/astro-foldkit`           | `@opsydyn/astro-effect-ui`           |
 | `@opsydyn/astro-foldkit/component` | `@opsydyn/astro-effect-ui/component` |
+| `@opsydyn/astro-foldkit/runtime`   | `@opsydyn/astro-effect-ui/runtime`   |
 
 `client:only="astro-effect-ui"` already names the renderer under both packages.
 

@@ -12,16 +12,30 @@ const Manifest = Schema.fromJsonString(
   }),
 );
 
-const declaration = /^export (?:default |type \{ )?(?:const |type )?(\w+)/gm;
+/** A declared export, or the names in a re-exported `type { ... }` list. */
+const declaration = /^export (?:default )?(?:const (\w+)|(\w+);|type \{([^}]+)\})/gm;
 
-const exported = (path: string) => [...read(path).matchAll(declaration)].map(([, name]) => name);
+const exported = (path: string) =>
+  [...read(path).matchAll(declaration)].flatMap(([, declared, named, list]) =>
+    [declared, named, ...(list ?? '').split(',')].flatMap((name) => name?.trim() || []),
+  );
 
 test('the README names everything this package forwards', () => {
   const readme = read('../../README.md');
-  const names = ['../../src/index.ts', '../../src/component.ts'].flatMap(exported);
+  const names = ['../../src/index.ts', '../../src/component.ts', '../../src/runtime.ts'].flatMap(
+    exported,
+  );
   // The pattern found the API: a refactor that hides exports from it should fail here.
   expect(names).toEqual(
-    expect.arrayContaining(['EffectUiOptions', 'effectUi', 'IslandProps', 'astroComponent']),
+    expect.arrayContaining([
+      'EffectUiOptions',
+      'effectUi',
+      'IslandProps',
+      'astroComponent',
+      'defineIslands',
+      'ClientRuntime',
+      'AnyServerRuntime',
+    ]),
   );
   expect(names.filter((name) => !readme.includes(`\`${name}`))).toEqual([]);
 });

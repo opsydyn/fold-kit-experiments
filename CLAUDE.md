@@ -67,7 +67,7 @@ it until the renderer has a stable release.
 | `@opsydyn/tech-radar-infra` | `infra/tech-radar/` | Alchemy stack deploying the tech radar to Cloudflare |
 | `@opsydyn/zloz-infra`       | `infra/zloz/`       | Alchemy stack for the Zloz workbench on Workers      |
 
-The effect-three packages (core, Effect UI adapter, Rapier, troika) run a **stricter, package-local lint policy** (`oxlint.strict.ts`, `@opsydyn/oxlint-effect@2.0.1`, all rules, TypeScript 7). Read `docs/effect-three/PLAN.md` and `docs/effect-three/adr/` before changing them.
+The effect-three packages (core, Effect UI adapter, Rapier, troika) run a **stricter, package-local lint policy** (`oxlint.strict.ts`, `@opsydyn/oxlint-effect@2.4.0`, all rules, TypeScript 7). Read `docs/effect-three/PLAN.md` and `docs/effect-three/adr/` before changing them.
 
 **Stack:** Effect UI · Effect 4.1.6 · Astro · TypeScript · bun · oxlint · oxfmt
 

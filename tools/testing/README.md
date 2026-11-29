@@ -30,6 +30,8 @@ The [Mermaid label advisory](../../.github/workflows/mermaid-labels-advisory.yml
 
 The [ELK routes advisory](../../.github/workflows/elk-routes-advisory.yml) replays an empty route, a single point at the origin, and a custom replacement that omits each section’s bends. With the pinned tool installed, run `bun moon run foldkit-zloz:build`, then `python3 -B tools/mutant-cafe/elk_routes.py "$(mktemp -d)"` to collect the layout suite’s control and three JUnit reports.
 
+The [viewport culling advisory](../../.github/workflows/viewport-culling-advisory.yml) runs the core renderer suite against both constant intersection results and a custom mutation that ignores layout-supplied route points. With the pinned tool installed, run `python3 -B tools/mutant-cafe/viewport_culling.py "$(mktemp -d)"` to collect the control, per-mutant JUnit reports and field guide outcomes.
+
 ## P0 tests
 
 Use the shared Vitest tag `{ tags: ['p0'] }` on a test when its failure would justify holding a release. Name the user impact in the test. The first two [Zloz history tests tagged P0](../../apps/zloz-demo/test/history.test.ts) protect the working document and undo history when someone reviews an older edition and returns to the present.

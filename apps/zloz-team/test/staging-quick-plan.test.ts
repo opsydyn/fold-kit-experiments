@@ -61,6 +61,73 @@ test('the quick deploy stops at scope, resource, binding and backfill changes', 
   for (const plan of rejected) expect(rejectQuickStagingPlan(plan)).toBeDefined();
 });
 
+test('a hosted release may update the existing private Questmancer Worker code', () => {
+  const [app, server, database] = fixture.resources;
+  const privateWorker = {
+    fqn: 'QuestmancerPrivateWorker',
+    logicalId: 'QuestmancerPrivateWorker',
+    resourceType: 'Cloudflare.Worker',
+    action: 'update',
+    bindings: [{ sid: 'ROOM', action: 'noop' }],
+  } as const;
+  const boundApp = {
+    ...app,
+    bindings: [...app.bindings, { sid: 'QUESTMANCER', action: 'noop' }],
+  } as const;
+  const release = { ...fixture, resources: [boundApp, server, database, privateWorker] };
+
+  expect(rejectQuickStagingPlan(release, true)).toBeUndefined();
+  expect(rejectQuickStagingPlan(release)).toBeDefined();
+  for (const unsafeResources of [
+    [app, server, database, privateWorker],
+    [boundApp, server, database, { ...privateWorker, action: 'replace' }],
+    [
+      boundApp,
+      server,
+      database,
+      { ...privateWorker, bindings: [{ sid: 'ROOM', action: 'update' }] },
+    ],
+    [boundApp, server, database, { ...privateWorker, resourceType: 'Cloudflare.R2Bucket' }],
+  ] as const satisfies ReadonlyArray<Plan['resources']>) {
+    expect(rejectQuickStagingPlan({ ...release, resources: unsafeResources }, true)).toBeDefined();
+  }
+});
+
+test('private Worker code and assets can relocate but settings and asset options stay exact', () => {
+  const previous = {
+    main: '/private/checkout/apps/zloz-team/src/questmancer/worker.ts',
+    assets: {
+      directory: '/private/checkout/apps/zloz-team/src/questmancer/fixtures',
+      runWorkerFirst: true,
+    },
+    observability: { enabled: true },
+  };
+  const relocated = {
+    ...previous,
+    main: '/runner/checkout/apps/zloz-team/src/questmancer/worker.ts',
+    assets: {
+      ...previous.assets,
+      directory: '/runner/checkout/apps/zloz-team/src/questmancer/fixtures',
+    },
+  };
+  expect(changedWorkerSettings(previous, relocated)).toEqual([]);
+  expect(
+    changedWorkerSettings(previous, {
+      ...relocated,
+      assets: { ...relocated.assets, runWorkerFirst: false },
+    }),
+  ).toEqual(['assets']);
+  expect(
+    changedWorkerSettings(previous, {
+      ...relocated,
+      assets: { ...relocated.assets, directory: '/runner/checkout/apps/zloz-team/public' },
+    }),
+  ).toEqual(['assets']);
+  expect(
+    changedWorkerSettings(previous, { ...relocated, observability: { enabled: false } }),
+  ).toEqual(['observability']);
+});
+
 test('a fresh runner may relocate the checkout but cannot change Worker settings', () => {
   const props = {
     domain: 'teams-staging.opsydyn.xyz',

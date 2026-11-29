@@ -5213,6 +5213,46 @@
     ]
   },
   {
+    "workspace": "packages/foldkit-zloz-elk",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46243238169,
+    "attempt": 1,
+    "commit": "4bbec0280a27f5ceb350ae6664f6c981fa79001b",
+    "startedAt": "2026-11-29T08:34:19Z",
+    "reportSha256": "d854ac68bfd35c154a3386f4839ad34e5aafbb44647ca4da7596d125564c248e",
+    "entries": [
+      {
+        "id": "a3f3122831f7f674ea80ca0d",
+        "file": "src/index.ts",
+        "fn": "routePoints",
+        "genre": "FnValue",
+        "line": 34,
+        "outcome": "caught",
+        "description": "replace routePoints -> EdgeRoute['points'] with []"
+      },
+      {
+        "id": "cb9c9c8e7d057ae6e45b78c7",
+        "file": "src/index.ts",
+        "fn": "routePoints",
+        "genre": "FnValue",
+        "line": 34,
+        "outcome": "caught",
+        "description": "replace routePoints -> EdgeRoute['points'] with [({ \"x\": 0, \"y\": 0 })]"
+      },
+      {
+        "id": "ebd72f2a39ebbe7b18f00653",
+        "file": "src/index.ts",
+        "fn": "routePoints",
+        "genre": "CustomDropBends",
+        "line": 34,
+        "outcome": "caught",
+        "description": "Custom replay: drop every bend while retaining the endpoints of each ELK section."
+      }
+    ]
+  },
+  {
     "workspace": "packages/astro-effect-ui",
     "selected": 11,
     "budgetSkipped": 5,

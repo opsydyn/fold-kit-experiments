@@ -257,7 +257,7 @@ function* runScene({
   const forks = watchers(mounted, updates, liveChanges).map((watcher) =>
     Effect.forkScoped(watcher),
   );
-  yield* Effect.all(forks, { concurrency: 'unbounded' });
+  yield* Effect.all(forks, { concurrency: forks.length });
 }
 
 /** Starts a browser scene and releases it when the caller's mount scope closes. */

@@ -17,6 +17,10 @@ export default defineConfig({
   ignorePatterns: ['**/dist/**', 'node_modules/**', 'spikes/**'],
   rules: {
     ...allRules,
+    'linteffect/no-implicit-state-machine-object': [
+      'error',
+      { schemaFlagPairs: [['open', 'asking']] },
+    ],
     'linteffect/no-run-effect-outside-boundary': ['error', { effectVersion: 4, boundaryPaths }],
     'linteffect/no-early-catchall-null': ['error', { effectVersion: 4, boundaryPaths }],
     'linteffect/no-hidden-effect-execution': ['error', { effectVersion: 4, boundaryPaths }],

@@ -4979,6 +4979,46 @@
     ]
   },
   {
+    "workspace": "packages/foldkit-zloz-mermaid",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46243238105,
+    "attempt": 1,
+    "commit": "4bbec0280a27f5ceb350ae6664f6c981fa79001b",
+    "startedAt": "2026-11-29T08:34:19Z",
+    "reportSha256": "c44bb2e4fc49e34998b92fc39218ab34744b4dc884e454cbd689d18cf89503fd",
+    "entries": [
+      {
+        "id": "47160e5de88c3b4655f9e2fa",
+        "file": "src/export-mermaid.ts",
+        "fn": "label",
+        "genre": "FnValue",
+        "line": 126,
+        "outcome": "caught",
+        "description": "replace label -> string with \"\""
+      },
+      {
+        "id": "badade248a296f2e022bd56d",
+        "file": "src/export-mermaid.ts",
+        "fn": "label",
+        "genre": "FnValue",
+        "line": 126,
+        "outcome": "caught",
+        "description": "replace label -> string with text"
+      },
+      {
+        "id": "e33c23736af9884f85fef8a6",
+        "file": "src/export-mermaid.ts",
+        "fn": "label",
+        "genre": "FnValue",
+        "line": 126,
+        "outcome": "caught",
+        "description": "replace label -> string with \"xyzzy\""
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-viz",
     "selected": 3,
     "budgetSkipped": 0,

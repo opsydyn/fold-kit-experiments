@@ -11,7 +11,7 @@ import {
   waitForPublication,
 } from './zloz-release-train.mjs';
 
-const version = '1.0.0-next.2';
+const version = '1.0.0-next.3';
 const renderer = '@opsydyn/astro-effect-ui';
 // Run 46079781017 published the renderer before npm's tag listing converged.
 const firstPublication = {
@@ -69,7 +69,7 @@ function verifyCandidate(manifest, component, seen) {
     // releases yet, only snapshots installed by URL, which no range can name.
     assert.equal(manifest.dependencies?.['@effect/ui'], undefined);
     assert.equal(manifest.peerDependencies['@effect/ui'], '*');
-    assert.equal(manifest.publishConfig.tag, 'next');
+    assert.equal(manifest.publishConfig.tag, undefined);
   }
   seen.add(manifest.name);
 }
@@ -166,7 +166,8 @@ async function prepare(sourceSha, directory) {
         url: `${repository}.git`,
         directory: 'packages/astro-effect-ui',
       };
-      manifest.publishConfig = { access: 'public', tag: 'next' };
+      // No tag here: `publish` chooses it once it knows what the registry holds.
+      manifest.publishConfig = { access: 'public' };
       writeJson(path, manifest);
     }
     const [packed] = JSON.parse(
@@ -204,34 +205,48 @@ async function verifyRegistry(item, read, controlSha) {
 }
 
 /**
- * The renderer has no stable release yet, so its `latest` follows the train: npm shows a
- * package's page, and installs it by default, from `latest`. Once `latest` names anything
- * but a version of this train, a stable release owns it and the train leaves it alone.
+ * The renderer has no stable release yet, so the train owns its `latest` as well as its
+ * `next`: npm installs a package by default, and shows its page, from `latest`. Once
+ * `latest` names anything but a version of this train, a stable release owns it and the
+ * train leaves it alone.
  */
 const followsTrain = (latest) => latest === undefined || /^1\.0\.0-next\.\d+$/.test(latest);
+const ownsLatest = (name, previous) => name === renderer && followsTrain(previous.latest);
+
+/**
+ * The tag a package is published under. npm keeps the README it shows on a package's page
+ * from a publish under `latest` only: a version published under `next` and given `latest`
+ * afterwards has both tags and an empty page. So where the train owns `latest` it publishes
+ * there, and `next` is the tag it adds.
+ */
+const publishTag = (name, previous) => (ownsLatest(name, previous) ? 'latest' : 'next');
 
 async function verifyTags(name, previous) {
-  const follow = name === renderer && followsTrain(previous.latest);
-  let asked = false;
+  const owned = ownsLatest(name, previous);
+  const asked = new Set();
   let seen = null;
   for (let attempt = 0; attempt < 48; attempt += 1) {
     const tags = await registryRequest(tagsUrl(name));
-    if (tags?.next === version) {
-      if (!follow) {
+    if (!owned) {
+      if (tags?.next === version) {
         assert.equal(tags.latest, previous.latest, `Unexpected latest tag change on ${name}`);
         return tags;
       }
-      if (tags.latest === version) return tags;
+    } else if (tags) {
+      if (tags.next === version && tags.latest === version) return tags;
       seen = tags;
-      if (!asked) {
-        asked = true;
-        const result = spawnSync('npm', ['dist-tag', 'add', `${name}@${version}`, 'latest'], {
+      // One tag came with the publish and the other is added. An earlier run may have
+      // published under either, so each tag still short is asked for, once.
+      for (const tag of ['latest', 'next']) {
+        if (tags[tag] === version || asked.has(tag)) continue;
+        asked.add(tag);
+        const result = spawnSync('npm', ['dist-tag', 'add', `${name}@${version}`, tag], {
           stdio: 'inherit',
         });
         // The version is published and verified by now. A tag that will not move is
         // reported, not fatal: failing here would strand the packages still to publish.
         if (result.error || result.status !== 0) {
-          console.warn(`npm kept latest at ${tags.latest} for ${name}; move it by hand`);
+          console.warn(`npm kept ${tag} at ${tags[tag]} for ${name}; move it by hand`);
           return tags;
         }
       }
@@ -239,7 +254,7 @@ async function verifyTags(name, previous) {
     await wait(5_000);
   }
   if (seen) {
-    console.warn(`npm has not shown latest at ${version} for ${name}; check it by hand`);
+    console.warn(`npm has not shown both tags at ${version} for ${name}; check them by hand`);
     return seen;
   }
   throw new Error(`npm tags did not converge for ${name}`);
@@ -290,6 +305,7 @@ async function publish(sourceSha, directory) {
     const { name } = item.manifest;
     const previous = existing.get(name);
     const lookup = () => registryRequest(releaseUrl(name));
+    const tag = publishTag(name, previous);
     if (previous.metadata === null) {
       command('npm', [
         'publish',
@@ -298,16 +314,16 @@ async function publish(sourceSha, directory) {
         '--access',
         'public',
         '--tag',
-        'next',
+        tag,
         '--provenance',
       ]);
       await waitForPublication(item.component, lookup);
     }
     const receipt = await verifyRegistry(item, lookup, previous.publishedSha);
     const tags = await verifyTags(name, previous);
-    receipts.push({ ...receipt, productSourceSha: sourceSha, tag: 'next', tags });
+    receipts.push({ ...receipt, productSourceSha: sourceSha, tag, tags });
     writeJson(join(directory, 'archives', 'published.json'), receipts);
-    console.log(`Registry verified ${name}@${version} under next`);
+    console.log(`Registry verified ${name}@${version} under ${tag}`);
   }
   await installConsumer(join(directory, 'registry-consumer'), candidates, catalog, false);
 }

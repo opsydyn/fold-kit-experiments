@@ -97,7 +97,20 @@ Copying the whole of `.moon/cache` did not work. With the first checkout's `stat
 folder in place, `root:catalog` hashed 4,340 files in the clone where it hashes 43, so it
 and two more root tasks missed the cache, and would miss it on every change.
 
-MEASUREDPLACEHOLDER
+The pull request that made this change ran every task from an empty cache, since `main`
+had none to restore and the workflow itself had changed
+([run 46325081402](https://github.com/opsydyn/fold-kit-experiments/actions/runs/46325081402)):
+
+| Job           | Whole job | Its moon run |
+| ------------- | --------- | ------------ |
+| `tasks`       | 4m56s     | 4m09s        |
+| `integration` | 4m34s     | 4m07s        |
+| `teams`       | 6m30s     | 5m50s        |
+| `check`       | 4s        |              |
+
+The gate reported 6m37s after the run was created, against 13m17s for the one job. In
+that run one Teams browser test failed, after all 242 had run, so `teams` and the gate
+were red: the gate did what it is for.
 
 ## Consequences
 

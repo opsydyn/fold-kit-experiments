@@ -44,7 +44,9 @@ env:
   MOON_CACHE: ${{ github.event_name == 'pull_request' && 'read-write' || 'write' }}
 
 # Each job carries `timeout-minutes` because the default is six hours, and a
-# step that hangs rather than fails holds the branch for all of it. Each budget
+# step that hangs rather than fails holds the branch for all of it. From an empty
+# cache `teams` takes about six and a half minutes, `tasks` five and
+# `integration` four and a half; the others finish in one to four. Each budget
 # is roughly double what its job needs, so it ends a hang without failing a slow
 # runner.
 jobs:
@@ -56,7 +58,7 @@ jobs:
   # in one job a full run took thirteen minutes (docs/adr/0134).
   tasks:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,7 +122,7 @@ jobs:
 
   teams:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,7 +182,7 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

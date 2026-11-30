@@ -65,7 +65,7 @@ with what moved, so 1,000 nodes take ten times as long as 100.
 ### In a browser
 
 The same drag on the built demo in Chromium, with
-[`group-drag-frame-browser.ts`](https://github.com/opsydyn/fold-kit-experiments/blob/main/apps/zloz-demo/evidence/group-drag-frame-browser.ts):
+[`group-drag-frame-browser.mjs`](https://github.com/opsydyn/fold-kit-experiments/blob/main/apps/zloz-demo/evidence/group-drag-frame-browser.mjs):
 press a node's drag handle, move the pointer three pixels at a time, and time each move
 to the next animation frame.
 

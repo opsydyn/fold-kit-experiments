@@ -1,12 +1,12 @@
 // A real drag on the built qualification routes, in Chromium.
 // Build and serve the demo first:
 //   (cd apps/zloz-demo && bun run build && bunx astro preview --host 127.0.0.1 --port 4391)
-// then, from the repository root: bun apps/zloz-demo/evidence/group-drag-frame-browser.ts
+// then, from the repository root: bun apps/zloz-demo/evidence/group-drag-frame-browser.mjs
 import { chromium } from 'playwright';
 
 const origin = 'http://127.0.0.1:4391';
 const browser = await chromium.launch();
-const errors: string[] = [];
+const errors = [];
 for (const scenario of ['100-flat', '1000-flat']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
@@ -22,7 +22,7 @@ for (const scenario of ['100-flat', '1000-flat']) {
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  const frames: number[] = [];
+  const frames = [];
   const FRAMES = scenario === '100-flat' ? 30 : 8;
   for (let frame = 1; frame <= FRAMES; frame += 1) {
     const started = performance.now();
@@ -36,8 +36,8 @@ for (const scenario of ['100-flat', '1000-flat']) {
   const sorted = [...frames].sort((a, b) => a - b);
   console.log(scenario, {
     frames: FRAMES,
-    medianMs: Math.round(sorted[Math.floor(sorted.length / 2)]!),
-    maxMs: Math.round(sorted.at(-1)!),
+    medianMs: Math.round(sorted[Math.floor(sorted.length / 2)]),
+    maxMs: Math.round(sorted.at(-1)),
     nodeAfterRelease: moved,
   });
   await page.close();

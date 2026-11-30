@@ -9367,6 +9367,46 @@
     ]
   },
   {
+    "workspace": "packages/dataset-explorer",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46449550770,
+    "attempt": 1,
+    "commit": "98d1b99bd21495528df82c7024984775ef29ad59",
+    "startedAt": "2026-11-30T15:22:25Z",
+    "reportSha256": "7dcc21537308af2ff9cccffcbbd7b075b8c11831aca81fe954125f201dd3325f",
+    "entries": [
+      {
+        "id": "47831490db3b228b2929bbd5",
+        "file": "src/query.ts",
+        "fn": "datasetKey",
+        "genre": "FnValue",
+        "line": 58,
+        "outcome": "caught",
+        "description": "replace datasetKey -> string with \"xyzzy\""
+      },
+      {
+        "id": "bfee1b67857e982c0d821dc5",
+        "file": "src/query.ts",
+        "fn": "datasetKey",
+        "genre": "FnValue",
+        "line": 58,
+        "outcome": "caught",
+        "description": "replace datasetKey -> string with \"\""
+      },
+      {
+        "id": "29dc314177fee29da61c1157",
+        "file": "src/query.ts",
+        "fn": "datasetKey",
+        "genre": "CustomStationOnly",
+        "line": 58,
+        "outcome": "caught",
+        "description": "Custom replay: use the station alone as the cache key, sharing API and fixture snapshots."
+      }
+    ]
+  },
+  {
     "workspace": "packages/effect-three-troika",
     "selected": 3,
     "budgetSkipped": 0,

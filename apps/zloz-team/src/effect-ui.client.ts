@@ -1,6 +1,8 @@
 import { defineIslands } from '@opsydyn/astro-effect-ui/runtime';
 import { Effect, Layer } from 'effect';
 
+import { notRecorded } from './inspector-recording';
+
 // The inspector is for a developer's own machine: a development build, asked for by
 // name, on a local address.
 const inspected = () =>
@@ -10,7 +12,7 @@ const inspected = () =>
 const inspector = () =>
   Layer.unwrap(
     Effect.promise(() => import('@effect/ui-devtools')).pipe(
-      Effect.map(({ DevTools }) => DevTools.layer({ webMcp: false })),
+      Effect.map(({ DevTools }) => DevTools.layer({ webMcp: false, exclude: notRecorded })),
     ),
   );
 

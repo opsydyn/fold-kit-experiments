@@ -3,14 +3,18 @@
 # Files outside this folder its tasks read; see .moon/tasks/reads-*.yml.
 tags: ['reads-docs-assets', 'foldkit-vitest']
 
+# The published force adapter depends on Viz at the version the workspace also has, so
+# Bun links the workspace's Viz for it, and that has to be built before this app is.
+dependsOn: ['foldkit-viz']
+
 tasks:
   build:
     script: 'astro build'
-    deps: ['typecheck', '^:build']
+    deps: ['typecheck', '^:build', 'foldkit-viz:build']
     outputs: ['dist/**/*']
   typecheck:
     script: 'astro check'
-    deps: ['^:build']
+    deps: ['^:build', 'foldkit-viz:build']
   test:
     script: 'tsc --noEmit -p tsconfig.test.json && vitest run'
     deps: ['^:build']

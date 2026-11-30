@@ -817,3 +817,21 @@ describe('files a project reads outside its folder', () => {
     expect([...NOT_READS.keys()].filter((key) => !found.has(key))).toEqual([]);
   });
 });
+
+describe('the train prepare workflow', () => {
+  test("runs for every package the train's script stages", async () => {
+    interface Triggered {
+      readonly on: { readonly pull_request: { readonly paths: ReadonlyArray<string> } };
+    }
+    const { paths } = (await yaml<Triggered>('.github/workflows/train-prepare.yml')).on
+      .pull_request;
+    const script = await text('.github/scripts/effect-ui-next.mjs');
+    const listed = /const components = \[([^\]]+)\]/.exec(script)?.[1] ?? '';
+    const components = [...listed.matchAll(/'([^']+)'/g)].map(([, name]) => name);
+    expect(components.length).toBeGreaterThan(0);
+    expect(components.filter((name) => !paths.includes(`packages/${name}/package.json`))).toEqual(
+      [],
+    );
+    expect(paths).toContain('.github/scripts/effect-ui-next.mjs');
+  });
+});

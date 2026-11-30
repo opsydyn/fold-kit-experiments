@@ -8814,6 +8814,46 @@
     ]
   },
   {
+    "workspace": "packages/foldkit-zloz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46445842504,
+    "attempt": 1,
+    "commit": "95a7215c8aae687eedd8a959392af66156962e56",
+    "startedAt": "2026-11-30T15:03:21Z",
+    "reportSha256": "c566d5a98c16e59a086673793acaa5f81286ab1f983a9efcf25d2d76f1ebe8c0",
+    "entries": [
+      {
+        "id": "6d285e5631cdd3a2ae5f6055",
+        "file": "src/viewport-culling.ts",
+        "fn": "intersects",
+        "genre": "BooleanFlip",
+        "line": 17,
+        "outcome": "caught",
+        "description": "replace intersects -> boolean with false"
+      },
+      {
+        "id": "ad966ac13a0c981805c58db2",
+        "file": "src/viewport-culling.ts",
+        "fn": "intersects",
+        "genre": "BooleanFlip",
+        "line": 17,
+        "outcome": "caught",
+        "description": "replace intersects -> boolean with true"
+      },
+      {
+        "id": "50767137006181f2fdb746c7",
+        "file": "src/viewport-culling.ts",
+        "fn": "viewportItems",
+        "genre": "CustomIgnoreLayoutRoute",
+        "line": 31,
+        "outcome": "caught",
+        "description": "Custom replay: ignore layout-supplied route points when deciding whether an edge is visible."
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-viz",
     "selected": 3,
     "budgetSkipped": 0,

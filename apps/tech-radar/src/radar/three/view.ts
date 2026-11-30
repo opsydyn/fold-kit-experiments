@@ -208,7 +208,7 @@ const iconButton = (model: Model, h: Html.H<Message>, control: IconControl) => {
   return h.span
     .class('e3-tooltip-anchor')
     .attr('data-dismissed', Option.contains(model.dismissedTooltip, control) ? '' : undefined)
-    .on('mouseleave', Message.LeftTooltip({ control }))
+    .on('pointerleave', Message.LeftTooltip({ control }))
     .children(
       h.button
         .class('e3-button', 'e3-icon-button')
@@ -248,7 +248,7 @@ const searchBoxView = (model: Model, h: Html.H<Message>) => {
         .attr('aria-label', 'Search entries')
         .attr('aria-autocomplete', 'list')
         .attr('aria-controls', 'radar-search-results')
-        .attr('aria-expanded', String(model.searchOpen))
+        .attr('aria-expanded', model.searchOpen ? 'true' : 'false')
         .attr(
           'aria-activedescendant',
           model.searchOpen
@@ -267,7 +267,7 @@ const searchBoxView = (model: Model, h: Html.H<Message>) => {
         .attr('type', 'button')
         .attr('tabindex', '-1')
         .attr('aria-label', 'List the entries')
-        .attr('aria-expanded', String(model.searchOpen))
+        .attr('aria-expanded', model.searchOpen ? 'true' : 'false')
         .on('pointerdown', () => undefined, { preventDefault: 'always' })
         .on('click', Message.ToggledSearch({ open: !model.searchOpen }))
         .children('▾'),
@@ -296,7 +296,7 @@ const searchBoxView = (model: Model, h: Html.H<Message>) => {
                       .class('e3-search-item')
                       .attr('role', 'option')
                       .attr('id', `radar-option-${entry.id}`)
-                      .attr('aria-selected', String(Option.contains(active, entry.id)))
+                      .attr('aria-selected', Option.contains(active, entry.id) ? 'true' : 'false')
                       .attr('data-active', Option.contains(active, entry.id) ? '' : undefined)
                       .attr(
                         'data-selected',
@@ -353,7 +353,7 @@ const ringControls = (model: Model, h: Html.H<Message>) => {
           h.button
             .class('e3-button')
             .attr('type', 'button')
-            .attr('aria-pressed', String(model.enabledRings.includes(ring)))
+            .attr('aria-pressed', model.enabledRings.includes(ring) ? 'true' : 'false')
             .on('click', Message.ClickedRing({ ring }))
             .children(`${ringLabels[ring]} (${counts[ring]})`),
         ),
@@ -391,19 +391,17 @@ const viewControls = (model: Model, h: Html.H<Message>) =>
  * relationships". It sends the radar's own toggle, so a recorded tour still replays.
  */
 const relationshipSwitch = (model: Model, h: Html.H<Message>) =>
-  h.span
-    .class('e3-switch')
-    .children(
-      h.span.class('e3-switch-label').attr('aria-hidden', 'true').children('Show'),
-      h.button
-        .class('e3-switch-track')
-        .attr('role', 'switch')
-        .attr('type', 'button')
-        .attr('aria-label', 'Show relationships')
-        .attr('aria-checked', String(model.showRelationships))
-        .on('click', Message.ClickedRelationships())
-        .children(h.span.class('e3-switch-thumb').children()),
-    );
+  h.span.class('e3-switch').children(
+    h.span.class('e3-switch-label').attr('aria-hidden', 'true').children('Show'),
+    h.button
+      .class('e3-switch-track')
+      .attr('role', 'switch')
+      .attr('type', 'button')
+      .attr('aria-label', 'Show relationships')
+      .attr('aria-checked', model.showRelationships ? 'true' : 'false')
+      .on('click', Message.ClickedRelationships())
+      .children(h.span.class('e3-switch-thumb').children()),
+  );
 
 /** The relationship key: each type's colour and line style beside its name, and a toggle. */
 const relationshipLegend = (model: Model, h: Html.H<Message>) =>
@@ -574,7 +572,7 @@ const entryRow = (model: Model, h: Html.H<Message>, position: RadarPosition) => 
       h.button
         .class('e3-button')
         .attr('type', 'button')
-        .attr('aria-pressed', String(Option.contains(model.selected, entry.id)))
+        .attr('aria-pressed', Option.contains(model.selected, entry.id) ? 'true' : 'false')
         .on('click', Message.ClickedEntry({ id: entry.id }))
         .children(entry.name),
     ),
@@ -595,7 +593,7 @@ const entryTable = (model: Model, h: Html.H<Message>) => {
         .attr('type', 'button')
         .attr('aria-label', label)
         .attr('aria-controls', 'radar-entries')
-        .attr('aria-expanded', String(model.entriesOpen))
+        .attr('aria-expanded', model.entriesOpen ? 'true' : 'false')
         .attr('data-open', model.entriesOpen ? '' : undefined)
         .on('click', Message.ToggledEntries({ isOpen: !model.entriesOpen }))
         .children(label),
@@ -894,7 +892,7 @@ const helpButton = (model: Model, h: Html.H<Message>) =>
       .attr('type', 'button')
       .attr('aria-label', 'How to move round the radar')
       .attr('aria-controls', 'radar-help-panel')
-      .attr('aria-expanded', String(model.helpOpen))
+      .attr('aria-expanded', model.helpOpen ? 'true' : 'false')
       .on('click', Message.ToggledHelp({ open: !model.helpOpen }))
       .children('?'),
     h.div
@@ -927,7 +925,7 @@ const breadcrumb = (model: Model, h: Html.H<Message>) => {
         .class('e3-crumb e3-crumb-icon e3-crumb-minimap')
         .attr('type', 'button')
         .attr('aria-label', model.minimapShown ? 'Hide the minimap' : 'Show the minimap')
-        .attr('aria-pressed', String(model.minimapShown))
+        .attr('aria-pressed', model.minimapShown ? 'true' : 'false')
         .on('click', Message.ClickedMinimap())
         .children('◎'),
       h.button
@@ -938,7 +936,7 @@ const breadcrumb = (model: Model, h: Html.H<Message>) => {
           model.immersive ? 'Leave the full-screen radar' : 'Fill the screen with the radar',
         )
         .attr('title', model.immersive ? 'Leave full screen' : 'Full screen')
-        .attr('aria-pressed', String(model.immersive))
+        .attr('aria-pressed', model.immersive ? 'true' : 'false')
         .on('click', Message.ClickedImmersive())
         .children(model.immersive ? '⤡' : '⤢'),
       helpButton(model, h),
@@ -1062,18 +1060,16 @@ const header = (model: Model, h: Html.H<Message>) =>
     .key('radar-header')
     .class('e3-panel-header')
     .children(
-      h.div
-        .class('e3-panel-title-row')
-        .children(
-          h.h1.class('e3-panel-title').children(model.title),
-          h.button
-            .class('e3-shortcuts-button')
-            .attr('type', 'button')
-            .attr('aria-label', 'Keyboard shortcuts')
-            .attr('aria-expanded', String(model.shortcutsOpen))
-            .on('click', Message.ClickedShortcuts())
-            .children('?'),
-        ),
+      h.div.class('e3-panel-title-row').children(
+        h.h1.class('e3-panel-title').children(model.title),
+        h.button
+          .class('e3-shortcuts-button')
+          .attr('type', 'button')
+          .attr('aria-label', 'Keyboard shortcuts')
+          .attr('aria-expanded', model.shortcutsOpen ? 'true' : 'false')
+          .on('click', Message.ClickedShortcuts())
+          .children('?'),
+      ),
       ...linksOut(model, h),
     );
 

@@ -549,10 +549,7 @@ function eventRow(model: Model, record: TransitionFact, h: Html.H<Message>): Vie
         h.button
           .attr('class', styles.eventButton)
           .attr('aria-label', `Inspect event ${record.sequence}: ${record.messageTag}`)
-          .attr(
-            'aria-pressed',
-            textWhen(record.sequence === model.selectedSequence, 'true', 'false'),
-          )
+          .attr('aria-pressed', record.sequence === model.selectedSequence ? 'true' : 'false')
           .on('click', Message.SelectedTrace({ sequence: record.sequence }))
           .children(record.messageTag),
       ),
@@ -700,7 +697,7 @@ function railView(model: Model, h: Html.H<Message>): View.Content<Message> {
       h.button
         .attr('class', [styles.control, textWhen(model.live, styles.liveOn)].join(' '))
         .attr('type', 'button')
-        .attr('aria-pressed', String(model.live))
+        .attr('aria-pressed', model.live ? 'true' : 'false')
         .on('click', Message.ClickedLive())
         .children(model.live ? '● Listening' : 'Listen live'),
       ...Option.match(specimen.livePath, {

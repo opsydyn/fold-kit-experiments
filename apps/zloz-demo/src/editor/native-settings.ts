@@ -271,7 +271,7 @@ export const nativeDiagnosticSettings = architectureNativePanel<Diagnostics>(
     ) =>
       h.button
         .attr('type', 'button')
-        .attr('aria-pressed', String(checked))
+        .attr('aria-pressed', checked ? 'true' : 'false')
         .attr('title', title)
         .disabled(disabled)
         .on('click', request(message))

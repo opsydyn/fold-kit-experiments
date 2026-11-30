@@ -162,7 +162,7 @@ function gestureControls<Message>(
                   .attr('data-flow-anchor-corner', active ? gesture.snap?.corner : undefined)
                   .attr('data-flow-anchor-midpoint', active ? gesture.snap?.midpoint : undefined)
                   .attr('aria-label', `Move port anchor ${port.label ?? port.id} on ${node.label}`)
-                  .attr('aria-pressed', String(active))
+                  .attr('aria-pressed', active ? 'true' : 'false')
                   .attr('title', reason ?? 'Drag or use arrow keys to move the port anchor.')
                   .disabled(reason !== null)
                   .style(position(point))
@@ -223,7 +223,7 @@ function groupNode<Message>(
         .attr('type', 'button')
         .attr('data-flow-handle', node.id)
         .attr('aria-label', `Select or move ${node.label}`)
-        .attr('aria-pressed', String(selected))
+        .attr('aria-pressed', selected ? 'true' : 'false')
         .children(node.label),
       ...(badge
         ? [h.span.class('zloz-ui-group-badge').attr('data-zloz-workshop-badge', '').children(badge)]
@@ -269,9 +269,9 @@ function groupNode<Message>(
           )
           .attr(
             'aria-pressed',
-            String(
-              model.connectionSource?.node === node.id && model.connectionSource.port === port.id,
-            ),
+            model.connectionSource?.node === node.id && model.connectionSource.port === port.id
+              ? 'true'
+              : 'false',
           )
           .attr('title', unavailable ?? `${port.label ?? port.id} — activate to connect`)
           .disabled(unavailable !== null || model.editor.readOnly)
@@ -403,7 +403,7 @@ export function groupSurfaceV3<Message>(
                       .attr('tabindex', '0')
                       .attr('role', 'button')
                       .attr('aria-label', `Select connection ${edge.label ?? edge.id}`)
-                      .attr('aria-pressed', String(model.selectedEdgeId === edge.id))
+                      .attr('aria-pressed', model.selectedEdgeId === edge.id ? 'true' : 'false')
                       .on(
                         'keydown',
                         ({ key }) => (key === 'Enter' || key === ' ' ? selected : undefined),

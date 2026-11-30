@@ -77,7 +77,7 @@ export const nativeGraphActions = architectureNativePanel<GraphActions>((h, cont
   const toggle = (label: string, pressed: boolean, message: Message, disabled = false) =>
     h.button
       .attr('type', 'button')
-      .attr('aria-pressed', String(pressed))
+      .attr('aria-pressed', pressed ? 'true' : 'false')
       .disabled(disabled)
       .on('click', request(message))
       .children(label);

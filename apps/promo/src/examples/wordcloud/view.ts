@@ -78,7 +78,7 @@ function measuredCloud(h: Html.H<Message>, model: Model, words: ReadonlyArray<Me
                   class: key === model.activeKey ? 'cloud-word active' : 'cloud-word',
                 })
                 .on('focus', Message.InspectedWord({ key }))
-                .on('mouseenter', Message.InspectedWord({ key }))
+                .on('pointerenter', Message.InspectedWord({ key }))
                 .children(text),
             ),
         ),
@@ -117,7 +117,7 @@ export const view = (h: Html.H<Message>, model: Model) => {
     h.button.attr('type', 'button').on('click', message).children(label);
   const toggle = (label: string, selected: boolean, message: Message) =>
     h.button
-      .attrs({ type: 'button', 'aria-pressed': String(selected) })
+      .attrs({ type: 'button', 'aria-pressed': selected ? 'true' : 'false' })
       .on('click', message)
       .children(label);
   const range = (

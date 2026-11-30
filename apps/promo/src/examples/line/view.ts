@@ -92,7 +92,7 @@ export const view = (h: Html.H<Message>, model: Model) => {
                   id: 'line-tab-' + panel,
                   type: 'button',
                   role: 'tab',
-                  'aria-selected': String(model.panel === panel),
+                  'aria-selected': model.panel === panel ? 'true' : 'false',
                   'aria-controls': 'line-panel-' + panel,
                   tabindex: model.panel === panel ? '0' : '-1',
                 })
@@ -158,7 +158,7 @@ export const view = (h: Html.H<Message>, model: Model) => {
                     h.button
                       .attrs({
                         type: 'button',
-                        'aria-pressed': String(model.settings.curve === curve),
+                        'aria-pressed': model.settings.curve === curve ? 'true' : 'false',
                       })
                       .on('click', Message.SelectedCurve({ curve }))
                       .children(label),

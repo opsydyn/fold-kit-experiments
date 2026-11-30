@@ -153,7 +153,7 @@ export function importView<M>(
                     ? [
                         h.button
                           .attr('type', 'button')
-                          .attr('aria-pressed', String(model.focused === item.subject))
+                          .attr('aria-pressed', model.focused === item.subject ? 'true' : 'false')
                           .on('click', send(Message.FocusedFinding({ resource: item.subject })))
                           .children(`Show ${item.subject}`),
                       ]

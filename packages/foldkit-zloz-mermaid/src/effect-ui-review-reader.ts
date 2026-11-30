@@ -93,7 +93,7 @@ export function reviewReader<M>(
               h.button
                 .key(side)
                 .attr('type', 'button')
-                .attr('aria-pressed', String(review.side === side))
+                .attr('aria-pressed', review.side === side ? 'true' : 'false')
                 .disabled(context.sideReason !== null)
                 .on('click', onRequest({ scope, type: 'SideSelected', reviewId: review.id, side }))
                 .children(

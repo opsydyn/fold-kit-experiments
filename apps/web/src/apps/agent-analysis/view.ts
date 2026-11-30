@@ -304,7 +304,7 @@ function table(model: Model, h: Html.H<Message>) {
                   h.button
                     .class(styles.serviceButton)
                     .attr('data-service-id', service.id)
-                    .attr('aria-pressed', String(model.selectedId === service.id))
+                    .attr('aria-pressed', model.selectedId === service.id ? 'true' : 'false')
                     .on('click', Message.ClickedService({ id: service.id }))
                     .children(service.name),
                 ),
@@ -486,7 +486,7 @@ export function view(h: Html.H<Message>, model: Model) {
                   h.button
                     .class(styles.filter)
                     .attr('data-filter', filter)
-                    .attr('aria-pressed', String(model.filter === filter))
+                    .attr('aria-pressed', model.filter === filter ? 'true' : 'false')
                     .on('click', Message.ClickedFilter({ filter }))
                     .children(filter),
                 ),

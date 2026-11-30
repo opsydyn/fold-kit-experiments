@@ -54,7 +54,10 @@ export const view = (h: Html.H<Message>, model: Model) => {
             ...datasetIds.map((dataset) =>
               h.button
                 .class('query-station')
-                .attrs({ type: 'button', 'aria-pressed': String(dataset === model.selected) })
+                .attrs({
+                  type: 'button',
+                  'aria-pressed': dataset === model.selected ? 'true' : 'false',
+                })
                 .style({ '--station-colour': datasets[dataset].colour })
                 .on('click', Message.ClickedDataset({ dataset }))
                 .children(datasets[dataset].label),

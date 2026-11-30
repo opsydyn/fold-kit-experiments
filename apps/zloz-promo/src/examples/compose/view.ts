@@ -124,7 +124,7 @@ export function view(h: Html.H<Message>, { editor }: Model) {
         h.div.class('compose-links').children(
           h.button
             .attr('type', 'button')
-            .attr('aria-expanded', String(editor.connectionsExpanded))
+            .attr('aria-expanded', editor.connectionsExpanded ? 'true' : 'false')
             .attr('aria-controls', 'promo-compose-links')
             .on('click', observe({ type: 'ConnectionListToggled' }))
             .children('Connections'),
@@ -138,7 +138,7 @@ export function view(h: Html.H<Message>, { editor }: Model) {
                 h.button
                   .key(edge.id)
                   .attr('type', 'button')
-                  .attr('aria-pressed', String(editor.selectedEdges.includes(edge.id)))
+                  .attr('aria-pressed', editor.selectedEdges.includes(edge.id) ? 'true' : 'false')
                   .on('click', observe({ type: 'EdgeSelected', id: edge.id, additive: false }))
                   .children(edgeLabel(editor, edge)),
               ),

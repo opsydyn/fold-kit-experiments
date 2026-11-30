@@ -55,14 +55,19 @@ export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
       const html =
         filled === undefined ? rendered.html : fillMarkup(rendered.html, filled, hydrate);
       if (!hydrate) {
-        // The component is absent when it failed or was deferred to the browser. With no
-        // client directive nothing will ever render it, so the page would carry a hole.
+        // The component is absent when it failed or was deferred to the browser. A child
+        // that failed leaves its fallback in the markup instead. With no client directive
+        // nothing will ever render either, so the page would carry a hole.
         const absent =
           filled === undefined
             ? rendered.model === undefined
             : deferredUnderSlots(rendered.state['~deferred']);
-        if (absent) {
-          const message = `${metadata?.displayName ?? name} rendered nothing on the server and has no client directive.`;
+        const failed = rendered.failures.map(({ path }) => path);
+        if (absent || failed.length > 0) {
+          const what = absent
+            ? 'rendered nothing on the server'
+            : `failed on the server at ${failed.join(', ')}`;
+          const message = `${metadata?.displayName ?? name} ${what} and has no client directive.`;
           // A build stops rather than publish the hole; a request is still answered.
           if (isPrerendered) throw new IslandRendererError({ message });
           const logged = Effect.logError(`[astro-effect-ui] ${message}`);

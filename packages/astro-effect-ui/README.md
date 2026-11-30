@@ -30,7 +30,7 @@ installs the old name keeps working.
 ## Install
 
 ```sh
-npm install @opsydyn/astro-effect-ui@next effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4
+npm install @opsydyn/astro-effect-ui@next effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263
 ```
 
 `astro`, `effect` and `@effect/ui` are peer dependencies. Your components are written
@@ -40,7 +40,7 @@ with Effect and Effect UI, so your project chooses the copy and there is only on
 | ------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `astro`      | `>=5.0.0 <8` | Each release is built and checked against Astro 5, 6 and 7.                                                                                     |
 | `effect`     | `~4.1.0`     |                                                                                                                                                 |
-| `@effect/ui` | `*`          | Effect UI has no npm releases yet, only snapshots installed by URL, which no range can name. `1b89db4` is the one this release was tested with. |
+| `@effect/ui` | `*`          | Effect UI has no npm releases yet, only snapshots installed by URL, which no range can name. `6679263` is the one this release was tested with. |
 
 Node 22 or later.
 
@@ -375,13 +375,14 @@ titles and metadata in Astro.
 
 Each is an `IslandRendererError`.
 
-| Message                                                              | When                                                                                                                                                         |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Expected an Effect UI component.`                                   | Something other than an Effect UI component reached the renderer.                                                                                            |
-| `<Name> has no slot named "<slot>". It declares: <names>.`           | Astro passed content for a slot the component does not declare.                                                                                              |
-| `<Name> rendered nothing on the server and has no client directive.` | A prerendered page: the build fails. On a page rendered for a request the same text is logged, prefixed `[astro-effect-ui]`, and the page is still answered. |
-| `Missing Effect UI hydration markup or state.`                       | An island was asked to hydrate without the root or state the server writes.                                                                                  |
-| `The <Name> island failed.`                                          | The component failed while running. `cause` holds why.                                                                                                       |
+| Message                                                               | When                                                                                                                                                         |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Expected an Effect UI component.`                                    | Something other than an Effect UI component reached the renderer.                                                                                            |
+| `<Name> has no slot named "<slot>". It declares: <names>.`            | Astro passed content for a slot the component does not declare.                                                                                              |
+| `<Name> rendered nothing on the server and has no client directive.`  | A prerendered page: the build fails. On a page rendered for a request the same text is logged, prefixed `[astro-effect-ui]`, and the page is still answered. |
+| `<Name> failed on the server at <paths> and has no client directive.` | A child failed on the server, so its fallback is all the page would ever show. Treated like the row above: a build fails, a request logs it.                 |
+| `Missing Effect UI hydration markup or state.`                        | An island was asked to hydrate without the root or state the server writes.                                                                                  |
+| `The <Name> island failed.`                                           | The component failed while running. `cause` holds why.                                                                                                       |
 
 ## Slots
 

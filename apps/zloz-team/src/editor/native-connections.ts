@@ -21,7 +21,7 @@ export function createConnectionsView<M>(onSelected: (id: string) => M) {
       .attrs({
         type: 'button',
         'aria-label': label,
-        'aria-pressed': String(selected),
+        'aria-pressed': selected ? 'true' : 'false',
         title: disabledReason,
       })
       .disabled(disabledReason !== undefined)

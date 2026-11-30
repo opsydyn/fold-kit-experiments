@@ -200,7 +200,7 @@ const ringControls = (model: Model, h: Html.H<Message>) => {
           h.button
             .class('e3-button')
             .attr('type', 'button')
-            .attr('aria-pressed', String(model.enabledRings.includes(ring)))
+            .attr('aria-pressed', model.enabledRings.includes(ring) ? 'true' : 'false')
             .on('click', Message.ClickedRing({ ring }))
             .children(`${ringLabels[ring]} (${counts[ring]})`),
         ),
@@ -256,7 +256,7 @@ const relationshipLegend = (model: Model, h: Html.H<Message>) =>
     [
       headingAction(h, Message.ClickedRelationships())
         .attr('aria-label', 'Show relationships')
-        .attr('aria-pressed', String(model.showRelationships))
+        .attr('aria-pressed', model.showRelationships ? 'true' : 'false')
         .children('Show'),
     ],
   );
@@ -362,7 +362,7 @@ const entryRow = (model: Model, h: Html.H<Message>, position: RadarPosition) => 
       h.button
         .class('e3-button')
         .attr('type', 'button')
-        .attr('aria-pressed', String(Option.contains(model.selected, entry.id)))
+        .attr('aria-pressed', Option.contains(model.selected, entry.id) ? 'true' : 'false')
         .on('click', Message.ClickedEntry({ id: entry.id }))
         .children(entry.name),
     ),

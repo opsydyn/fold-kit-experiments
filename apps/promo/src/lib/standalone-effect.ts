@@ -28,9 +28,9 @@ ${sourceList}
 const native = BrowserHost.makeHost(document);
 const host = {
   ...native,
-  createElement: (tag: string) => tag === 'title' || tag === 'desc'
+  createElement: (tag: string, props: Readonly<Record<string, unknown>>) => tag === 'title' || tag === 'desc'
     ? document.createElementNS('http://www.w3.org/2000/svg', tag)
-    : native.createElement(tag),
+    : native.createElement(tag, props),
 };
 const run = Renderer.mount(${component}, ${props}, container, { head: false }).pipe(
   Effect.provide(Renderer.layer(host)),

@@ -84,7 +84,7 @@ export function view(h: Html.H<Message>, model: Model) {
               .class(styles.dot)
               .attr('type', 'button')
               .attr('aria-label', `Go to slide ${index + 1}`)
-              .attr('aria-pressed', String(index === activeIndex))
+              .attr('aria-pressed', index === activeIndex ? 'true' : 'false')
               .attr('data-active', index === activeIndex ? '' : undefined)
               .on('click', Message.ClickedDot({ index })),
           ),

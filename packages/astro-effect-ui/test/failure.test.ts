@@ -12,7 +12,7 @@ const hydrating = { hydrate: 'load', displayName: 'Counter', astroStaticSlot: tr
 const Message = UiSchema.TaggedEnum({ ClickedAdd: {}, ClickedBreak: {} });
 
 /** Where the counter is told to fail, for one test at a time. */
-const breaks = { init: false };
+const breaks = { init: false, detail: false };
 
 const Counter = Html.component({
   name: 'Counter',
@@ -164,4 +164,53 @@ test('a component with no client directive that renders nothing stops a build, n
   breaks.init = false;
   silenced.mockRestore();
   expect(island.html).toContain('data-effect-ui-root');
+});
+
+const Detail = Html.component({
+  name: 'Detail',
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    if (breaks.detail) throw new Broken({ where: 'view' });
+    return h.p('Detail');
+  },
+});
+
+const Page = Html.component({
+  name: 'Page',
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => h.div.children(h.h1('Page'), Detail(h, { fallback: () => h.p('Unavailable') })),
+});
+
+test('a child that fails on the server, with no client directive, stops a build and is logged', async () => {
+  const prerendering = { result: { createAstro: () => ({ isPrerendered: true }) } };
+  const lines: Array<unknown> = [];
+  const capture = Logger.make<unknown, void>(({ message }) => {
+    lines.push(message);
+  });
+  const logging = makeServerRenderer({ layer: Logger.layer([capture]) });
+  const whole = await renderToStaticMarkup.call(prerendering, Page, {}, {}, undefined);
+  expect(whole.html).toContain('<p>Detail</p>');
+
+  breaks.detail = true;
+  const silenced = quiet();
+  // The page itself rendered, so the model is there: only the failure list says a part is missing.
+  await expect(renderToStaticMarkup.call(prerendering, Page, {}, {}, undefined)).rejects.toThrow(
+    'Page failed on the server at /Page/Detail[] and has no client directive.',
+  );
+  const { renderToStaticMarkup: renderLogged } = logging;
+  const served = await renderLogged(Page, {}, {}, undefined);
+  breaks.detail = false;
+  silenced.mockRestore();
+  expect(served.html).toContain('Unavailable');
+  expect(lines.flat()).toContain(
+    '[astro-effect-ui] Page failed on the server at /Page/Detail[] and has no client directive.',
+  );
 });

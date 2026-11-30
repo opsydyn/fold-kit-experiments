@@ -56,6 +56,7 @@ export default defineConfig({
             'spikes/per-node-atoms',
             'spikes/play-canvas-tests',
             'spikes/zloz-drag-frame',
+            'spikes/teams-save-trace',
             'effect-three/spike-results',
             'examples/ag-ui-spike',
           ],

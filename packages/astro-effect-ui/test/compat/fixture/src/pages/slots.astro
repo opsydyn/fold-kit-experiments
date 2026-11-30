@@ -7,5 +7,9 @@ import Counter from '../apps/counter/island';
   <p>Body from Astro</p>
   <small slot="footer">Foot</small>
 </Card>
-<Card client:load title="Nested"><Counter client:load start={5} /></Card>
-<Card title="Static"><p>Static body</p></Card>
+<Card client:load title="Nested">
+  <Counter client:load start={5} />
+</Card>
+<Card title="Static">
+  <p>Static body</p>
+</Card>

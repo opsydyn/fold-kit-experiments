@@ -75,166 +75,170 @@ const trailLabel = (card: (typeof cards)[number]) =>
   <article class="category-page" style={`--series: var(--category-${category})`}>
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <ol>
-        <li><a href="/">Radar</a></li>
-        <li><span aria-current="page">{label}</span></li>
+        <li>
+          <a href="/">Radar</a>
+        </li>
+        <li>
+          <span aria-current="page">{label}</span>
+        </li>
       </ol>
     </nav>
 
     <header class="hero">
       <div class="hero-text">
-        <h1><span class="swatch" aria-hidden="true"></span>{label}</h1>
+        <h1>
+          <span class="swatch" aria-hidden="true"></span>
+          {label}
+        </h1>
         {Option.isSome(intro) && <p class="intro">{intro.value}</p>}
         <p class="muted data">
           {count} on the radar · {edition.label} ·{' '}
           <a href={`/edition/${edition.date}/`}>{edition.date}</a>
         </p>
         <ul class="tally data" aria-label="Entries in each ring">
-          {
-            rings.map(({ ring, cards: inRing }) => (
-              <li style={`--shade: ${shade[ring]}`}>
-                <span class="key" aria-hidden="true" />
-                <strong>{inRing.length}</strong> {ringLabels[ring]}
-              </li>
-            ))
-          }
+          {rings.map(({ ring, cards: inRing }) => (
+            <li style={`--shade: ${shade[ring]}`}>
+              <span class="key" aria-hidden="true" />
+              <strong>{inRing.length}</strong> {ringLabels[ring]}
+            </li>
+          ))}
         </ul>
         <p class="actions">
-          <a class="button" href={`/?view=cluster:${category}`}>Open it on the 3D radar</a>
+          <a class="button" href={`/?view=cluster:${category}`}>
+            Open it on the 3D radar
+          </a>
           <a href={`/edition/${edition.date}/`}>Everything in the {edition.label.toLowerCase()}</a>
         </p>
 
-        {
-          changes.length > 0 && (
-            <section class="changes" aria-labelledby="changes">
-              <h2 id="changes">New and moved in the {edition.label.toLowerCase()}</h2>
-              <ul>
-                {changes.map((change) => (
-                  <li>
-                    <span class="glyph" aria-hidden="true">
-                      {change.glyph}
-                    </span>
-                    <a href={change.href}>{change.name}</a>
-                    <span class="muted data">{change.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
+        {changes.length > 0 && (
+          <section class="changes" aria-labelledby="changes">
+            <h2 id="changes">New and moved in the {edition.label.toLowerCase()}</h2>
+            <ul>
+              {changes.map((change) => (
+                <li>
+                  <span class="glyph" aria-hidden="true">
+                    {change.glyph}
+                  </span>
+                  <a href={change.href}>{change.name}</a>
+                  <span class="muted data">{change.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       <CategoryMap category={category} index={edition.index} editionLabel={edition.label} />
     </header>
 
     <div class="board">
-      {
-        rings.map(({ ring, cards: inRing }) => (
-          <section class="column" aria-labelledby={`ring-${ring}`} style={`--shade: ${shade[ring]}`}>
-            <header class="column-head">
-              <h2 id={`ring-${ring}`}>
-                {ringLabels[ring]} <span class="count data">{inRing.length}</span>
-              </h2>
-              <p class="muted">{ringMeanings[ring]}</p>
-            </header>
-            {inRing.length === 0 ? (
-              <p class="empty muted">
-                No {label.toLowerCase()} in {ringLabels[ring]} in this edition.
-              </p>
-            ) : (
-              <ul class="cards">
-                {inRing.map((card) => {
-                  const trail = trailOf(card.history, edition.index);
-                  return (
-                    <li class="card" data-entry={card.entry.id}>
-                      <p class="card-head">
-                        <span class="number data" aria-hidden="true">
-                          {card.number}
-                        </span>
-                        <a class="card-title" href={card.href}>
-                          {card.entry.name}
-                        </a>
+      {rings.map(({ ring, cards: inRing }) => (
+        <section class="column" aria-labelledby={`ring-${ring}`} style={`--shade: ${shade[ring]}`}>
+          <header class="column-head">
+            <h2 id={`ring-${ring}`}>
+              {ringLabels[ring]} <span class="count data">{inRing.length}</span>
+            </h2>
+            <p class="muted">{ringMeanings[ring]}</p>
+          </header>
+          {inRing.length === 0 ? (
+            <p class="empty muted">
+              No {label.toLowerCase()} in {ringLabels[ring]} in this edition.
+            </p>
+          ) : (
+            <ul class="cards">
+              {inRing.map((card) => {
+                const trail = trailOf(card.history, edition.index);
+                return (
+                  <li class="card" data-entry={card.entry.id}>
+                    <p class="card-head">
+                      <span class="number data" aria-hidden="true">
+                        {card.number}
+                      </span>
+                      <a class="card-title" href={card.href}>
+                        {card.entry.name}
+                      </a>
+                    </p>
+                    <p class="summary">{card.entry.description}</p>
+                    <div class="card-foot">
+                      <p class:list={['status', { changed: card.changed }]}>
+                        <span aria-hidden="true">{card.glyph}</span> {card.statusLine}
                       </p>
-                      <p class="summary">{card.entry.description}</p>
-                      <div class="card-foot">
-                        <p class:list={['status', { changed: card.changed }]}>
-                          <span aria-hidden="true">{card.glyph}</span> {card.statusLine}
-                        </p>
-                        <svg
-                          class="trail"
-                          viewBox={`0 0 ${trailSize.width} ${trailSize.height}`}
-                          width={trailSize.width}
-                          height={trailSize.height}
-                          role="img"
-                          aria-label={`${card.entry.name}'s ring in each edition. ${trailLabel(card)}.`}
-                        >
-                          {ringIds.map((_, row) => (
-                            <line
-                              class="trail-grid"
-                              x1="0"
-                              x2={trailSize.width}
-                              y1={4 + (row * (trailSize.height - 8)) / (ringIds.length - 1)}
-                              y2={4 + (row * (trailSize.height - 8)) / (ringIds.length - 1)}
-                            />
-                          ))}
-                          <path class="trail-line" d={trail.path} />
-                          {trail.marks.map(({ x, y, current: shown }) => (
-                            <circle class:list={['trail-mark', { shown }]} cx={x} cy={y} r={shown ? 3.5 : 2.5} />
-                          ))}
-                        </svg>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        ))
-      }
+                      <svg
+                        class="trail"
+                        viewBox={`0 0 ${trailSize.width} ${trailSize.height}`}
+                        width={trailSize.width}
+                        height={trailSize.height}
+                        role="img"
+                        aria-label={`${card.entry.name}'s ring in each edition. ${trailLabel(card)}.`}
+                      >
+                        {ringIds.map((_, row) => (
+                          <line
+                            class="trail-grid"
+                            x1="0"
+                            x2={trailSize.width}
+                            y1={4 + (row * (trailSize.height - 8)) / (ringIds.length - 1)}
+                            y2={4 + (row * (trailSize.height - 8)) / (ringIds.length - 1)}
+                          />
+                        ))}
+                        <path class="trail-line" d={trail.path} />
+                        {trail.marks.map(({ x, y, current: shown }) => (
+                          <circle
+                            class:list={['trail-mark', { shown }]}
+                            cx={x}
+                            cy={y}
+                            r={shown ? 3.5 : 2.5}
+                          />
+                        ))}
+                      </svg>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ))}
     </div>
 
     <section class="over-time" aria-labelledby="over-time">
       <h2 id="over-time">{label} over the editions</h2>
       <ul class="legend muted data" aria-hidden="true">
-        {
-          ringIds.map((ring) => (
-            <li style={`--shade: ${shade[ring]}`}>
-              <span class="key" />
-              {ringLabels[ring]}
-            </li>
-          ))
-        }
+        {ringIds.map((ring) => (
+          <li style={`--shade: ${shade[ring]}`}>
+            <span class="key" />
+            {ringLabels[ring]}
+          </li>
+        ))}
       </ul>
       <ol class="bars">
-        {
-          composition.map(({ edition: shown, total, rings: counts }) => (
-            <li class:list={{ shown: shown.index === edition.index }}>
-              <a class="bar-label" href={`/edition/${shown.date}/`}>
-                {shown.label}
-                <span class="muted data">{shown.date}</span>
-              </a>
-              <span class="track">
-                <span
-                  class="bar"
-                  style={`width: ${(total / widest) * 100}%`}
-                  role="img"
-                  aria-label={`${shown.label}: ${counts
-                    .map(({ ring, count: inRing }) => `${inRing} ${ringLabels[ring]}`)
-                    .join(', ')}`}
-                >
-                  {counts
-                    .filter(({ count: inRing }) => inRing > 0)
-                    .map(({ ring, count: inRing }) => (
-                      <span
-                        class="segment"
-                        style={`flex-grow: ${inRing}; --shade: ${shade[ring]}`}
-                        title={`${ringLabels[ring]}: ${inRing}`}
-                      />
-                    ))}
-                </span>
-                <span class="total data">{total}</span>
+        {composition.map(({ edition: shown, total, rings: counts }) => (
+          <li class:list={{ shown: shown.index === edition.index }}>
+            <a class="bar-label" href={`/edition/${shown.date}/`}>
+              {shown.label}
+              <span class="muted data">{shown.date}</span>
+            </a>
+            <span class="track">
+              <span
+                class="bar"
+                style={`width: ${(total / widest) * 100}%`}
+                role="img"
+                aria-label={`${shown.label}: ${counts
+                  .map(({ ring, count: inRing }) => `${inRing} ${ringLabels[ring]}`)
+                  .join(', ')}`}
+              >
+                {counts
+                  .filter(({ count: inRing }) => inRing > 0)
+                  .map(({ ring, count: inRing }) => (
+                    <span
+                      class="segment"
+                      style={`flex-grow: ${inRing}; --shade: ${shade[ring]}`}
+                      title={`${ringLabels[ring]}: ${inRing}`}
+                    />
+                  ))}
               </span>
-            </li>
-          ))
-        }
+              <span class="total data">{total}</span>
+            </span>
+          </li>
+        ))}
       </ol>
       <details>
         <summary>The editions as a table</summary>
@@ -243,20 +247,22 @@ const trailLabel = (card: (typeof cards)[number]) =>
             <thead>
               <tr>
                 <th scope="col">Edition</th>
-                {ringIds.map((ring) => <th scope="col">{ringLabels[ring]}</th>)}
+                {ringIds.map((ring) => (
+                  <th scope="col">{ringLabels[ring]}</th>
+                ))}
                 <th scope="col">All</th>
               </tr>
             </thead>
             <tbody>
-              {
-                composition.map(({ edition: shown, total, rings: counts }) => (
-                  <tr>
-                    <th scope="row">{shown.label}</th>
-                    {counts.map(({ count: inRing }) => <td>{inRing}</td>)}
-                    <td>{total}</td>
-                  </tr>
-                ))
-              }
+              {composition.map(({ edition: shown, total, rings: counts }) => (
+                <tr>
+                  <th scope="row">{shown.label}</th>
+                  {counts.map(({ count: inRing }) => (
+                    <td>{inRing}</td>
+                  ))}
+                  <td>{total}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -450,8 +456,7 @@ const trailLabel = (card: (typeof cards)[number]) =>
     display: grid;
     gap: 0.4rem;
     padding: 0.75rem 0.9rem;
-    border: 1px solid
-      color-mix(in srgb, var(--series) calc(var(--lit, 0) * 100%), var(--border));
+    border: 1px solid color-mix(in srgb, var(--series) calc(var(--lit, 0) * 100%), var(--border));
     background: color-mix(in srgb, var(--series) calc(var(--lit, 0) * 8%), var(--surface));
     transition:
       border-color 120ms,

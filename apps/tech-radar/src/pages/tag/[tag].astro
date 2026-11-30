@@ -28,43 +28,41 @@ const count = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`;
     <a href="/">Radar</a> › <span aria-current="page">#{tag}</span>
   </nav>
   <h1>#{tag}</h1>
-  <p class="muted">{count} tagged {tag}, from Adopt to Caution.</p>
+  <p class="muted">
+    {count} tagged {tag}, from Adopt to Caution.
+  </p>
 
-  {
-    rings.map(({ ring, inRing }) => (
-      <section aria-labelledby={`ring-${ring}`}>
-        <h2 id={`ring-${ring}`}>{ringLabels[ring]}</h2>
-        <p class="muted meaning">{ringMeanings[ring]}</p>
-        <ul class="cards">
-          {inRing.map((entry) => (
-            <li class="card" style={`--series: var(--category-${entry.category})`}>
-              <a class="card-title" href={`/blip/${entry.id}/`}>
-                {entry.name}
-              </a>
-              <p class="card-meta muted data">
-                <span class="swatch" aria-hidden="true" />
-                {categoryLabels[entry.category]}
-              </p>
-              <p>{entry.description}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))
-  }
+  {rings.map(({ ring, inRing }) => (
+    <section aria-labelledby={`ring-${ring}`}>
+      <h2 id={`ring-${ring}`}>{ringLabels[ring]}</h2>
+      <p class="muted meaning">{ringMeanings[ring]}</p>
+      <ul class="cards">
+        {inRing.map((entry) => (
+          <li class="card" style={`--series: var(--category-${entry.category})`}>
+            <a class="card-title" href={`/blip/${entry.id}/`}>
+              {entry.name}
+            </a>
+            <p class="card-meta muted data">
+              <span class="swatch" aria-hidden="true" />
+              {categoryLabels[entry.category]}
+            </p>
+            <p>{entry.description}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
 
   <nav class="others" aria-label="Other tags">
     <h2>Other tags</h2>
     <ul>
-      {
-        others.map((other) => (
-          <li>
-            <a href={`/tag/${other.tag}/`}>
-              #{other.tag} <span class="muted">{other.ids.length}</span>
-            </a>
-          </li>
-        ))
-      }
+      {others.map((other) => (
+        <li>
+          <a href={`/tag/${other.tag}/`}>
+            #{other.tag} <span class="muted">{other.ids.length}</span>
+          </a>
+        </li>
+      ))}
     </ul>
   </nav>
 </PageLayout>

@@ -37,24 +37,60 @@ const linkClass = (href: string) =>
   </head>
   <body data-client-navigation={clientNavigation ? 'true' : undefined}>
     <nav class={styles.nav}>
-      <a href="/" class={linkClass('/')}>Home</a>
-      <a href="/health" class={linkClass('/health')}>Health</a>
-      <a href="/greeting" class={linkClass('/greeting')}>Greeting</a>
-      <a href="/timestamp" class={linkClass('/timestamp')}>Timestamp</a>
-      <a href="/profile" class={linkClass('/profile')}>Profile</a>
-      <a href="/welcome" class={linkClass('/welcome')}>Welcome</a>
-      <a href="/carousel" class={linkClass('/carousel')}>Carousel</a>
-      <a href="/request-diagnostics" class={linkClass('/request-diagnostics')}>Diagnostics</a>
-      <a href="/charts" class={linkClass('/charts')}>Charts</a>
-      <a href="/complexity-field" class={linkClass('/complexity-field')}>Complexity</a>
-      <a href="/evolution" class={linkClass('/evolution')}>Evolution</a>
-      <a href="/data-science" class={linkClass('/data-science')}>Data science</a>
-      <a href="/plot-grammar" class={linkClass('/plot-grammar')}>Plot grammar</a>
-      <a href="/explore" class={linkClass('/explore')}>Explore</a>
-      <a href="/duckdb" class={linkClass('/duckdb')}>DuckDB</a>
-      <a href="/stateflow" class={linkClass('/stateflow')}>Stateflow</a>
-      <a href="/effect-three" class={linkClass('/effect-three')}>effect-three</a>
-      <button id="theme-toggle" class={styles.themeToggle} aria-label="Toggle light/dark mode">◑</button>
+      <a href="/" class={linkClass('/')}>
+        Home
+      </a>
+      <a href="/health" class={linkClass('/health')}>
+        Health
+      </a>
+      <a href="/greeting" class={linkClass('/greeting')}>
+        Greeting
+      </a>
+      <a href="/timestamp" class={linkClass('/timestamp')}>
+        Timestamp
+      </a>
+      <a href="/profile" class={linkClass('/profile')}>
+        Profile
+      </a>
+      <a href="/welcome" class={linkClass('/welcome')}>
+        Welcome
+      </a>
+      <a href="/carousel" class={linkClass('/carousel')}>
+        Carousel
+      </a>
+      <a href="/request-diagnostics" class={linkClass('/request-diagnostics')}>
+        Diagnostics
+      </a>
+      <a href="/charts" class={linkClass('/charts')}>
+        Charts
+      </a>
+      <a href="/complexity-field" class={linkClass('/complexity-field')}>
+        Complexity
+      </a>
+      <a href="/evolution" class={linkClass('/evolution')}>
+        Evolution
+      </a>
+      <a href="/data-science" class={linkClass('/data-science')}>
+        Data science
+      </a>
+      <a href="/plot-grammar" class={linkClass('/plot-grammar')}>
+        Plot grammar
+      </a>
+      <a href="/explore" class={linkClass('/explore')}>
+        Explore
+      </a>
+      <a href="/duckdb" class={linkClass('/duckdb')}>
+        DuckDB
+      </a>
+      <a href="/stateflow" class={linkClass('/stateflow')}>
+        Stateflow
+      </a>
+      <a href="/effect-three" class={linkClass('/effect-three')}>
+        effect-three
+      </a>
+      <button id="theme-toggle" class={styles.themeToggle} aria-label="Toggle light/dark mode">
+        ◑
+      </button>
     </nav>
     <main class={styles.main}>
       <slot />

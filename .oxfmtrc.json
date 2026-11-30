@@ -19,5 +19,14 @@
     "packages/foldkit-viz/schema/plot-spec.schema.json",
     "packages/foldkit-viz-py/src/foldkit_viz/static/**",
     "apps/*/public/models/*.typeface.json"
+  ],
+  "astro": true,
+  "overrides": [
+    {
+      "files": ["**/*.astro"],
+      "options": {
+        "sortImports": false
+      }
+    }
   ]
 }

@@ -49,9 +49,11 @@ const statusKind = (current: Status) => current._tag.toLowerCase();
 ---
 
 <PageLayout
-  title={edition.isCurrent
-    ? `${entry.name} · ${ringLabels[ring]}`
-    : `${entry.name} · ${ringLabels[ring]} · ${edition.label}`}
+  title={
+    edition.isCurrent
+      ? `${entry.name} · ${ringLabels[ring]}`
+      : `${entry.name} · ${ringLabels[ring]} · ${edition.label}`
+  }
   description={entry.description}
   section={entry.category}
   edition={edition.date}
@@ -60,11 +62,18 @@ const statusKind = (current: Status) => current._tag.toLowerCase();
   <article style={`--series: var(--category-${entry.category})`}>
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <ol>
-        <li><a href="/">Radar</a></li>
         <li>
-          <a href={categoryHref}><span class="swatch" aria-hidden="true"></span>{category}</a>
+          <a href="/">Radar</a>
         </li>
-        <li><span aria-current="page">{entry.name}</span></li>
+        <li>
+          <a href={categoryHref}>
+            <span class="swatch" aria-hidden="true"></span>
+            {category}
+          </a>
+        </li>
+        <li>
+          <span aria-current="page">{entry.name}</span>
+        </li>
       </ol>
     </nav>
 
@@ -79,73 +88,70 @@ const statusKind = (current: Status) => current._tag.toLowerCase();
           </span>
         </p>
         <p class="meaning muted">
-          <strong>{ringLabels[ring]}:</strong>{' '}
-          {ringMeanings[ring]}
+          <strong>{ringLabels[ring]}:</strong> {ringMeanings[ring]}
         </p>
         <p class="summary">{entry.description}</p>
         <p class="actions">
-          <a class="button" href={radarHref(radar, entry.id, edition.index)}>View on the 3D radar</a>
-          <a href={entry.sourceUrl} rel="noopener">Source <span class="muted">({sourceHost})</span></a>
+          <a class="button" href={radarHref(radar, entry.id, edition.index)}>
+            View on the 3D radar
+          </a>
+          <a href={entry.sourceUrl} rel="noopener">
+            Source <span class="muted">({sourceHost})</span>
+          </a>
         </p>
       </div>
       <Locator entry={entry} index={edition.index} editionLabel={edition.label} />
     </header>
 
-    {
-      !edition.isCurrent && (
-        <p class="notice">
-          This is {entry.name} as it stood in the {edition.label.toLowerCase()}, {edition.date}.{' '}
-          <a href={`/blip/${entry.id}/`}>See it now</a>.
-        </p>
-      )
-    }
+    {!edition.isCurrent && (
+      <p class="notice">
+        This is {entry.name} as it stood in the {edition.label.toLowerCase()}, {edition.date}.{' '}
+        <a href={`/blip/${entry.id}/`}>See it now</a>.
+      </p>
+    )}
 
     <div class="details">
       <div class="primary">
-        {
-          hasBody && Content !== undefined && (
-            <section class="write-up" aria-label="Write-up">
-              <Content />
-            </section>
-          )
-        }
+        {hasBody && Content !== undefined && (
+          <section class="write-up" aria-label="Write-up">
+            <Content />
+          </section>
+        )}
 
-        {
-          (author !== undefined || tagList.length > 0 || decision !== undefined) && (
-            <dl class="facts">
-              {author !== undefined && (
-                <div>
-                  <dt>Written up by</dt>
-                  <dd>{author}</dd>
-                </div>
-              )}
-              {decision !== undefined && (
-                <div>
-                  <dt>Decision record</dt>
-                  <dd>
-                    <a href={decision} rel="noopener">
-                      Why it's in {ringLabels[ring]}
-                    </a>
-                  </dd>
-                </div>
-              )}
-              {tagList.length > 0 && (
-                <div>
-                  <dt>Tags</dt>
-                  <dd>
-                    <ul class="tags">
-                      {tagList.map((tag) => (
-                        <li>
-                          <a href={`/tag/${tag}/`}>#{tag}</a>
-                        </li>
-                      ))}
-                    </ul>
-                  </dd>
-                </div>
-              )}
-            </dl>
-          )
-        }
+        {(author !== undefined || tagList.length > 0 || decision !== undefined) && (
+          <dl class="facts">
+            {author !== undefined && (
+              <div>
+                <dt>Written up by</dt>
+                <dd>{author}</dd>
+              </div>
+            )}
+            {decision !== undefined && (
+              <div>
+                <dt>Decision record</dt>
+                <dd>
+                  <a href={decision} rel="noopener">
+                    Why it's in {ringLabels[ring]}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {tagList.length > 0 && (
+              <div>
+                <dt>Tags</dt>
+                <dd>
+                  <ul class="tags">
+                    {tagList.map((tag) => (
+                      <li>
+                        <a href={`/tag/${tag}/`}>#{tag}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
 
         <section aria-labelledby="movement">
           <h2 id="movement">Movement</h2>
@@ -154,75 +160,67 @@ const statusKind = (current: Status) => current._tag.toLowerCase();
       </div>
 
       <div class="secondary">
-        {
-          relations.length > 0 && (
-            <section aria-labelledby="related">
-              <h2 id="related">Related</h2>
-              <ul class="cards">
-                {relations.map((relation) => (
-                  <li class="card">
-                    <p class="relation">
-                      <span
-                        class="edge"
-                        aria-hidden="true"
-                        style={`border-top: 3px ${relationshipLines[relation.type]} var(--relationship-${relation.type})`}
-                      />
-                      <span class="muted">{relation.label}</span>
-                    </p>
-                    <a class="card-title" href={relation.href}>
-                      {relation.name}
-                    </a>
-                    <p class="card-meta muted data">
-                      {Option.match(relation.ring, {
-                        onNone: () => 'Not on the radar in this edition',
-                        onSome: (held) => ringLabels[held],
-                      })}
-                      {Option.match(relation.category, {
-                        onNone: () => '',
-                        onSome: (other) => ` · ${categoryLabels[other]}`,
-                      })}
-                    </p>
-                    <p>{relation.note}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
+        {relations.length > 0 && (
+          <section aria-labelledby="related">
+            <h2 id="related">Related</h2>
+            <ul class="cards">
+              {relations.map((relation) => (
+                <li class="card">
+                  <p class="relation">
+                    <span
+                      class="edge"
+                      aria-hidden="true"
+                      style={`border-top: 3px ${relationshipLines[relation.type]} var(--relationship-${relation.type})`}
+                    />
+                    <span class="muted">{relation.label}</span>
+                  </p>
+                  <a class="card-title" href={relation.href}>
+                    {relation.name}
+                  </a>
+                  <p class="card-meta muted data">
+                    {Option.match(relation.ring, {
+                      onNone: () => 'Not on the radar in this edition',
+                      onSome: (held) => ringLabels[held],
+                    })}
+                    {Option.match(relation.category, {
+                      onNone: () => '',
+                      onSome: (other) => ` · ${categoryLabels[other]}`,
+                    })}
+                  </p>
+                  <p>{relation.note}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-        {
-          peers.length > 0 && (
-            <section aria-labelledby="peers">
-              <h2 id="peers">
-                Also in {ringLabels[ring]} · {category}
-              </h2>
-              <ul class="peers">
-                {peers.map((peer) => (
-                  <li>
-                    <a href={peer.href}>{peer.name}</a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
+        {peers.length > 0 && (
+          <section aria-labelledby="peers">
+            <h2 id="peers">
+              Also in {ringLabels[ring]} · {category}
+            </h2>
+            <ul class="peers">
+              {peers.map((peer) => (
+                <li>
+                  <a href={peer.href}>{peer.name}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
 
     <nav class="pager" aria-label={`More in ${category}`}>
-      {
-        Option.match(before, {
-          onNone: () => <span />,
-          onSome: ({ name, href }) => <a href={href}>← {name}</a>,
-        })
-      }
+      {Option.match(before, {
+        onNone: () => <span />,
+        onSome: ({ name, href }) => <a href={href}>← {name}</a>,
+      })}
       <a href={categoryHref}>All {category}</a>
-      {
-        Option.match(after, {
-          onNone: () => <span />,
-          onSome: ({ name, href }) => <a href={href}>{name} →</a>,
-        })
-      }
+      {Option.match(after, {
+        onNone: () => <span />,
+        onSome: ({ name, href }) => <a href={href}>{name} →</a>,
+      })}
     </nav>
   </article>
 </PageLayout>

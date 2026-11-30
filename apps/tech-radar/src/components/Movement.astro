@@ -20,11 +20,12 @@ const chart = movementChart(history, shown);
 // An entry that never changed ring has nothing to chart: a sentence says it better.
 const held = [...new Set(history.flatMap(({ ring }) => Option.toArray(ring)))];
 const firstOn = history.find(({ ring }) => Option.isSome(ring))?.edition;
-const steady = held.length === 1 && held[0] !== undefined && firstOn !== undefined
-  ? Option.some(
-      `${name} has been in ${ringLabels[held[0]]} in every edition since the ${firstOn.label.toLowerCase()}.`,
-    )
-  : Option.none();
+const steady =
+  held.length === 1 && held[0] !== undefined && firstOn !== undefined
+    ? Option.some(
+        `${name} has been in ${ringLabels[held[0]]} in every edition since the ${firstOn.label.toLowerCase()}.`,
+      )
+    : Option.none();
 const summary = history
   .map(({ edition, ring }) =>
     Option.match(ring, {
@@ -38,58 +39,62 @@ const summary = history
 <figure class="movement">
   <div class="layout">
     {Option.isSome(steady) && <p class="steady">{steady.value}</p>}
-    {Option.isNone(steady) && <svg
-      viewBox={`0 0 ${chartSize.width} ${chartSize.height}`}
-      role="img"
-      aria-label={`${name}'s ring in each edition. ${summary}.`}
-    >
-      {
-        chart.rings.map(({ y, label }) => (
+    {Option.isNone(steady) && (
+      <svg
+        viewBox={`0 0 ${chartSize.width} ${chartSize.height}`}
+        role="img"
+        aria-label={`${name}'s ring in each edition. ${summary}.`}
+      >
+        {chart.rings.map(({ y, label }) => (
           <g>
             <line class="grid" x1={chart.plot.left} x2={chart.plot.right} y1={y} y2={y} />
-            <text class="axis" x={chart.plot.left - 10} y={y} text-anchor="end" dominant-baseline="middle">
+            <text
+              class="axis"
+              x={chart.plot.left - 10}
+              y={y}
+              text-anchor="end"
+              dominant-baseline="middle"
+            >
               {label}
             </text>
           </g>
-        ))
-      }
-      {
-        chart.editions.map(({ x, label }) => (
+        ))}
+        {chart.editions.map(({ x, label }) => (
           <text class="axis" x={x} y={chart.plot.bottom + 24} text-anchor="middle">
             {label}
           </text>
-        ))
-      }
-      {Option.isSome(chart.path) && <path class="step" d={chart.path.value} />}
-      {
-        chart.marks.map(({ x, y, label, current }) => (
+        ))}
+        {Option.isSome(chart.path) && <path class="step" d={chart.path.value} />}
+        {chart.marks.map(({ x, y, label, current }) => (
           <circle class:list={['mark', { current }]} cx={x} cy={y} r={current ? 6 : 5}>
             <title>{label}</title>
           </circle>
-        ))
-      }
-    </svg>}
+        ))}
+      </svg>
+    )}
     <div class="table-scroll">
       <table>
-        <caption class="muted">{name} by edition</caption>
+        <caption class="muted">{name}by edition</caption>
         <thead>
-          <tr><th scope="col">Edition</th><th scope="col">Date</th><th scope="col">Ring</th></tr>
+          <tr>
+            <th scope="col">Edition</th>
+            <th scope="col">Date</th>
+            <th scope="col">Ring</th>
+          </tr>
         </thead>
         <tbody>
-          {
-            history.map(({ edition, ring }) => (
-              <tr>
-                <td>{edition.label}</td>
-                <td>{edition.date}</td>
-                <td>
-                  {Option.match(ring, {
-                    onNone: () => '—',
-                    onSome: (placed) => ringLabels[placed],
-                  })}
-                </td>
-              </tr>
-            ))
-          }
+          {history.map(({ edition, ring }) => (
+            <tr>
+              <td>{edition.label}</td>
+              <td>{edition.date}</td>
+              <td>
+                {Option.match(ring, {
+                  onNone: () => '—',
+                  onSome: (placed) => ringLabels[placed],
+                })}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

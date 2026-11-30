@@ -3,7 +3,11 @@ import '@opsydyn/foldkit-zloz/effect-ui.css';
 
 import { loginPath } from '../../../../server/continuation';
 import { loadTeam } from '../../../../server/onboarding';
-import { questmancerEnabled, questmancerParticipant, questmancerPath } from '../../../../server/questmancer';
+import {
+  questmancerEnabled,
+  questmancerParticipant,
+  questmancerPath,
+} from '../../../../server/questmancer';
 import { initialScene } from '../../../../questmancer/contracts';
 import Table from '../../../../questmancer/table-app';
 import '../../../../questmancer/scene.css';
@@ -14,13 +18,15 @@ const teamId = Astro.params.teamId ?? '';
 if (!questmancerEnabled(teamId)) return new Response('Questmancer unavailable', { status: 404 });
 const path = questmancerPath(teamId);
 const team = await loadTeam(Astro.request, teamId);
-if (team._tag !== 'Ready') return team.status === 401
-  ? Astro.redirect(loginPath(path + '/table'), 303)
-  : new Response('Questmancer unavailable', { status: team.status });
+if (team._tag !== 'Ready')
+  return team.status === 401
+    ? Astro.redirect(loginPath(path + '/table'), 303)
+    : new Response('Questmancer unavailable', { status: team.status });
 const participant = await questmancerParticipant(teamId, team.value.currentUserId);
 if (!participant) return new Response('Invitation unavailable', { status: 404 });
 if (!participant.joined) return Astro.redirect(path, 303);
 ---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -29,7 +35,13 @@ if (!participant.joined) return Astro.redirect(path, 303);
     <title>{initialScene.backdrop.title} · Questmancer</title>
   </head>
   <body>
-    <a class="questmancer-home" href="/app">Your workspace</a>
-    <Table client:load authoringUrl={path + '/api/'} seat={participant.role === 'player' ? participant.seat : null} />
+    <a class="questmancer-home" href="/app">
+      Your workspace
+    </a>
+    <Table
+      client:load
+      authoringUrl={path + '/api/'}
+      seat={participant.role === 'player' ? participant.seat : null}
+    />
   </body>
 </html>

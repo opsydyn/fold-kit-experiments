@@ -9,22 +9,20 @@ interface Props {
 const { path, page, pages, query } = Astro.props;
 ---
 
-{
-  pages > 1 && (
-    <nav aria-label="Pagination" class="pager">
-      {page > 1 && (
-        <a rel="prev" href={pageLink(path, page - 1, query)}>
-          ← Previous
-        </a>
-      )}
-      <span>
-        Page {page} of {pages}
-      </span>
-      {page < pages && (
-        <a rel="next" href={pageLink(path, page + 1, query)}>
-          Next →
-        </a>
-      )}
-    </nav>
-  )
-}
+{pages > 1 && (
+  <nav aria-label="Pagination" class="pager">
+    {page > 1 && (
+      <a rel="prev" href={pageLink(path, page - 1, query)}>
+        ← Previous
+      </a>
+    )}
+    <span>
+      Page {page} of {pages}
+    </span>
+    {page < pages && (
+      <a rel="next" href={pageLink(path, page + 1, query)}>
+        Next →
+      </a>
+    )}
+  </nav>
+)}

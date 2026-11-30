@@ -40,15 +40,24 @@ const cards = result.items.map(({ name, path }) => {
 {!query && result.page === 1 && (
   <section class="field-intro" aria-labelledby="meet-mutants">
     <h2 id="meet-mutants">Meet the mutants</h2>
-    <p>Each creature represents a small change we deliberately make to the code. If a test detects the change, the mutant is <strong>caught</strong>. If the tests still pass, it <strong>survives</strong>.</p>
+    <p>
+      Each creature represents a small change we deliberately make to the code. If a test detects
+      the change, the mutant is <strong>caught</strong>. If the tests still pass, it{' '}
+      <strong>survives</strong>.
+    </p>
     <ul class="field-samples">
       {featured.map(({ id, caption }) => {
         const specimen = records.get(id);
-        return specimen && (
-          <li>
-            <a href={guidePath + '/' + id}><Portrait specimen={specimen} />{specimen.name}</a>
-            <small>{caption}</small>
-          </li>
+        return (
+          specimen && (
+            <li>
+              <a href={guidePath + '/' + id}>
+                <Portrait specimen={specimen} />
+                {specimen.name}
+              </a>
+              <small>{caption}</small>
+            </li>
+          )
         );
       })}
     </ul>
@@ -57,42 +66,39 @@ const cards = result.items.map(({ name, path }) => {
 <h2 id="inventory-title">Projects</h2>
 <GuideSearch path={guidePath} label="Find a project" hint="Project name or path" {query} />
 <p class="count">
-  {matches.length === 1 ? '1 project' : matches.length + ' projects'}{query && ' matching “' + query + '”'}
+  {matches.length === 1 ? '1 project' : matches.length + ' projects'}
+  {query && ' matching “' + query + '”'}
 </p>
-{
-  matches.length === 0 && (
-    <p>
-      Try a shorter name or <a href={guidePath}>browse all projects</a>.
-    </p>
-  )
-}
+{matches.length === 0 && (
+  <p>
+    Try a shorter name or <a href={guidePath}>browse all projects</a>.
+  </p>
+)}
 <ul class="cards">
-  {
-    cards.map(({ name, path, run, tally, shelf, count }) => (
-      <li class="card">
-        <a class="project-name" href={guidePath + '/' + path}>
-          {shelf?.[0] && <Portrait specimen={shelf[0]} />}
-          {name}
-        </a>
-        <small>
-          {path} · {count} {count === 1 ? 'specimen' : 'specimens'}
-        </small>
-        {run ? (
-          <p>
-            <a
-              href={`https://github.com/opsydyn/fold-kit-experiments/actions/runs/${run.run}/attempts/${run.attempt}`}
-            >
-              Last run · {run.startedAt.slice(0, 10)}
-            </a>
-            <br />
-            {tally.join(' · ') ||
-              (run.selected === 0 ? 'No mutants selected' : 'No recorded outcomes')}
-          </p>
-        ) : (
-          <p>{offline ? 'No bundled run' : 'Never run'}</p>
-        )}
-      </li>
-    ))
-  }
+  {cards.map(({ name, path, run, tally, shelf, count }) => (
+    <li class="card">
+      <a class="project-name" href={guidePath + '/' + path}>
+        {shelf?.[0] && <Portrait specimen={shelf[0]} />}
+        {name}
+      </a>
+      <small>
+        {path} · {count} {count === 1 ? 'specimen' : 'specimens'}
+      </small>
+      {run ? (
+        <p>
+          <a
+            href={`https://github.com/opsydyn/fold-kit-experiments/actions/runs/${run.run}/attempts/${run.attempt}`}
+          >
+            Last run · {run.startedAt.slice(0, 10)}
+          </a>
+          <br />
+          {tally.join(' · ') ||
+            (run.selected === 0 ? 'No mutants selected' : 'No recorded outcomes')}
+        </p>
+      ) : (
+        <p>{offline ? 'No bundled run' : 'Never run'}</p>
+      )}
+    </li>
+  ))}
 </ul>
 <Pagination path={guidePath} page={result.page} pages={result.pages} {query} />

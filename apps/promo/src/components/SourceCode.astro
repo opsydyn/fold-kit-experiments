@@ -3,10 +3,15 @@ import { highlightedTree } from '@opsydyn/dataset-explorer/highlighting-core';
 import { linkedSourceTree } from '@opsydyn/dataset-explorer/source-line-core';
 import { toHtml } from 'hast-util-to-html';
 import { highlighter as sharedHighlighter } from '../lib/highlighter';
-interface Props { code: string; lang: string; sourceId: string }
+interface Props {
+  code: string;
+  lang: string;
+  sourceId: string;
+}
 const { code, lang, sourceId } = Astro.props;
 const highlighter = await sharedHighlighter;
 // HTML comes from the escaped token tree and generated source-line anchors.
 const markup = toHtml(linkedSourceTree(highlightedTree(code, lang, highlighter), sourceId));
 ---
+
 <pre class="syntax-highlight" tabindex="0"><code set:html={markup} /></pre>

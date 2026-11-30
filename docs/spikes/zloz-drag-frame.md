@@ -123,9 +123,9 @@ Two changes in `@opsydyn/foldkit-zloz`, the same day, neither to a public type:
 
 The first two rows are
 [`planner.ts`](https://github.com/opsydyn/fold-kit-experiments/blob/main/experiments/zloz-node-memo/planner.ts),
-which runs the package's reducer from source. The Chromium rows needed the demo to be
-given the workspace's build by hand: the apps install the package from npm, so they get
-this with the next published version.
+which runs the package's reducer from source. The Chromium rows were first taken with
+the demo given the workspace's build by hand. Once `0.11.2` was published and the apps
+moved to it, the built demo measured 50 ms and 267 ms.
 
 What is left of a plan is real work: building and checking the moved graph twice, and
 comparing every node of it with the one before. At 1,000 nodes the route is still far

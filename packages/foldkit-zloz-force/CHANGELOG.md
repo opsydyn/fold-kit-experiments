@@ -4,6 +4,13 @@
 
 - Validate explicit request connection mode through core; preserve loose ordered endpoints without rewriting ports.
 
+## [0.11.2](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-force-v0.11.1...foldkit-zloz-force-v0.11.2) (2026-11-30)
+
+
+### Miscellaneous Chores
+
+* **foldkit-zloz-force:** Synchronize foldkit-zloz versions
+
 ## [0.11.1](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-force-v0.11.0...foldkit-zloz-force-v0.11.1) (2026-11-30)
 
 ### Miscellaneous Chores

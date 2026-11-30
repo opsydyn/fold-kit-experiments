@@ -74,6 +74,13 @@
 - Add typed tactical and strategic DDD relationship contracts, pure resolution and opt-in editor policy.
 - Preserve DDD descriptors across codecs, Undo and history; protect them from causal-only controls and audits.
 
+## [0.11.2](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.11.1...foldkit-zloz-v0.11.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* point the published READMEs at the npm releases, now the Effect UI builds ([#293](https://github.com/opsydyn/fold-kit-experiments/issues/293)) ([379ae32](https://github.com/opsydyn/fold-kit-experiments/commit/379ae321362087f9dc32f868254315a9ca17faa2))
+
 ## [0.11.1](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.11.0...foldkit-zloz-v0.11.1) (2026-11-30)
 
 ### Performance Improvements

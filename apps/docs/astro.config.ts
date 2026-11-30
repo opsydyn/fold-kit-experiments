@@ -55,6 +55,7 @@ export default defineConfig({
             'spikes/mutant-cafe',
             'spikes/per-node-atoms',
             'spikes/play-canvas-tests',
+            'spikes/zloz-drag-frame',
             'effect-three/spike-results',
             'examples/ag-ui-spike',
           ],

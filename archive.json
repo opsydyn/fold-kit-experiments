@@ -11342,6 +11342,49 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "packages/foldkit-zloz-force",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46519610554,
+    "attempt": 1,
+    "commit": "0700eafee36d0540da350ec05ef51e1aedd97682",
+    "startedAt": "2026-11-30T21:42:52Z",
+    "reportSha256": "7504425ea9599a65d654cb66e645b20d16fe781e5583ba4cdb8823e87634ec6a",
+    "entries": [
+      {
+        "id": "8f23919e2c5a4b75113ca2c8",
+        "file": "src/eligibility.ts",
+        "fn": "supportsForceLayout",
+        "genre": "BooleanFlip",
+        "line": 8,
+        "outcome": "caught",
+        "description": "replace supportsForceLayout -> boolean with false"
+      },
+      {
+        "id": "a004902186eca99cc084be7c",
+        "file": "src/eligibility.ts",
+        "fn": "supportsForceLayout",
+        "genre": "BooleanFlip",
+        "line": 8,
+        "outcome": "caught",
+        "description": "replace supportsForceLayout -> boolean with true"
+      },
+      {
+        "id": "94ba87299bf7bc8a744ca68c",
+        "file": "src/eligibility.ts",
+        "fn": "supportsForceLayout",
+        "genre": "CustomExclusiveLimit",
+        "line": 8,
+        "outcome": "caught",
+        "description": "Custom replay: reject a flat graph with exactly 100 nodes."
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/foldkit-zloz",
     "selected": 3,
     "budgetSkipped": 0,

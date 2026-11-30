@@ -9377,7 +9377,10 @@
         "line": 15,
         "outcome": "caught"
       }
-    ]
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   },
   {
     "workspace": "packages/foldkit-zloz",

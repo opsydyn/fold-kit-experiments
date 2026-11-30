@@ -84,8 +84,8 @@ Shell redirection owns any output-file write; the CLI exposes no overwrite flag.
 ## Embed without starting a process
 
 ```ts
-import { run } from '@opsydyn/foldkit-zloz-cli';
 import { NodeServices } from '@effect/platform-node';
+import { run } from '@opsydyn/foldkit-zloz-cli';
 import { Effect } from 'effect';
 
 const program = run(['validate', '--input', 'diagram.json']).pipe(

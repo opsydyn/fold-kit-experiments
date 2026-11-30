@@ -474,21 +474,19 @@ export function forceGraphics(
   const clampY = (y: number) =>
     Math.min(bounds.bottom - 8, Math.max(bounds.top + 8, bounds.top + y));
   const strokes = paintOf(rows, mark.stroke, `${path}.stroke`, context, 'currentColor');
-  const graphics: Graphic[] = layout.links.flatMap(
-    (l, i): ReadonlyArray<Graphic> => [
-      {
-        kind: 'line',
-        key: `${l.sourceId}->${l.targetId}`,
-        x1: round(clampX(l.x1)),
-        y1: round(clampY(l.y1)),
-        x2: round(clampX(l.x2)),
-        y2: round(clampY(l.y2)),
-        stroke: strokes[i] ?? 'currentColor',
-        strokeWidth: mark.strokeWidth ?? 1,
-        opacity: 0.35,
-      },
-    ],
-  );
+  const graphics: Graphic[] = layout.links.flatMap((l, i): ReadonlyArray<Graphic> => [
+    {
+      kind: 'line',
+      key: `${l.sourceId}->${l.targetId}`,
+      x1: round(clampX(l.x1)),
+      y1: round(clampY(l.y1)),
+      x2: round(clampX(l.x2)),
+      y2: round(clampY(l.y2)),
+      stroke: strokes[i] ?? 'currentColor',
+      strokeWidth: mark.strokeWidth ?? 1,
+      opacity: 0.35,
+    },
+  ]);
   const fill =
     mark.fill === undefined
       ? undefined

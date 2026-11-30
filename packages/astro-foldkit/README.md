@@ -66,9 +66,9 @@ each in full.
 | `EffectUiOptions`    | `EffectUiOptions` from `@opsydyn/astro-effect-ui` |
 
 ```ts
+import effectUi from '@opsydyn/astro-foldkit';
 // astro.config.ts
 import { defineConfig } from 'astro/config';
-import effectUi from '@opsydyn/astro-foldkit';
 
 export default defineConfig({ integrations: [effectUi()] });
 ```

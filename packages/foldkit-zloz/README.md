@@ -789,6 +789,7 @@ data-store anchor.
 
 ```ts
 import { graphSurface } from '@opsydyn/foldkit-zloz/effect-ui';
+
 import '@opsydyn/foldkit-zloz/effect-ui.css';
 
 const canvas = graphSurface(h, editor, {

@@ -13,11 +13,11 @@ React imports. SDK/Alchemy/Effect peers are optional so data-only consumers do n
 install them. The `/domain` entry requires those peers explicitly.
 
 ```typescript
-import { inspectAlchemyModel } from '@opsydyn/foldkit-zloz-alchemy/domain';
 import {
   projectAlchemyDescriptor,
   serializeAlchemyDescriptor,
 } from '@opsydyn/foldkit-zloz-alchemy';
+import { inspectAlchemyModel } from '@opsydyn/foldkit-zloz-alchemy/domain';
 
 // Bank is a trusted model already loaded by the host. No module loader is provided.
 const inspection = inspectAlchemyModel(Bank, {
@@ -125,11 +125,11 @@ activation and returns either a blocked reason or a restricted core event recipe
 Both functions are headless and remain SDK/Effect/browser-free.
 
 ```typescript
+import { updateHistoryReview } from '@opsydyn/foldkit-zloz';
 import {
   resolveAlchemyFindingNavigator,
   resolveAlchemyFindingReveal,
 } from '@opsydyn/foldkit-zloz-alchemy';
-import { updateHistoryReview } from '@opsydyn/foldkit-zloz';
 
 // preview is the matching host-owned, measured read-only EditorState.
 // Replace the scope whenever a different review instance is opened.

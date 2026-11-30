@@ -31,8 +31,8 @@ what is missing is a picture of it.
 ## Decision
 
 - **`previewSvg(description, { width, height, at?, background?, store?, behaviours?,
-precision? })`** in the kernel returns `{ _tag: 'Preview', svg }` or `{ _tag: 'Invalid',
-error }`. It reconciles a scene graph, sizes its camera, ticks it to `at` seconds of
+  precision? })`** in the kernel returns `{ _tag: 'Preview', svg }` or `{ _tag: 'Invalid',
+  error }`. It reconciles a scene graph, sizes its camera, ticks it to `at` seconds of
   scene time, and disposes it after.
 - **Projection as `SVGRenderer`:** each drawn object (each instance of an instanced mesh
   standing in as a mesh of its own) is projected by three's `Projector`, which culls back

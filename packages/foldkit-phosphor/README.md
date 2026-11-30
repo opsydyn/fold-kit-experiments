@@ -14,6 +14,7 @@ neither SAX nor the Core catalog.
 ```ts
 // build-icons.ts (Bun/Node build tool; not a view or Command)
 import { readFile, writeFile } from 'node:fs/promises';
+
 import { compilePhosphorIcon } from '@opsydyn/foldkit-phosphor/compile';
 
 const svg = await readFile(
@@ -33,8 +34,9 @@ application, not an imported browser catalog.
 ## Render in the parent view
 
 ```ts
-import { phosphorIcon } from '@opsydyn/foldkit-phosphor/effect-ui';
 import type { Html } from '@effect/ui/html';
+import { phosphorIcon } from '@opsydyn/foldkit-phosphor/effect-ui';
+
 import { cubeIcon } from './cube';
 
 type Message = { readonly _tag: 'ClickedAddSystem' };

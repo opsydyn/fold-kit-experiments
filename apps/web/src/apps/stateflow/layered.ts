@@ -163,14 +163,12 @@ const settleLabels = (
   routes: ReadonlyArray<Route>,
   nodes: ReadonlyArray<StateFlowLayoutNode>,
 ): ReadonlyArray<Route> => {
-  const states = nodes.map(
-    (node): Box => ({
-      x: node.x,
-      y: node.y,
-      halfWidth: nodeHalf.width + 4,
-      halfHeight: nodeHalf.height + 4,
-    }),
-  );
+  const states = nodes.map((node): Box => ({
+    x: node.x,
+    y: node.y,
+    halfWidth: nodeHalf.width + 4,
+    halfHeight: nodeHalf.height + 4,
+  }));
   // A label's own height and a little, so two labels a step apart don't touch: a top-to-bottom
   // gap between ranks fits three of them (0 and ±20) clear of the states.
   const offsets = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].map((step) => step * 20);
@@ -183,14 +181,12 @@ const settleLabels = (
     });
     const taken = [
       ...states,
-      ...placed.map(
-        (other): Box => ({
-          x: other.label.x,
-          y: other.label.y,
-          halfWidth: other.labelWidth / 2,
-          halfHeight: 9,
-        }),
-      ),
+      ...placed.map((other): Box => ({
+        x: other.label.x,
+        y: other.label.y,
+        halfWidth: other.labelWidth / 2,
+        halfHeight: 9,
+      })),
     ];
     const offset = offsets.find((candidate) =>
       taken.every((box) => !overlaps(boxOf(candidate), box)),

@@ -56,7 +56,7 @@ be the first and last weeks, so it cannot confirm the dip. The run then cuts the
    low to a later high, read in `x` order. That order is sorted when every `x` is a
    number or an ISO date, and is the rows' order otherwise (month names). An example:
    `largest fall 312 at 2026-06-01 to 202 at 2026-08-03; largest rise 202 at 2026-08-03
-to 312 at 2026-10-19`. The envelope's series gain `fall` and `rise`. A series that
+   to 312 at 2026-10-19`. The envelope's series gain `fall` and `rise`. A series that
    never falls has no `fall`. The climb after the largest fall (`then up to 312 at
    2026-10-19`, the envelope's `recovery`) runs from its low to the highest point after
    it, so "dips, then climbs" is the fall and this, not the largest rise, which can
@@ -104,7 +104,7 @@ It found two problems, both fixed before merging:
 - **Largest rise can start before the dip.** For Scotland it runs from the first week
   to October, so it could not confirm "climbed back from August". `describe` now gives
   the climb after the largest fall (`recovery`), and Scotland's line reads `largest
-fall 255 at 2026-06-08 to 202 at 2026-08-03, then up to 312 at 2026-10-19`.
+  fall 255 at 2026-06-08 to 202 at 2026-08-03, then up to 312 at 2026-10-19`.
 - **A bad `--at` value exited 1.** It printed every chart at its defaults, with the
   error last. It now exits 2, as a misspelt input name does.
 

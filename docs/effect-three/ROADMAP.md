@@ -170,9 +170,9 @@ targets today.
   the sticks in the session and reports `XrMoved` when they let go.
 - ✅ XR anchors, planes and DOM overlay; joint poses as data: `group({ follow })` rides
   a tracked space (head, hand joint, controller, anchor, plane), `xr({ anchors, planes,
-domOverlay })`, and `XrPlanes` events ([ADR-008](adr/008-immersive-sessions.md)).
+  domOverlay })`, and `XrPlanes` events ([ADR-008](adr/008-immersive-sessions.md)).
 - ✅ Collision groups and per-collider events in physics: `body({ collisionGroups,
-solverGroups })` with `interactionGroups`, and collisions naming each body's part.
+  solverGroups })` with `interactionGroups`, and collisions naming each body's part.
 
 ### D. Parity gaps before publishing (S each) ✅
 
@@ -219,7 +219,7 @@ request. (Labels under WebGPU were a third, until E.)
   `SkeletonUtils.clone`, so each copy animates on its own, with Drei `Clone`'s
   `castShadow` and `receiveShadow` shorthands.
 - ✅ Lines (Drei's `Line` and `Segments`): `line({ points, width, worldUnits, dashed,
-vertexColors, segments })`, drawn by each render kit with three's fat lines (`Line2`
+  vertexColors, segments })`, drawn by each render kit with three's fat lines (`Line2`
   and `LineMaterial` for WebGL, `Line2NodeMaterial` for WebGPU), pickable within their
   width; Drei's curve lines are point builders (`catmullRomPoints`, `cubicBezierPoints`,
   `quadraticBezierPoints`, `catmullRomColors`). Checked by pixel on three renderers. The

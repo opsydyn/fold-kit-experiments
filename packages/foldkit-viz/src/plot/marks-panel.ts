@@ -283,19 +283,17 @@ export function sankeyGraphics(
         : [];
     return [rect, ...label];
   });
-  const ribbons = layout.links.map(
-    (link, i): Graphic => ({
-      kind: 'path',
-      key: `link:${i}`,
-      d: link.pathD,
-      translate: [bounds.left, bounds.top],
-      fill: paint(link.sourceId),
-      stroke: 'none',
-      strokeWidth: 0,
-      opacity: mark.opacity ?? 0.35,
-      title: `${link.sourceId} → ${link.targetId}: ${link.value}`,
-    }),
-  );
+  const ribbons = layout.links.map((link, i): Graphic => ({
+    kind: 'path',
+    key: `link:${i}`,
+    d: link.pathD,
+    translate: [bounds.left, bounds.top],
+    fill: paint(link.sourceId),
+    stroke: 'none',
+    strokeWidth: 0,
+    opacity: mark.opacity ?? 0.35,
+    title: `${link.sourceId} → ${link.targetId}: ${link.value}`,
+  }));
   // Ribbons first, so nodes and labels draw over them.
   return [
     ...ribbons,
@@ -387,18 +385,16 @@ export function parallelGraphics(
         anchor: a.x <= bounds.left + 1 ? 'start' : anchor === 'end' ? 'end' : 'middle',
         opacity: 1,
       },
-      ...ticks.map(
-        (t): Graphic => ({
-          kind: 'text',
-          key: `axis:${a.field}:${t}`,
-          x: a.x + (anchor === 'end' ? -4 : 4),
-          y: a.project(t) + 4,
-          text: label(t),
-          fill: 'currentColor',
-          anchor,
-          opacity: 0.6,
-        }),
-      ),
+      ...ticks.map((t): Graphic => ({
+        kind: 'text',
+        key: `axis:${a.field}:${t}`,
+        x: a.x + (anchor === 'end' ? -4 : 4),
+        y: a.project(t) + 4,
+        text: label(t),
+        fill: 'currentColor',
+        anchor,
+        opacity: 0.6,
+      })),
     ];
   });
   return [...furniture, ...polylines];

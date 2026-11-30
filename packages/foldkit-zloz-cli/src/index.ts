@@ -294,16 +294,13 @@ const convert =
       Match.when({ result: { status: 'converted' }, policy: 'reject', hasMetadataLoss: true }, () =>
         rejectConversion(diagnostics),
       ),
-      Match.when(
-        { result: { status: 'converted' } },
-        ({ result }): CliResponse => ({
-          protocol: cliProtocol,
-          operation: 'mermaid-export',
-          status: 'converted',
-          data: result.value,
-          diagnostics,
-        }),
-      ),
+      Match.when({ result: { status: 'converted' } }, ({ result }): CliResponse => ({
+        protocol: cliProtocol,
+        operation: 'mermaid-export',
+        status: 'converted',
+        data: result.value,
+        diagnostics,
+      })),
       Match.orElse(() => rejectConversion(diagnostics)),
     );
   };
@@ -629,25 +626,20 @@ function executeReviewPacket(
         : createReviewPacket(model, selection, creationOptions);
     const result = boundNativePacket(created);
     const response = Match.value(result).pipe(
-      Match.when(
-        { status: 'created' },
-        ({ value, diagnostics }): CliResponse => ({
-          protocol: cliProtocol,
-          operation: 'review-packet',
-          status: 'created',
-          scope: 'selected-snapshots',
-          data: value,
-          diagnostics,
-        }),
-      ),
-      Match.orElse(
-        ({ diagnostics }): CliResponse => ({
-          protocol: cliProtocol,
-          operation: 'review-packet',
-          status: 'rejected',
-          diagnostics,
-        }),
-      ),
+      Match.when({ status: 'created' }, ({ value, diagnostics }): CliResponse => ({
+        protocol: cliProtocol,
+        operation: 'review-packet',
+        status: 'created',
+        scope: 'selected-snapshots',
+        data: value,
+        diagnostics,
+      })),
+      Match.orElse(({ diagnostics }): CliResponse => ({
+        protocol: cliProtocol,
+        operation: 'review-packet',
+        status: 'rejected',
+        diagnostics,
+      })),
     );
     yield* writeResponse(response);
     const finishing = Match.value(result).pipe(
@@ -882,40 +874,34 @@ function reviewReadResponse(
   packet: ZlozReviewPacket | ZlozReviewPacketV2 | ZlozReviewPacketV3,
 ): CliResponse {
   return Match.value(operation).pipe(
-    Match.when(
-      'review-inspect',
-      (): CliResponse => ({
-        protocol: cliProtocol,
-        operation: 'review-inspect',
-        status: 'inspected',
-        scope: packet.scope,
-        data: packet,
-        diagnostics: packet.diagnostics,
-      }),
-    ),
-    Match.when(
-      'review-validate',
-      (): CliResponse => ({
-        protocol: cliProtocol,
-        operation: 'review-validate',
-        status: 'valid',
-        summary: {
-          model: packet.model,
-          baseline: {
-            source: packet.baseline.source,
-            nodes: packet.baseline.snapshot.graph.nodes.length,
-            edges: packet.baseline.snapshot.graph.edges.length,
-          },
-          selected: {
-            source: packet.selected.source,
-            nodes: packet.selected.snapshot.graph.nodes.length,
-            edges: packet.selected.snapshot.graph.edges.length,
-          },
-          audit: { status: packet.comparison.status, summary: packet.comparison.summary },
+    Match.when('review-inspect', (): CliResponse => ({
+      protocol: cliProtocol,
+      operation: 'review-inspect',
+      status: 'inspected',
+      scope: packet.scope,
+      data: packet,
+      diagnostics: packet.diagnostics,
+    })),
+    Match.when('review-validate', (): CliResponse => ({
+      protocol: cliProtocol,
+      operation: 'review-validate',
+      status: 'valid',
+      summary: {
+        model: packet.model,
+        baseline: {
+          source: packet.baseline.source,
+          nodes: packet.baseline.snapshot.graph.nodes.length,
+          edges: packet.baseline.snapshot.graph.edges.length,
         },
-        diagnostics: packet.diagnostics,
-      }),
-    ),
+        selected: {
+          source: packet.selected.source,
+          nodes: packet.selected.snapshot.graph.nodes.length,
+          edges: packet.selected.snapshot.graph.edges.length,
+        },
+        audit: { status: packet.comparison.status, summary: packet.comparison.summary },
+      },
+      diagnostics: packet.diagnostics,
+    })),
     Match.exhaustive,
   );
 }

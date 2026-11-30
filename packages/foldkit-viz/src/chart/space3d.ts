@@ -99,44 +99,32 @@ export function space3d(
     zTicks = ticksOf(dz);
   const grid: Segment3[] = [
     // Floor: lines at x and y ticks.
-    ...xTicks.map(
-      (t): Segment3 => [
-        [sx(t), -h, h],
-        [sx(t), -h, -h],
-      ],
-    ),
-    ...yTicks.map(
-      (t): Segment3 => [
-        [-h, -h, sy(t)],
-        [h, -h, sy(t)],
-      ],
-    ),
+    ...xTicks.map((t): Segment3 => [
+      [sx(t), -h, h],
+      [sx(t), -h, -h],
+    ]),
+    ...yTicks.map((t): Segment3 => [
+      [-h, -h, sy(t)],
+      [h, -h, sy(t)],
+    ]),
     // Back wall: lines at x and z ticks.
-    ...xTicks.map(
-      (t): Segment3 => [
-        [sx(t), -h, -h],
-        [sx(t), h, -h],
-      ],
-    ),
-    ...zTicks.map(
-      (t): Segment3 => [
-        [-h, sz(t), -h],
-        [h, sz(t), -h],
-      ],
-    ),
+    ...xTicks.map((t): Segment3 => [
+      [sx(t), -h, -h],
+      [sx(t), h, -h],
+    ]),
+    ...zTicks.map((t): Segment3 => [
+      [-h, sz(t), -h],
+      [h, sz(t), -h],
+    ]),
     // Left wall: lines at y and z ticks.
-    ...yTicks.map(
-      (t): Segment3 => [
-        [-h, -h, sy(t)],
-        [-h, h, sy(t)],
-      ],
-    ),
-    ...zTicks.map(
-      (t): Segment3 => [
-        [-h, sz(t), h],
-        [-h, sz(t), -h],
-      ],
-    ),
+    ...yTicks.map((t): Segment3 => [
+      [-h, -h, sy(t)],
+      [-h, h, sy(t)],
+    ]),
+    ...zTicks.map((t): Segment3 => [
+      [-h, sz(t), h],
+      [-h, sz(t), -h],
+    ]),
   ];
 
   const titles = { x: 'x', y: 'y', z: 'z', ...options.labels };

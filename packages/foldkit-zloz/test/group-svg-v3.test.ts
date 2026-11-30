@@ -42,7 +42,10 @@ test('native planning and writing retain full v3 source and group-port endpoints
 test('native retained route snapshots bind the entire document, renderer key and exact authored anchors', () => {
   const edge = document.graph.edges[0]!;
   const points = [edge.source, edge.target].map((endpoint) =>
-    portPosition(document.graph.nodes.find((n) => n.id === endpoint.node)!, endpoint.port),
+    portPosition(
+      document.graph.nodes.find((n) => n.id === endpoint.node)!,
+      endpoint.port,
+    ),
   );
   const snapshot = captureGroupSvgLayoutV3(document, [{ id: edge.id, points }], 'renderer-a');
   const configured = { ...options, layout: { snapshot, renderKey: 'renderer-a' } };
@@ -199,7 +202,10 @@ test('explicit native fallback/omission needs loss consent; unsupported resource
 test('native layout capture owns routes, rejects accessors and binds camera/capability changes rather than just graph geometry', () => {
   const edge = document.graph.edges[0]!,
     points = [edge.source, edge.target].map((endpoint) =>
-      portPosition(document.graph.nodes.find((n) => n.id === endpoint.node)!, endpoint.port),
+      portPosition(
+        document.graph.nodes.find((n) => n.id === endpoint.node)!,
+        endpoint.port,
+      ),
     );
   const input = [{ id: edge.id, points }];
   const snapshot = captureGroupSvgLayoutV3(document, input, 'native');

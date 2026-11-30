@@ -21,7 +21,7 @@ time, presenting one renderer.
 ## Decision
 
 - **A scene opts in with data.** `scene({ xr: xr({ origin, heading, referenceSpace,
-framebufferScale }) })`. The kernel only holds it; its renderer contract stays free of
+  framebufferScale }) })`. The kernel only holds it; its renderer contract stays free of
   WebXR.
 - **Entering and leaving are Commands.** The Foldkit environment's `xr.supported(mode)`,
   `xr.enter(mode)` and `xr.exit` are Effects. `enter`, run from the Command a click
@@ -60,7 +60,7 @@ framebufferScale }) })`. The kernel only holds it; its renderer contract stays f
   way. This covers joint poses as data without a Message per frame: the Model says what
   rides on a fingertip, and the session moves it.
 - **Anchors and planes are data both ways.** `xr({ anchors: [xrAnchor({ id, position,
-rotation })] })` asks the session to anchor those places (`frame.createAnchor` in the
+  rotation })] })` asks the session to anchor those places (`frame.createAnchor` in the
   player's space, as pmndrs/xr's `requestXRAnchor`): made when listed, made again when
   moved, deleted when gone, and followed with `anchorSpace(id)`. An anchor stays where it
   was in the room as the session learns it, so after a glide it may no longer be where
@@ -117,7 +117,7 @@ left by default, leaving the other to point:
 - **The session draws it,** like gliding, with no Message per frame: while the arc's
   hand holds select, its segments are cast at the nodes keyed in `targets` and drawn up
   to the landing, with a ring there. Letting go over a target reports `XrTeleported {
-hand, point, origin }`, and `teleported(xr, event)` keeps the new origin.
+  hand, point, origin }`, and `teleported(xr, event)` keeps the new origin.
 - **The arc's hand selects for the arc,** as pmndrs/xr's teleport pointer takes its
   source's select: it neither clicks nor reports AR surfaces. Its aim still hovers.
 

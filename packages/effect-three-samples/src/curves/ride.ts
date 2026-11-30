@@ -10,10 +10,11 @@ export const ridePoints = 5;
 
 /** Once round the closed curve every `lap` seconds. */
 export const ride: Behaviour = (pose, seconds, params) => {
-  const controls = Array.from(
-    { length: ridePoints },
-    (_, index): Vec3 => [params[`x${index}`] ?? 0, params[`y${index}`] ?? 0, 0],
-  );
+  const controls = Array.from({ length: ridePoints }, (_, index): Vec3 => [
+    params[`x${index}`] ?? 0,
+    params[`y${index}`] ?? 0,
+    0,
+  ]);
   const lap = (((seconds / (params['lap'] ?? 8)) % 1) + 1) % 1;
   const [x, y, z] = catmullRomPointAt(controls, lap, { closed: true });
   pose.offset.set(x, y, z);

@@ -146,7 +146,7 @@
     "@oxlint/plugins": "1.79.0",
     "@typescript-eslint/utils": "^8.63.0",
     "effect": "catalog:",
-    "oxfmt": "^0.57.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "catalog:",
     "vitest": "catalog:"
   },

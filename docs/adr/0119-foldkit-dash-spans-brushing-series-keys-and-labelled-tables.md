@@ -52,7 +52,7 @@ draws a `brush` band.
    its first value, wrapping round the ends.
 4. **A focused chart shows its keys.** Until a value is pointed at, the read-out line
    says what the chart answers. For example: `Arrow keys read values; Shift with Up or
-Down changes series; Enter chooses region; drag across to choose weeks.` The chart's
+   Down changes series; Enter chooses region; drag across to choose weeks.` The chart's
    accessible name says the same.
 5. **foldkit-viz heads a data table by its labels.** A column whose field is plotted on a
    labelled scale (`x` or `y` for positions, `color` for fill and stroke) is headed by

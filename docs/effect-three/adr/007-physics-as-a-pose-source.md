@@ -19,9 +19,9 @@ Effect and of any particular engine.
 ## Decision
 
 - **Bodies are data on meshes.** `mesh({ body: body({ type, collider, mass, friction,
-restitution, damping, gravityScale, ccd, sensor, linearVelocity, angularVelocity,
-impulse }) })` under `scene({ physics: physics({ gravity, paused, timeStep,
-interpolate }) })`, with react-three-rapier's and Rapier's defaults.
+  restitution, damping, gravityScale, ccd, sensor, linearVelocity, angularVelocity,
+  impulse }) })` under `scene({ physics: physics({ gravity, paused, timeStep,
+  interpolate }) })`, with react-three-rapier's and Rapier's defaults.
 - **The simulation owns a dynamic body's pose.** The description says where it starts;
   changing its position or rotation later teleports it there at rest. A kinematic body
   follows its node's transform (transitions and behaviours included); a fixed one stays.
@@ -33,23 +33,23 @@ interpolate }) })`, with react-three-rapier's and Rapier's defaults.
   (`aInstance`, `bInstance`). A collider signature, rounded so that a turning body's
   matrices never read as a new shape, decides when a body must be remade.
 - **Joints are data too.** `physics({ joints: [joint({ key, a, b, anchorA, anchorB, kind,
-contacts })] })` with `fixedJoint`, `sphericalJoint`, `revoluteJoint`, `prismaticJoint`,
+  contacts })] })` with `fixedJoint`, `sphericalJoint`, `revoluteJoint`, `prismaticJoint`,
   `ropeJoint` and `springJoint` (react-three-rapier's `use*Joint` hooks, `ae5c3fe`
   `src/hooks/joints.ts`). A body is named by node key, or `bodyRef(key, instance)`. A
   joint is made once both its bodies exist, and again whenever either is remade. A hinge's
   limits are set on the made joint: Rapier's `JointData` (0.21) keeps limits for
   prismatic joints only, so react-three-rapier's revolute limits are lost.
 - **Colliders of a body's own, when its geometry is wrong for it.** `body({ colliders:
-[cuboidCollider(…), ballCollider(…), capsuleCollider(…), cylinderCollider(…),
-coneCollider(…)] })` replaces the colliders worked out from geometry, as
+  [cuboidCollider(…), ballCollider(…), capsuleCollider(…), cylinderCollider(…),
+  coneCollider(…)] })` replaces the colliders worked out from geometry, as
   react-three-rapier's `colliders={false}` with collider children. Sizes are in the
   body's units and scale with it, each length along its own axis (react-three-rapier's
   `scaleColliderArgs` scales by argument position instead).
 - **Motors and forces are data too.** A hinge or slider's `motor` (`velocityMotor`,
   `positionMotor`) is Rapier's `configureMotor`, set on the made joint. `body({
-contactForces: threshold })` turns on Rapier's contact force events, reported as
+  contactForces: threshold })` turns on Rapier's contact force events, reported as
   `ContactForce { a, b, totalForce, totalForceMagnitude, maxForceDirection,
-maxForceMagnitude }` (react-three-rapier's `onContactForce`); Rapier reports every
+  maxForceMagnitude }` (react-three-rapier's `onContactForce`); Rapier reports every
   step a contact pushes that hard, so the threshold matters.
 - **The world can draw itself.** `physics({ debug: true })` draws Rapier's
   `debugRender()` lines each frame, as react-three-rapier's `Debug`.
@@ -81,7 +81,7 @@ maxForceMagnitude }` (react-three-rapier's `onContactForce`); Rapier reports eve
   (`0.99999994`) remade it each reconcile, each remake began a new contact, and so on.
   A Rapier test now reconciles the same scene every frame and expects one contact.
 - Collision groups are data: `body({ collisionGroups: interactionGroups(1, [0, 2]),
-solverGroups })`, packed as react-three-rapier's `interactionGroups` packs them
+  solverGroups })`, packed as react-three-rapier's `interactionGroups` packs them
   (`interactionBits`). Collisions and contact forces name the part of each body that
   touched (`aPart`, `bPart`): an own collider's `name`, or a mesh's inside a group or
   model, as pointer hits name parts of borrowed models.

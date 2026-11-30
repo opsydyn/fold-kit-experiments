@@ -40,7 +40,7 @@ engine applying inputs at step boundaries.
   steps toward it in fixed steps, at scene time's pace while within a quarter second of
   it and straight there (up to a second of steps a frame) when further back, never
   past it. On reaching it the world waits and emits `PhysicsReached { run, step,
-checksum }`, after the collisions of the steps that led there. Whatever the description
+  checksum }`, after the collisions of the steps that led there. Whatever the description
   changes while the world waits (an impulse, a new body, a removal, a teleport) is
   applied at that step, because nothing else steps it. `until: null` keeps the old,
   scene-time world.

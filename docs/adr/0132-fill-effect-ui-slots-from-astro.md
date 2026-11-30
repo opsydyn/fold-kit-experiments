@@ -15,7 +15,7 @@ describe.
 ## Decision
 
 1. **The component declares its slots, and Astro fills them.** `slots: ['default',
-'footer']` and `h.slots.footer` are Effect UI's own. Children of the island fill
+   'footer']` and `h.slots.footer` are Effect UI's own. Children of the island fill
    `default`, and `slot="footer"` fills `footer`.
 2. **A generated parent stands in for the missing one.** When an island has slot
    content, the renderer mounts a root whose view is the component, with each slot

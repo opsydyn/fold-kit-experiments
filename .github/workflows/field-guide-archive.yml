@@ -3,7 +3,7 @@ name: Archive field guide observations
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/field-guide-archive.yml']
+    paths: ['.github/workflows/field-guide-archive.yml', 'tools/mutant-cafe/archive/import_run.py']
   workflow_run:
     workflows:
       [
@@ -84,7 +84,7 @@ jobs:
             esac
             exit 0
           fi
-          # Recover completed advisories from the PR that installed the listener.
+          # Re-import the merged PR reports with the new importer, including epoch metadata.
           merged_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
             --jq 'map(select(.merged_at != null and .base.ref == "main")) | first | .head.sha // empty')
           [[ -n "$merged_head" ]] || exit 0

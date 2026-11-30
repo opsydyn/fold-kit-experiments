@@ -55,6 +55,17 @@ def import_run(archive, raw, run_id, attempt, commit, started_at, workspace="app
                   budgetSkipped=report.get("budgetSkipped", 0),
                   failed=bool(report.get("failure")), run=run_id, attempt=attempt, commit=commit, startedAt=started_at,
                   reportSha256=hashlib.sha256(raw).hexdigest(), entries=entries)
+    metadata = {}
+    if "idEpoch" in report:
+        epoch = report["idEpoch"]
+        if type(epoch) is not int or not 1 <= epoch <= 2**31 - 1:
+            raise ValueError("Invalid mutant ID epoch")
+        metadata["idEpoch"] = epoch
+        for key in ("toolVersion", "typescriptVersion"):
+            version = report.get(key)
+            if not isinstance(version, str) or not re.fullmatch(r"[0-9A-Za-z.+-]{1,64}", version):
+                raise ValueError("Invalid mutation tool version")
+            metadata[key] = version
     for previous in archive:
         if (previous.get("workspace", "apps/web"), previous["run"], previous["attempt"]) == (workspace, run_id, attempt):
             # Older web records predate workspace and selection metadata.
@@ -62,9 +73,15 @@ def import_run(archive, raw, run_id, attempt, commit, started_at, workspace="app
             for key in ("workspace", "selected", "budgetSkipped", "failed"):
                 if key not in previous:
                     comparable.pop(key)
+            # A workflow_run may have imported these exact bytes using main's old importer.
+            # On merge, enrich that record after comparing its digest and all existing fields.
+            comparable.update({k: v for k, v in metadata.items() if k in previous})
             if previous != comparable:
                 raise ValueError("Conflicting artifact for the same workflow attempt")
+            if any(k not in previous for k in metadata):
+                return [{**item, **metadata} if item is previous else item for item in archive]
             return archive
+    record.update(metadata)
     return sorted([*archive, record], key=lambda item: (item["run"], item["attempt"]))
 
 

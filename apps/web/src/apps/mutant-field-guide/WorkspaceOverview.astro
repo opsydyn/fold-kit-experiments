@@ -18,6 +18,11 @@ const matches = projects
       Number(shelves.has(b.path)) - Number(shelves.has(a.path)) || a.path.localeCompare(b.path),
   );
 const result = paginate(matches, Astro.url.searchParams.get('page'));
+const featured = [
+  { id: '4c0c68adb8210c249f623323', caption: 'Drains the chart of colour.' },
+  { id: '088431c5ccfa86175c2fdbce', caption: 'Leaves the chart waiting forever.' },
+  { id: '4cbd778d63db8381c719e7f7', caption: 'Crashes before it can paint.' },
+];
 const cards = result.items.map(({ name, path }) => {
   const run = latestRuns.get(path);
   const outcomes = new Map<string, number>();
@@ -32,6 +37,23 @@ const cards = result.items.map(({ name, path }) => {
 });
 ---
 
+{!query && result.page === 1 && (
+  <section class="field-intro" aria-labelledby="meet-mutants">
+    <h2 id="meet-mutants">Meet the mutants</h2>
+    <p>Each creature represents a small change we deliberately make to the code. If a test detects the change, the mutant is <strong>caught</strong>. If the tests still pass, it <strong>survives</strong>.</p>
+    <ul class="field-samples">
+      {featured.map(({ id, caption }) => {
+        const specimen = records.get(id);
+        return specimen && (
+          <li>
+            <a href={guidePath + '/' + id}><Portrait specimen={specimen} />{specimen.name}</a>
+            <small>{caption}</small>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+)}
 <h2 id="inventory-title">Projects</h2>
 <GuideSearch path={guidePath} label="Find a project" hint="Project name or path" {query} />
 <p class="count">

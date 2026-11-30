@@ -6,7 +6,13 @@ import type { Specimen } from './specimens';
 export function portrait({ id, kind }: Specimen) {
   const random = randomLcg(Number.parseInt(id.slice(0, 8), 16));
   const effect = kind === 'never' || kind === 'die' || kind === 'succeed';
-  const fill = effect ? '#8ad9bf' : '#ffc688';
+  const fill = {
+    value: '#ffc688',
+    never: '#8ad9bf',
+    die: '#eea0ae',
+    succeed: '#bcb2eb',
+    other: '#ffc688',
+  }[kind];
   const points = Array.from({ length: 24 }, (_, index) => {
     const angle = (index * Math.PI) / 12;
     const radius = 1 + 0.07 * Math.cos((kind === 'die' ? 8 : 3) * angle) + random() * 0.13;

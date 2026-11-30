@@ -216,3 +216,33 @@ figure svg {
     height: 3rem;
   }
 }
+
+.field-intro {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.field-intro > p {
+  max-width: 62ch;
+  margin: 0 0 0.8rem;
+}
+.field-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.4rem, 2vw, 1.2rem);
+  max-width: 42rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.field-samples a {
+  display: block;
+  font-weight: 650;
+}
+.field-samples svg {
+  display: block;
+  width: 100%;
+  height: clamp(4rem, 10vw, 6rem);
+  margin-bottom: 0.25rem;
+  border-radius: 0.55rem;
+  background: light-dark(#e3e8d8, #acbbaa);
+}

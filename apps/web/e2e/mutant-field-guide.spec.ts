@@ -4,6 +4,26 @@ test.use({ javaScriptEnabled: false });
 
 const guide = '/mutant-field-guide';
 
+test('shows three distinct specimens and explains the verdicts before browsing', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(guide);
+  const intro = page.getByRole('region', { name: 'Meet the mutants' });
+  await expect(intro.getByText('caught', { exact: true })).toBeVisible();
+  await expect(intro.getByText('survives', { exact: true })).toBeVisible();
+  const portraits = intro.locator('svg');
+  await expect(portraits).toHaveCount(3);
+  const fills = await portraits.evaluateAll((images) =>
+    images.map((svg) => svg.querySelector('path[fill]:not([fill="none"])')?.getAttribute('fill')),
+  );
+  expect(new Set(fills).size).toBe(3);
+  await expect(intro.getByText('Leaves the chart waiting forever.')).toBeInViewport();
+  await expect(page.getByRole('searchbox')).toBeInViewport();
+  await intro.getByRole('link', { name: 'The endless one' }).click();
+  await expect(page.getByRole('heading', { name: 'The endless one' })).toBeVisible();
+});
+
 test('keyboard users can find a project, page through its shelf and return to the same page', async ({
   page,
 }) => {

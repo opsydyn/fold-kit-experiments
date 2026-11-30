@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
-    "@opsydyn/astro-effect-ui": "1.0.0-next.3",
+    "@opsydyn/astro-effect-ui": "1.0.0-next.4",
     "astro": "7.4.11",
     "effect": "4.1.6"
   },

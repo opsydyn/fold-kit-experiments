@@ -244,7 +244,36 @@ function resizeOperation(
   if (!next) return { operation: 'resize', id, size: { width: 1, height: 1 } };
   return { operation: 'resize', id, size: next.size, position: next.position };
 }
+type GesturePlan = ReturnType<typeof planGesture>;
+/**
+ * The plan last made for a gesture value. A pointer move makes one in the reducer, for
+ * its status line, and the view asks for the same one to draw the transient geometry.
+ * Planning reviews the whole document, so the second answer comes from here.
+ *
+ * A gesture is replaced, never changed, so the value itself is the key. The plan also
+ * depends on the editor and on the policy's functions, and is reused only when both are
+ * the ones it was made with.
+ */
+const plans = new WeakMap<
+  object,
+  Readonly<{ editor: unknown; policy: ZlozGroupEditorPolicyV3; plan: GesturePlan }>
+>();
+const samePolicy = (left: ZlozGroupEditorPolicyV3, right: ZlozGroupEditorPolicyV3) => {
+  const entries = Object.entries(left);
+  const other = new Map(Object.entries(right));
+  return (
+    entries.length === other.size &&
+    entries.every(([key, value]) => other.has(key) && Object.is(other.get(key), value))
+  );
+};
 function gesturePlan(model: ZlozGroupWorkbenchV3, policy: ZlozGroupEditorPolicyV3) {
+  const made = plans.get(model.gesture);
+  if (made && made.editor === model.editor && samePolicy(made.policy, policy)) return made.plan;
+  const plan = planGesture(model, policy);
+  plans.set(model.gesture, { editor: model.editor, policy, plan });
+  return plan;
+}
+function planGesture(model: ZlozGroupWorkbenchV3, policy: ZlozGroupEditorPolicyV3) {
   const g = model.gesture;
   if (g.type === 'anchor')
     return planPortEditV3(

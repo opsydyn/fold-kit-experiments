@@ -3,9 +3,8 @@ import {
   copyFileSync,
   cpSync,
   mkdirSync,
-  mkdtempSync,
+  mkdtempDisposableSync,
   readFileSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -89,45 +88,42 @@ export function replay({ packageDir, file, test, fixtures, select }: Replay, out
   const mutants = select(listing.mutants);
   const source = readFileSync(join(packageDir, file), 'utf8');
   mkdirSync(output, { recursive: true });
-  const directory = mkdtempSync(join(tmpdir(), 'bun-mutation-'));
-  try {
-    const scratch = join(directory, basename(packageDir));
-    for (const fixture of fixtures) {
-      const dest = join(directory, fixture);
-      mkdirSync(dirname(dest), { recursive: true });
-      copyFileSync(join(dirname(packageDir), fixture), dest);
-    }
-    cpSync(join(packageDir, 'src'), join(scratch, 'src'), { recursive: true });
-    mkdirSync(dirname(join(scratch, test)), { recursive: true });
-    copyFileSync(join(packageDir, test), join(scratch, test));
-    symlinkSync(join(packageDir, 'node_modules'), join(scratch, 'node_modules'), 'dir');
-    const baseline = runSuite(scratch, test, join(output, 'control.xml'));
-    if (baseline.failed.length) throw new Error('Unmodified test suite failed');
-    const results = mutants.map((mutant) => {
-      const { startOffset, endOffset, text } = mutant.replacement;
-      writeFileSync(
-        join(scratch, file),
-        source.slice(0, startOffset) + text + source.slice(endOffset),
-      );
-      const { names, failed } = runSuite(scratch, test, join(output, mutant.id + '.xml'));
-      if (!isDeepStrictEqual(names, baseline.names)) throw new Error('Test selection changed');
-      const outcome = failed.length ? 'caught' : 'missed';
-      console.log(mutant.description, outcome);
-      return { mutant, outcome, failingTests: failed };
-    });
-    const { idEpoch, toolVersion, typescriptVersion } = listing;
-    const report = {
-      schemaVersion: 2,
-      idEpoch,
-      toolVersion,
-      typescriptVersion,
-      root: packageDir,
-      selected: results.length,
-      budgetSkipped: 0,
-      results,
-    };
-    writeFileSync(join(output, 'outcomes.json'), JSON.stringify(report, null, 2) + '\n');
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
+  using temporary = mkdtempDisposableSync(join(tmpdir(), 'bun-mutation-'));
+  const directory = temporary.path;
+  const scratch = join(directory, basename(packageDir));
+  for (const fixture of fixtures) {
+    const dest = join(directory, fixture);
+    mkdirSync(dirname(dest), { recursive: true });
+    copyFileSync(join(dirname(packageDir), fixture), dest);
   }
+  cpSync(join(packageDir, 'src'), join(scratch, 'src'), { recursive: true });
+  mkdirSync(dirname(join(scratch, test)), { recursive: true });
+  copyFileSync(join(packageDir, test), join(scratch, test));
+  symlinkSync(join(packageDir, 'node_modules'), join(scratch, 'node_modules'), 'dir');
+  const baseline = runSuite(scratch, test, join(output, 'control.xml'));
+  if (baseline.failed.length) throw new Error('Unmodified test suite failed');
+  const results = mutants.map((mutant) => {
+    const { startOffset, endOffset, text } = mutant.replacement;
+    writeFileSync(
+      join(scratch, file),
+      source.slice(0, startOffset) + text + source.slice(endOffset),
+    );
+    const { names, failed } = runSuite(scratch, test, join(output, mutant.id + '.xml'));
+    if (!isDeepStrictEqual(names, baseline.names)) throw new Error('Test selection changed');
+    const outcome = failed.length ? 'caught' : 'missed';
+    console.log(mutant.description, outcome);
+    return { mutant, outcome, failingTests: failed };
+  });
+  const { idEpoch, toolVersion, typescriptVersion } = listing;
+  const report = {
+    schemaVersion: 2,
+    idEpoch,
+    toolVersion,
+    typescriptVersion,
+    root: packageDir,
+    selected: results.length,
+    budgetSkipped: 0,
+    results,
+  };
+  writeFileSync(join(output, 'outcomes.json'), JSON.stringify(report, null, 2) + '\n');
 }

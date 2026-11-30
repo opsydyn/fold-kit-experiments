@@ -31,6 +31,7 @@ interface Replay {
   file: string;
   test: string;
   fixtures: readonly string[];
+  tsconfig?: string;
   select: (listed: Mutant[]) => Mutant[];
 }
 
@@ -77,10 +78,15 @@ function runSuite(cwd: string, test: string, report: string) {
   return { names: cases.map((item) => item.attributes.name).sort(), failed };
 }
 
-export function replay({ packageDir, file, test, fixtures, select }: Replay, output: string) {
+export function replay(
+  { packageDir, file, test, fixtures, tsconfig, select }: Replay,
+  output: string,
+) {
   const tool = join(import.meta.dir, 'node_modules/.bin/mutant-cafe');
+  const args = ['--list', '--format', 'json', '--file', file];
+  if (tsconfig) args.push('--tsconfig', tsconfig);
   const listing: Listing = JSON.parse(
-    execFileSync(tool, ['--list', '--format', 'json', '--file', file], {
+    execFileSync(tool, args, {
       cwd: packageDir,
       encoding: 'utf8',
     }),

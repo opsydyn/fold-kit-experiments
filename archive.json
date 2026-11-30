@@ -8119,6 +8119,27 @@
     ]
   },
   {
+    "workspace": "apps/web",
+    "selected": 1,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46432231477,
+    "attempt": 1,
+    "commit": "6e75caa9691d42fa9f913f0ee13d6e111278a5ec",
+    "startedAt": "2026-11-30T13:48:54Z",
+    "reportSha256": "2b638ec61f7f944a1adaa58620d23f7b35d3ff33a732edc725bd58432a1d54a8",
+    "entries": [
+      {
+        "id": "7494ab202a92e24f7f56ef06",
+        "file": "src/apps/mutant-field-guide/archive.ts",
+        "fn": "fieldGuide",
+        "genre": "FnValue",
+        "line": 49,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-zloz-mermaid",
     "selected": 3,
     "budgetSkipped": 0,

@@ -23,7 +23,8 @@ import {
 } from './presentation';
 import { currentRows, pageRows } from './update';
 
-const ObserveCouplingWidth = Mount.makeStream('CouplingWidth', { args: {} }, observeWidth);
+/** The map measures its own column: a chart is drawn once that is 300px or wider. */
+export const ObserveCouplingWidth = Mount.makeStream('CouplingWidth', { args: {} }, observeWidth);
 
 export function view<P>(
   model: Model,

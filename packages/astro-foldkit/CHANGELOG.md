@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v1.2.2...astro-foldkit-v1.2.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* **astro-foldkit:** depend on renderer 1.0.0-next.4 ([#271](https://github.com/opsydyn/fold-kit-experiments/issues/271)) ([10a827d](https://github.com/opsydyn/fold-kit-experiments/commit/10a827dd63ab720b1dc01a4a7f9a89843c4d5cac))
+
 ## [1.2.2](https://github.com/opsydyn/fold-kit-experiments/compare/astro-foldkit-v1.2.1...astro-foldkit-v1.2.2) (2026-11-29)
 
 ### Bug Fixes

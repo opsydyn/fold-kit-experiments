@@ -9287,7 +9287,10 @@
         "outcome": "caught",
         "description": "Custom replay: reject a flat graph with exactly 100 nodes."
       }
-    ]
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   },
   {
     "workspace": "packages/foldkit-viz",

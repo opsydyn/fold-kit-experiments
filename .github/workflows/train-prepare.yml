@@ -1,0 +1,54 @@
+name: Effect UI train prepare
+
+# The publish workflow's `prepare` step stages, builds, packs and installs the eleven
+# packages of the `effect-ui-next` train. Nothing else ran it, so a change that broke it
+# was found at dispatch. This runs the same step, and publishes nothing.
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/effect-ui-next.mjs'
+      - '.github/workflows/train-prepare.yml'
+      - 'package.json'
+      - 'bun.lock'
+      - 'packages/astro-effect-ui/package.json'
+      - 'packages/astro-effect-ui/tsdown.config.ts'
+      - 'packages/astro-effect-ui/tools/**'
+      - 'packages/astro-foldkit/package.json'
+      - 'packages/effect-three/package.json'
+      - 'packages/effect-three-foldkit/package.json'
+      - 'packages/effect-three-rapier/package.json'
+      - 'packages/effect-three-troika/package.json'
+      - 'packages/foldkit-viz/package.json'
+      - 'packages/foldkit-zloz/package.json'
+      - 'packages/foldkit-zloz-elk/package.json'
+      - 'packages/foldkit-zloz-force/package.json'
+      - 'packages/foldkit-zloz-mermaid/package.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train-prepare-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Build and install the packed prerelease train
+        run: node .github/scripts/effect-ui-next.mjs prepare "$(git rev-parse HEAD)" "$RUNNER_TEMP/effect-ui-next"

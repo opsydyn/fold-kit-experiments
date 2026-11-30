@@ -830,6 +830,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await reviewer.getByRole('button', { name: 'History', exact: true }).click();
     const review = reviewer.getByRole('region', { name: 'Board history' });
     const scrub = review.getByRole('slider', { name: 'Review version' });
+    // Opening history moves focus to Back to live a moment after the slider is drawn. A
+    // key pressed before that lands reaches the button, and the slider never moves.
+    await browserExpect(review.getByRole('button', { name: 'Back to live' })).toBeFocused();
     await browserExpect(review).toContainText('Live version 2');
     await scrub.press('End');
     await scrub.press('ArrowLeft');

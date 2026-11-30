@@ -74,6 +74,13 @@
 - Add typed tactical and strategic DDD relationship contracts, pure resolution and opt-in editor policy.
 - Preserve DDD descriptors across codecs, Undo and history; protect them from causal-only controls and audits.
 
+## [0.11.1](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.11.0...foldkit-zloz-v0.11.1) (2026-11-30)
+
+
+### Performance Improvements
+
+* **foldkit-zloz:** plan a group gesture once a frame, on documents already checked ([#287](https://github.com/opsydyn/fold-kit-experiments/issues/287)) ([496a962](https://github.com/opsydyn/fold-kit-experiments/commit/496a96228e8be4326c4777cba8ee4afc16251ee8))
+
 ## [0.11.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.10.0...foldkit-zloz-v0.11.0) (2026-11-26)
 
 ### Features

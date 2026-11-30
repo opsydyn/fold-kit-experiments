@@ -375,13 +375,14 @@ titles and metadata in Astro.
 
 Each is an `IslandRendererError`.
 
-| Message                                                              | When                                                                                                                                                         |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Expected an Effect UI component.`                                   | Something other than an Effect UI component reached the renderer.                                                                                            |
-| `<Name> has no slot named "<slot>". It declares: <names>.`           | Astro passed content for a slot the component does not declare.                                                                                              |
-| `<Name> rendered nothing on the server and has no client directive.` | A prerendered page: the build fails. On a page rendered for a request the same text is logged, prefixed `[astro-effect-ui]`, and the page is still answered. |
-| `Missing Effect UI hydration markup or state.`                       | An island was asked to hydrate without the root or state the server writes.                                                                                  |
-| `The <Name> island failed.`                                          | The component failed while running. `cause` holds why.                                                                                                       |
+| Message                                                               | When                                                                                                                                                         |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Expected an Effect UI component.`                                    | Something other than an Effect UI component reached the renderer.                                                                                            |
+| `<Name> has no slot named "<slot>". It declares: <names>.`            | Astro passed content for a slot the component does not declare.                                                                                              |
+| `<Name> rendered nothing on the server and has no client directive.`  | A prerendered page: the build fails. On a page rendered for a request the same text is logged, prefixed `[astro-effect-ui]`, and the page is still answered. |
+| `<Name> failed on the server at <paths> and has no client directive.` | A child failed on the server, so its fallback is all the page would ever show. Treated like the row above: a build fails, a request logs it.                 |
+| `Missing Effect UI hydration markup or state.`                        | An island was asked to hydrate without the root or state the server writes.                                                                                  |
+| `The <Name> island failed.`                                           | The component failed while running. `cause` holds why.                                                                                                       |
 
 ## Slots
 

@@ -1900,6 +1900,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await page.getByRole('searchbox', { name: 'Find on board' }).fill('Beta');
       await page.getByRole('button', { name: /^Reveal Beta/ }).click();
       await browserExpect.poll(async () => (await canvasCamera(page)).x).toBeGreaterThan(1800);
+      // Choosing a result moves focus to the board after the next paint. A key pressed
+      // before it lands goes to the board, not to the button the test just focused.
+      await browserExpect(page.locator('#shared-diagram-surface')).toBeFocused();
       await back.press('Enter');
       await browserExpect.poll(() => canvasCamera(page)).toEqual(original);
       await browserExpect(back).toBeDisabled();

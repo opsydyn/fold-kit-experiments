@@ -8495,6 +8495,27 @@
     ]
   },
   {
+    "workspace": "apps/web",
+    "selected": 1,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46442416413,
+    "attempt": 1,
+    "commit": "ec1a072821b8de43d06a68cf2b8bbac45f331d0f",
+    "startedAt": "2026-11-30T14:44:59Z",
+    "reportSha256": "1d6f2f72e6795ca238af7c087b50b6cb69595b8f6d659752d5c92c2ef1ec9461",
+    "entries": [
+      {
+        "id": "7494ab202a92e24f7f56ef06",
+        "file": "src/apps/mutant-field-guide/archive.ts",
+        "fn": "fieldGuide",
+        "genre": "FnValue",
+        "line": 49,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-viz",
     "selected": 3,
     "budgetSkipped": 0,

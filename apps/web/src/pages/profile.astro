@@ -6,9 +6,7 @@ import { Username } from '../apps/profile/model';
 import Layout from '../layouts/Layout.astro';
 import * as layoutStyles from '../layouts/layout.css';
 
-const defaultName = Schema.decodeSync(Username)(
-  Astro.url.searchParams.get('name') ?? '',
-);
+const defaultName = Schema.decodeSync(Username)(Astro.url.searchParams.get('name') ?? '');
 ---
 
 <Layout title="Profile — Astro + Effect UI">

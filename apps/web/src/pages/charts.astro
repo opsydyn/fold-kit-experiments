@@ -115,25 +115,25 @@ const idOf = (href: string): string => `exploration${href.replaceAll('/', '-')}`
   <h1 class={layoutStyles.heading}>Charts</h1>
   <h2 class={gridStyles.sectionHeading}>Explorations</h2>
   <div class={gridStyles.features}>
-    {
-      explorations.map((exploration) => (
-        <a
-          class={gridStyles.feature}
-          href={exploration.href}
-          aria-labelledby={`${idOf(exploration.href)}-name`}
-          aria-describedby={`${idOf(exploration.href)}-summary`}
-        >
-          <span class={gridStyles.featureKind}>{exploration.kind}</span>
-          <h3 class={gridStyles.featureName} id={`${idOf(exploration.href)}-name`}>
-            {exploration.name}
-          </h3>
-          <p class={gridStyles.featureSummary} id={`${idOf(exploration.href)}-summary`}>
-            {exploration.summary}
-          </p>
-          <span class={gridStyles.featureOpen} aria-hidden="true">Open →</span>
-        </a>
-      ))
-    }
+    {explorations.map((exploration) => (
+      <a
+        class={gridStyles.feature}
+        href={exploration.href}
+        aria-labelledby={`${idOf(exploration.href)}-name`}
+        aria-describedby={`${idOf(exploration.href)}-summary`}
+      >
+        <span class={gridStyles.featureKind}>{exploration.kind}</span>
+        <h3 class={gridStyles.featureName} id={`${idOf(exploration.href)}-name`}>
+          {exploration.name}
+        </h3>
+        <p class={gridStyles.featureSummary} id={`${idOf(exploration.href)}-summary`}>
+          {exploration.summary}
+        </p>
+        <span class={gridStyles.featureOpen} aria-hidden="true">
+          Open →
+        </span>
+      </a>
+    ))}
   </div>
   <h2 class={gridStyles.sectionHeading}>Chart gallery</h2>
   <div class={gridStyles.grid}>

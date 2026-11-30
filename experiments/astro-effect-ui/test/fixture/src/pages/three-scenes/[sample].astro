@@ -21,12 +21,36 @@ import Bowling from '../../../../../../../packages/effect-three-samples/src/bowl
 import '../../../../../../../packages/effect-three-samples/src/styles.css';
 
 export function getStaticPaths() {
-  return ['gallery', 'bowling', 'room', 'workshop', 'bars', 'city', 'curves', 'hero', 'marbles', 'playground', 'sculpture', 'studio', 'arrange', 'toybox', 'shared', 'tabletop', 'editor', 'radar', 'radar-default'].map((sample) => ({ params: { sample } }));
+  return [
+    'gallery',
+    'bowling',
+    'room',
+    'workshop',
+    'bars',
+    'city',
+    'curves',
+    'hero',
+    'marbles',
+    'playground',
+    'sculpture',
+    'studio',
+    'arrange',
+    'toybox',
+    'shared',
+    'tabletop',
+    'editor',
+    'radar',
+    'radar-default',
+  ].map((sample) => ({ params: { sample } }));
 }
 const { sample } = Astro.params;
 ---
+
 <html lang="en">
-  <head><title>{sample}</title><ClientRouter /></head>
+  <head>
+    <title>{sample}</title>
+    <ClientRouter />
+  </head>
   <body>
     <main>
       {sample === 'gallery' && <Gallery client:load />}
@@ -36,14 +60,23 @@ const { sample } = Astro.params;
       {sample === 'bars' && <Bars client:load />}
       {sample === 'city' && <City client:load />}
       {sample === 'curves' && <Curves client:load />}
-      {sample === 'hero' && <div style="margin-top: 140vh"><Hero client:visible /></div>}
+      {sample === 'hero' && (
+        <div style="margin-top: 140vh">
+          <Hero client:visible />
+        </div>
+      )}
       {sample === 'marbles' && <Marbles client:load />}
       {sample === 'playground' && <Playground client:load />}
       {sample === 'sculpture' && <Sculpture client:load />}
       {sample === 'studio' && <Studio client:load />}
       {sample === 'arrange' && <Arrange client:load />}
       {sample === 'shared' && <Shared client:load />}
-      {sample === 'radar' && <Radar client:load link={{ entry: 'foldkit', view: 'entry', edition: '2025-10-14', theme: 'paper' }} />}
+      {sample === 'radar' && (
+        <Radar
+          client:load
+          link={{ entry: 'foldkit', view: 'entry', edition: '2025-10-14', theme: 'paper' }}
+        />
+      )}
       {sample === 'radar-default' && <Radar client:load />}
       {sample === 'editor' && <Editor client:load />}
       {sample === 'tabletop' && <Tabletop client:load />}

@@ -43,21 +43,21 @@ const documentTitle = title === radarTitle ? title : `${title} · ${radarTitle}`
   </head>
   <body>
     <header class="site-header">
-      <a class="site-name" href="/">{radarTitle}</a>
+      <a class="site-name" href="/">
+        {radarTitle}
+      </a>
       <nav aria-label="Site">
         <a href="/">Radar</a>
-        {
-          categoryIds.map((id) => (
-            <a
-              href={`/category/${id}/`}
-              aria-current={id === section ? 'page' : undefined}
-              style={`--series: var(--category-${id})`}
-            >
-              <span class="nav-swatch" aria-hidden="true" />
-              {categoryLabels[id]}
-            </a>
-          ))
-        }
+        {categoryIds.map((id) => (
+          <a
+            href={`/category/${id}/`}
+            aria-current={id === section ? 'page' : undefined}
+            style={`--series: var(--category-${id})`}
+          >
+            <span class="nav-swatch" aria-hidden="true" />
+            {categoryLabels[id]}
+          </a>
+        ))}
       </nav>
     </header>
     <main class:list={{ wide }}>
@@ -66,24 +66,20 @@ const documentTitle = title === radarTitle ? title : `${title} · ${radarTitle}`
     <footer class="site-footer">
       <nav aria-label="Editions">
         <span>Editions:</span>
-        {
-          editions.map(({ date, label }) => (
-            <a href={`/edition/${date}/`} aria-current={date === edition ? 'page' : undefined}>
-              {label}
-            </a>
-          ))
-        }
+        {editions.map(({ date, label }) => (
+          <a href={`/edition/${date}/`} aria-current={date === edition ? 'page' : undefined}>
+            {label}
+          </a>
+        ))}
       </nav>
       <label class="type-picker" hidden>
         Type
         <select id="typeface">
-          {
-            Typeface.literals.map((typeface) => (
-              <option value={typeface} selected={typeface === defaultTypeface}>
-                {typefaceLabels[typeface]}
-              </option>
-            ))
-          }
+          {Typeface.literals.map((typeface) => (
+            <option value={typeface} selected={typeface === defaultTypeface}>
+              {typefaceLabels[typeface]}
+            </option>
+          ))}
         </select>
       </label>
     </footer>

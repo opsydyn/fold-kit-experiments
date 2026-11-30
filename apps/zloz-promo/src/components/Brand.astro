@@ -1,9 +1,13 @@
 ---
 import mark from '../../../../docs/assets/zloz/final/mark.svg?raw';
 import { sitePath } from '../lib/site-path';
-interface Props { footer?: boolean }
+interface Props {
+  footer?: boolean;
+}
 const { footer = false } = Astro.props;
 ---
+
 <a class:list={['brand', { 'brand-footer': footer }]} href={sitePath('/')} aria-label="ZLOZ home">
-  <span class="brand-symbol" aria-hidden="true" set:html={mark} /><span>ZLOZ</span>
+  <span class="brand-symbol" aria-hidden="true" set:html={mark} />
+  <span>ZLOZ</span>
 </a>

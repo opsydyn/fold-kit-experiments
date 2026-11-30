@@ -57,134 +57,135 @@ const changed = categories.filter((page) => page.changes.length > 0);
 >
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <ol>
-      <li><a href="/">Radar</a></li>
+      <li>
+        <a href="/">Radar</a>
+      </li>
       <li>Editions</li>
-      <li><span aria-current="page">{edition.label}</span></li>
+      <li>
+        <span aria-current="page">{edition.label}</span>
+      </li>
     </ol>
   </nav>
 
   <header class="hero">
     <h1>{edition.label}</h1>
     <p class="muted data">
-      {edition.date}{edition.isCurrent && ' · the current edition'} · {count} entries on the radar
+      {edition.date}
+      {edition.isCurrent && ' · the current edition'} · {count} entries on the radar
     </p>
     <p class="actions">
-      <a class="button" href={radarLink}>Open it on the 3D radar</a>
-      {changes.length > 0 && <a class="button" href={tourLink}>▶ Take the tour</a>}
-      {
-        compareLink !== undefined && changes.length > 0 && (
-          <a href={compareLink}>Compare with the {previous?.label.toLowerCase()}</a>
-        )
-      }
-      {
-        previous !== undefined && (
-          <a href={`/edition/${previous.date}/`}>← {previous.label}</a>
-        )
-      }
+      <a class="button" href={radarLink}>
+        Open it on the 3D radar
+      </a>
+      {changes.length > 0 && (
+        <a class="button" href={tourLink}>
+          ▶ Take the tour
+        </a>
+      )}
+      {compareLink !== undefined && changes.length > 0 && (
+        <a href={compareLink}>Compare with the {previous?.label.toLowerCase()}</a>
+      )}
+      {previous !== undefined && <a href={`/edition/${previous.date}/`}>← {previous.label}</a>}
       {next !== undefined && <a href={`/edition/${next.date}/`}>{next.label} →</a>}
     </p>
-    {hasNotes && Content !== undefined && <div class="notes"><Content /></div>}
+    {hasNotes && Content !== undefined && (
+      <div class="notes">
+        <Content />
+      </div>
+    )}
   </header>
 
   <div class="overview">
-    {
-      previous !== undefined && (
-        <div class="flows">
-          <Flows index={edition.index} previousLabel={previous.label} label={edition.label} />
-        </div>
-      )
-    }
+    {previous !== undefined && (
+      <div class="flows">
+        <Flows index={edition.index} previousLabel={previous.label} label={edition.label} />
+      </div>
+    )}
 
     <section class="changes" aria-labelledby="changes">
       <h2 id="changes">What changed</h2>
-      {
-        previous === undefined ? (
-          <p class="muted">
-            The radar's first edition: {count} entries across {categoryIds.length} categories.
-          </p>
-        ) : changed.length === 0 ? (
-          <p class="muted">Nothing moved since the {previous.label.toLowerCase()}.</p>
-        ) : (
-          changed.map((page) => (
-            <section
-              class="change-group"
-              aria-labelledby={`changes-${page.category}`}
-              style={`--series: var(--category-${page.category})`}
-            >
-              <h3 id={`changes-${page.category}`}>
-                <span class="swatch" aria-hidden="true" />
-                {categoryLabels[page.category]}
-              </h3>
-              <ul>
-                {page.changes.map((change) => (
-                  <li>
-                    <span class="glyph" aria-hidden="true">
-                      {change.glyph}
-                    </span>
-                    <a href={change.href}>{change.name}</a>
-                    <span class="muted data">{change.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
-        )
-      }
+      {previous === undefined ? (
+        <p class="muted">
+          The radar's first edition: {count} entries across {categoryIds.length} categories.
+        </p>
+      ) : changed.length === 0 ? (
+        <p class="muted">Nothing moved since the {previous.label.toLowerCase()}.</p>
+      ) : (
+        changed.map((page) => (
+          <section
+            class="change-group"
+            aria-labelledby={`changes-${page.category}`}
+            style={`--series: var(--category-${page.category})`}
+          >
+            <h3 id={`changes-${page.category}`}>
+              <span class="swatch" aria-hidden="true" />
+              {categoryLabels[page.category]}
+            </h3>
+            <ul>
+              {page.changes.map((change) => (
+                <li>
+                  <span class="glyph" aria-hidden="true">
+                    {change.glyph}
+                  </span>
+                  <a href={change.href}>{change.name}</a>
+                  <span class="muted data">{change.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
     </section>
   </div>
 
   <section aria-labelledby="entries">
     <h2 id="entries">Every entry in the {edition.label.toLowerCase()}</h2>
-    {
-      edition.index > 0 && (
-        <p class="muted key-line data">✦ new · ▲ moved in · ▼ moved out · ↺ back on the radar</p>
-      )
-    }
+    {edition.index > 0 && (
+      <p class="muted key-line data">✦ new · ▲ moved in · ▼ moved out · ↺ back on the radar</p>
+    )}
     <div class="categories">
-      {
-        categories.map((page) => (
-          <section
-            class="category"
-            aria-labelledby={`category-${page.category}`}
-            style={`--series: var(--category-${page.category})`}
-          >
-            <h3 id={`category-${page.category}`}>
-              <a href={`/category/${page.category}/`}>
-                <span class="swatch" aria-hidden="true" />
-                {categoryLabels[page.category]}
-              </a>
-              <span class="count data">{page.count}</span>
-            </h3>
-            <dl>
-              {page.rings
-                .filter(({ cards }) => cards.length > 0)
-                .map(({ ring, cards }) => (
-                  <div class="ring">
-                    <dt class="data">{ringLabels[ring]}</dt>
-                    <dd>
-                      <ul class="entries">
-                        {cards.map((card) => (
-                          <li>
-                            <a href={card.href}>
-                              {card.entry.name}
-                              {card.changed && (
-                                <span class="mark" title={card.statusLine}>
-                                  {' '}
-                                  {card.glyph}
-                                  <span class="visually-hidden">, {card.statusLine}</span>
-                                </span>
-                              )}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-          </section>
-        ))
-      }
+      {categories.map((page) => (
+        <section
+          class="category"
+          aria-labelledby={`category-${page.category}`}
+          style={`--series: var(--category-${page.category})`}
+        >
+          <h3 id={`category-${page.category}`}>
+            <a href={`/category/${page.category}/`}>
+              <span class="swatch" aria-hidden="true" />
+              {categoryLabels[page.category]}
+            </a>
+            <span class="count data">{page.count}</span>
+          </h3>
+          <dl>
+            {page.rings
+              .filter(({ cards }) => cards.length > 0)
+              .map(({ ring, cards }) => (
+                <div class="ring">
+                  <dt class="data">{ringLabels[ring]}</dt>
+                  <dd>
+                    <ul class="entries">
+                      {cards.map((card) => (
+                        <li>
+                          <a href={card.href}>
+                            {card.entry.name}
+                            {card.changed && (
+                              <span class="mark" title={card.statusLine}>
+                                {' '}
+                                {card.glyph}
+                                <span class="visually-hidden">, {card.statusLine}</span>
+                              </span>
+                            )}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </section>
+      ))}
     </div>
   </section>
 </PageLayout>

@@ -25,37 +25,33 @@ const captionId = `locator-${entry.id}`;
     aria-labelledby={captionId}
   >
     <g transform={`translate(${locator.centre.x} ${locator.centre.y})`}>
-      {
-        locator.bands.map((band) => (
-          <g>
-            <path class:list={['band', { current: band.current }]} d={band.path} />
-            <text
-              class:list={['ring', { current: band.current }]}
-              x={band.labelX}
-              y={locator.labelY}
-              text-anchor="middle"
-            >
-              {band.label}
-            </text>
-          </g>
-        ))
-      }
-      {
-        locator.blips.map((blip) => (
-          <a href={blip.href} aria-label={`${blip.name}, ${ringLabels[blip.ring]}`}>
-            <title>
+      {locator.bands.map((band) => (
+        <g>
+          <path class:list={['band', { current: band.current }]} d={band.path} />
+          <text
+            class:list={['ring', { current: band.current }]}
+            x={band.labelX}
+            y={locator.labelY}
+            text-anchor="middle"
+          >
+            {band.label}
+          </text>
+        </g>
+      ))}
+      {locator.blips.map((blip) => (
+        <a href={blip.href} aria-label={`${blip.name}, ${ringLabels[blip.ring]}`}>
+          <title>
               {blip.name} · {ringLabels[blip.ring]}
             </title>
-            <circle class="hit" cx={blip.x} cy={blip.y} r="11" />
-            <circle
-              class:list={['blip', { current: blip.current }]}
-              cx={blip.x}
-              cy={blip.y}
-              r={blip.current ? 7 : 4.5}
-            />
-          </a>
-        ))
-      }
+          <circle class="hit" cx={blip.x} cy={blip.y} r="11" />
+          <circle
+            class:list={['blip', { current: blip.current }]}
+            cx={blip.x}
+            cy={blip.y}
+            r={blip.current ? 7 : 4.5}
+          />
+        </a>
+      ))}
     </g>
   </svg>
   <figcaption id={captionId} class="muted">

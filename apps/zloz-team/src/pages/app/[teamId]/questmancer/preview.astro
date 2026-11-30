@@ -15,7 +15,8 @@ import '../../../../questmancer/live.css';
 const headers = { 'Cache-Control': 'private, no-store' };
 Astro.response.headers.set('Cache-Control', headers['Cache-Control']);
 const teamId = Astro.params.teamId ?? '';
-if (!questmancerPreviewEnabled(teamId)) return new Response('Preview unavailable', { status: 404, headers });
+if (!questmancerPreviewEnabled(teamId))
+  return new Response('Preview unavailable', { status: 404, headers });
 if (Astro.request.method !== 'GET' && Astro.request.method !== 'HEAD')
   return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } });
 const team = await loadTeam(Astro.request, teamId);
@@ -28,10 +29,15 @@ if (team._tag !== 'Ready' || team.value.role !== 'owner')
 if (Astro.url.searchParams.get('art') === 'backdrop') {
   const bytes = Buffer.from(backdrop.slice('data:image/png;base64,'.length), 'base64');
   return new Response(Astro.request.method === 'HEAD' ? null : bytes, {
-    headers: { ...headers, 'Content-Type': 'image/png', 'Content-Length': String(bytes.byteLength) },
+    headers: {
+      ...headers,
+      'Content-Type': 'image/png',
+      'Content-Length': String(bytes.byteLength),
+    },
   });
 }
 ---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -40,7 +46,9 @@ if (Astro.url.searchParams.get('art') === 'backdrop') {
     <title>The Moonwell Observatory · Questmancer preview</title>
   </head>
   <body>
-    <a class="questmancer-home" href="/app">Your workspace</a>
+    <a class="questmancer-home" href="/app">
+      Your workspace
+    </a>
     <Preview client:load backdrop="?art=backdrop" pip={pip} />
   </body>
 </html>

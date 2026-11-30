@@ -59,125 +59,125 @@ const knot = specimen && cthulhuKnot(specimen.kind, specimen.observations);
 
 <!doctype html>
 <html lang="en">
-  <head
-    ><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{specimen?.name ?? projectName ?? 'Projects'} · Mutant field guide</title></head
-  >
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{specimen?.name ?? projectName ?? 'Projects'} · Mutant field guide</title>
+  </head>
   <body>
     <header>
-      <h1><a href={guidePath}>Mutant field guide</a></h1><a href="/explore">Explore demo ↗</a>
+      <h1>
+        <a href={guidePath}>Mutant field guide</a>
+      </h1>
+      <a href="/explore">Explore demo ↗</a>
     </header>
     <main>
-      {
-        project && (
-          <nav aria-label="Breadcrumb" class="crumb">
-            <a href={guidePath}>Projects</a> /{' '}
-            {specimen ? (
-              <>
-                <a href={shelfLink}>{projectName}</a> /{' '}
-                <span aria-current="page">{specimen.name}</span>
-              </>
-            ) : (
-              <span aria-current="page">{projectName}</span>
-            )}
-          </nav>
-        )
-      }
+      {project && (
+        <nav aria-label="Breadcrumb" class="crumb">
+          <a href={guidePath}>Projects</a> /{' '}
+          {specimen ? (
+            <>
+              <a href={shelfLink}>{projectName}</a> /{' '}
+              <span aria-current="page">{specimen.name}</span>
+            </>
+          ) : (
+            <span aria-current="page">{projectName}</span>
+          )}
+        </nav>
+      )}
       {offline && <p class="notice">Showing bundled records. The live archive is unavailable.</p>}
-      {
-        !project ? (
-          <WorkspaceOverview
-            {records}
-            {latestRuns}
-            {offline}
-            projects={Array.from(projects, ([path, name]) => ({ path, name }))}
+      {!project ? (
+        <WorkspaceOverview
+          {records}
+          {latestRuns}
+          {offline}
+          projects={Array.from(projects, ([path, name]) => ({ path, name }))}
+        />
+      ) : specimen ? (
+        <>
+          <div class="hero">
+            <>
+              <figure>
+                <Portrait {specimen} />
+              </figure>
+              <section aria-labelledby="specimen-name">
+                <>
+                  <small>Specimen {specimen.id.slice(0, 8)}</small>
+                  <h2 id="specimen-name">{specimen.name}</h2>
+                </>
+                <>
+                  <code>
+                    {specimen.fn} · {project}/{specimen.file}:{specimen.line}
+                  </code>
+                  <p>{specimen.note}</p>
+                </>
+                <small>{specimen.key} The markings come from the mutant ID.</small>
+              </section>
+            </>
+          </div>
+          {knot && <Cthulhu id={specimen.id} {knot} />}
+          <h3>Recorded outcomes</h3>
+          <ol class="history" aria-label="Recorded test outcomes">
+            {history.items.map((run) => (
+              <li>
+                <strong>{verdict(run.outcome)}</strong>{' '}
+                {run.url ? <a href={run.url}>{run.label}</a> : run.label}
+              </li>
+            ))}
+          </ol>
+          <Pagination
+            path={guidePath + '/' + key}
+            page={history.page}
+            pages={history.pages}
+            {query}
           />
-        ) : specimen ? (
-          <>
-            <div class="hero">
-              <>
-                <figure>
-                  <Portrait {specimen} />
-                </figure>
-                <section aria-labelledby="specimen-name">
-                  <>
-                    <small>Specimen {specimen.id.slice(0, 8)}</small>
-                    <h2 id="specimen-name">{specimen.name}</h2>
-                  </>
-                  <>
-                    <code>
-                      {specimen.fn} · {project}/{specimen.file}:{specimen.line}
-                    </code>
-                    <p>{specimen.note}</p>
-                  </>
-                  <small>{specimen.key} The markings come from the mutant ID.</small>
-                </section>
-              </>
-            </div>
-            {knot && <Cthulhu id={specimen.id} {knot} />}
-            <h3>Recorded outcomes</h3>
-            <ol class="history" aria-label="Recorded test outcomes">
-              {history.items.map((run) => (
-                <li>
-                  <strong>{verdict(run.outcome)}</strong>{' '}
-                  {run.url ? <a href={run.url}>{run.label}</a> : run.label}
-                </li>
-              ))}
-            </ol>
-            <Pagination
-              path={guidePath + '/' + key}
-              page={history.page}
-              pages={history.pages}
+        </>
+      ) : (
+        <>
+          <h2>{projectName}</h2>
+          {shelf.length > 0 && (
+            <GuideSearch
+              path={projectPath}
+              label="Find a specimen"
+              hint="Name, ID, file or verdict"
               {query}
             />
-          </>
-        ) : (
-          <>
-            <h2>{projectName}</h2>
-            {shelf.length > 0 && (
-              <GuideSearch
-                path={projectPath}
-                label="Find a specimen"
-                hint="Name, ID, file or verdict"
-                {query}
-              />
-            )}
-            <p class="count" id="shelf-title">
-              {matches.length} {query ? 'matching' : 'recorded'}{' '}
-              {matches.length === 1 ? 'specimen' : 'specimens'} · {project}
+          )}
+          <p class="count" id="shelf-title">
+            {matches.length} {query ? 'matching' : 'recorded'}{' '}
+            {matches.length === 1 ? 'specimen' : 'specimens'} · {project}
+          </p>
+          {matches.length ? (
+            <nav aria-label="Recorded specimens">
+              <ul class="cards">
+                {specimens.items.map(([id, entry]) => (
+                  <li>
+                    <a class="specimen-card card" href={pageLink(guidePath + '/' + id, 1, query)}>
+                      <Portrait specimen={entry} />
+                      <span>
+                        <strong>{entry.name}</strong>
+                        <small>{entry.file}</small>
+                        <b>{verdict(entry.observations.at(-1)!.outcome)}</b>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : query ? (
+            <p>
+              Try a different search or <a href={projectPath}>browse all specimens</a>.
             </p>
-            {matches.length ? (
-              <nav aria-label="Recorded specimens">
-                <ul class="cards">
-                  {specimens.items.map(([id, entry]) => (
-                    <li>
-                      <a class="specimen-card card" href={pageLink(guidePath + '/' + id, 1, query)}>
-                        <Portrait specimen={entry} />
-                        <span>
-                          <strong>{entry.name}</strong>
-                          <small>{entry.file}</small>
-                          <b>{verdict(entry.observations.at(-1)!.outcome)}</b>
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ) : query ? (
-              <p>
-                Try a different search or <a href={projectPath}>browse all specimens</a>.
-              </p>
-            ) : (
-              <p>
-                {offline
-                  ? 'No bundled specimens for this project.'
-                  : 'No specimens have been recorded for this project yet.'}
-              </p>
-            )}
-            <Pagination path={projectPath} page={specimens.page} pages={specimens.pages} {query} />
-          </>
-        )
-      }
+          ) : (
+            <p>
+              {offline
+                ? 'No bundled specimens for this project.'
+                : 'No specimens have been recorded for this project yet.'}
+            </p>
+          )}
+          <Pagination path={projectPath} page={specimens.page} pages={specimens.pages} {query} />
+        </>
+      )}
     </main>
   </body>
 </html>

@@ -30,16 +30,19 @@ const image = previews.some(({ path }) => path === card)
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={shared} />
-{
-  image !== undefined && (
-    <>
-      <meta property="og:image" content={image} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content={`${title}: ${description}`} />
-    </>
-  )
-}
+{image !== undefined && (
+  <>
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${title}: ${description}`} />
+  </>
+)}
 <meta name="twitter:card" content={image === undefined ? 'summary' : 'summary_large_image'} />
-<link rel="alternate" type="application/atom+xml" title={`${radarTitle} editions`} href="/feed.xml" />
+<link
+  rel="alternate"
+  type="application/atom+xml"
+  title={`${radarTitle} editions`}
+  href="/feed.xml"
+/>
 <link rel="sitemap" href="/sitemap.xml" />

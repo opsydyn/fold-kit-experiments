@@ -6,10 +6,17 @@ import { sitePath } from '../../lib/site-path';
 
 const sources = await collectComparisonSources();
 ---
+
 <Layout title="Chart comparison - Foldkit Viz">
   <h1>Chart comparison</h1>
   <section aria-label="Interactive chart comparison">
-    <Comparison client:load sources={sources} templateUrl={sitePath('/downloads/comparison-template.json')} />
-    <noscript><p>Chart comparison needs JavaScript.</p></noscript>
+    <Comparison
+      client:load
+      sources={sources}
+      templateUrl={sitePath('/downloads/comparison-template.json')}
+    />
+    <noscript>
+      <p>Chart comparison needs JavaScript.</p>
+    </noscript>
   </section>
 </Layout>

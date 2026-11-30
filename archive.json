@@ -8350,6 +8350,43 @@
     ]
   },
   {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46442416638,
+    "attempt": 1,
+    "commit": "ec1a072821b8de43d06a68cf2b8bbac45f331d0f",
+    "startedAt": "2026-11-30T14:44:59Z",
+    "reportSha256": "6b3caef115d75bb4080a65393547604e0fb64476090ffd1eef76e947e1575480",
+    "entries": [
+      {
+        "id": "2892ff12a0e7b25138905cb6",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "2d65796a5e350ff05626bfd3",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "3777141d46f6481b92978fb1",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-zloz-elk",
     "selected": 3,
     "budgetSkipped": 0,

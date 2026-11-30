@@ -4,7 +4,7 @@
 # (`deps: ['^:build']`), and caches every task by the hash of its inputs. The
 # repository root is one more project, for the repo-wide lint and format checks.
 #
-#   bun run ci:check        the CI `check` job, cached, in this checkout
+#   bun run ci:check        the CI `check`, cached, in this checkout
 #   bun run ci:clean        the same in a fresh checkout of HEAD (pre-push)
 #   bun moon run web:build  one task and whatever it depends on
 #
@@ -22,18 +22,16 @@ cache:
 
 hasher:
   # Hash what git sees. Explicit input globs do not consult git, so every path
-  # .gitignore ignores is listed here too, each with a leading **/ (moon matches
-  # only that form); tools/ci-parity.test.ts keeps the two
-  # in step. Otherwise a task's own cache, dev-server state or test artifacts
-  # would change its hash on every run.
+  # .gitignore ignores is listed here too, each with a leading **/;
+  # tools/ci-parity.test.ts keeps the two in step. Otherwise a task's own cache,
+  # dev-server state or test artifacts would change its hash on every run.
   #
-  # The one exception is .worktrees/. moon matches these patterns against
-  # absolute paths, so in a checkout that itself lives in a .worktrees folder,
-  # **/.worktrees/** ignores every file and every task hashes nothing. Left out,
-  # a checkout holding worktrees hashes their files into the repo-wide checks,
-  # which can only rerun those checks, never hide a change.
+  # moon matches these against paths from the workspace root (since 2.6.4), so
+  # **/.worktrees/** ignores the worktrees a checkout holds and nothing of a
+  # checkout that itself lives in a .worktrees folder.
   walkStrategy: vcs
   ignorePatterns:
+    - '**/.worktrees/**'
     - '**/dist/**'
     - '**/coverage/**'
     - '**/storybook-static/**'

@@ -34,19 +34,17 @@ export default defineConfig({
     define: { __FIELD_GUIDE_WORKSPACES__: JSON.stringify(inventory) },
     plugins: [vanillaExtractPlugin()],
     // Prebundle the analysis and graph clients so discovery cannot reload the page during input.
+    // The integration adds effect and @effect/ui itself.
     optimizeDeps: {
       include: [
         '@ag-ui/client',
         '@ag-ui/core',
         '@ag-ui/core/schemas',
-        '@effect/ui',
-        '@effect/ui/html',
         '@opsydyn/astro-effect-ui/component',
         '@opsydyn/foldkit-zloz',
         '@opsydyn/foldkit-zloz/effect-ui',
         '@opsydyn/foldkit-zloz-elk',
         '@opsydyn/foldkit-zloz-elk > elkjs/lib/elk.bundled.js',
-        'effect',
         'fast-json-patch',
       ],
       // Load Viz's published ESM subpaths directly to avoid re-optimizing on route changes.

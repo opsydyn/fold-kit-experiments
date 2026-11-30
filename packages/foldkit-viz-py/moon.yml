@@ -1,5 +1,10 @@
 # Each task is the package script of the same name without its dependency
 # builds, which moon runs first from `deps`. tools/ci-parity.test.ts checks this.
+
+# Viz's types reach effect-three, which Bun links into Viz, so its source can
+# change this project's results too.
+dependsOn: ['effect-three']
+
 tasks:
   build:
     script: 'bun build js/widget.ts --outfile dist/widget.js --format esm --minify && cp ../foldkit-viz/schema/plot-spec.schema.json dist/'

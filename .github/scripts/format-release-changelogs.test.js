@@ -358,15 +358,15 @@ test('root tests include the hook while strict checks and workspace tests stay i
   expect(manifest.scripts.check).toBe(
     'NODE_OPTIONS="--experimental-strip-types" oxlint . && bun run --filter \'@opsydyn/effect-three*\' check && oxfmt --check . && bun tools/check-catalog.ts && bun tools/check-skills.ts',
   );
-  // The job's checks are the root ci:check script; tools/ci-parity.test.ts pins it.
+  // The check's parts run root ci:* scripts; tools/ci-parity.test.ts pins them.
   const ci = Bun.YAML.parse(await Bun.file(join(root, '.github/workflows/ci.yml')).text());
-  const commands = ci.jobs.check.steps.filter((step) => step.run);
+  const commands = ci.jobs.tasks.steps.filter((step) => step.run);
   expect(commands.map((step) => step.run)).toEqual([
     'bun install --frozen-lockfile',
     // Narrows a pull request to the projects it affects; tools/ci-scope.test.ts pins it.
-    'bun tools/ci-scope.ts',
+    'bun tools/ci-scope.ts --except zloz-team',
     'bunx --no-install playwright install --with-deps --only-shell chromium',
-    'bun run ci:check',
+    'bun run ci:tasks',
   ]);
   expect(commands[2]['working-directory']).toBe('apps/zloz-team');
 });

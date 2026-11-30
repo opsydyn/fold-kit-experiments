@@ -6,6 +6,9 @@ what it changes for this repository, and where it should and should not be used.
 **Verdict: adopt it for state that two islands on one page share, starting with two cases
 in Teams. Do not use it for a component's own state, or for Złóż's graph.**
 
+The decision is recorded in
+[ADR 0135](../adr/0135-share-state-between-islands-with-atoms.md).
+
 ## What it is
 
 `UiAtom.share(atom, { name, schema })` turns an Effect Atom into something a component

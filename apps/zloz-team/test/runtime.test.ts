@@ -38,6 +38,7 @@ import { stopLocalStack } from '../tools/stop-local-stack';
 import { makeCouplingStressFixture, qualifyAssessmentUpdates } from './coupling-load';
 import couplingUiFixture from './fixtures/coupling-projection-v1.json';
 import { qualifyFiveEditors } from './load';
+import { stackFailure } from './stack-log';
 
 // SAFETY: Bun's global constructor supports WebSocketOptions (bun-types/globals.d.ts).
 // Adding DOM types for Playwright hides that overload; retain it at this native boundary.
@@ -195,7 +196,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     // measures fails a run that had nothing wrong with it.
     const deadline = Date.now() + 150_000;
     while (Date.now() < deadline) {
-      if (child.exitCode !== null) throw new Error(`Local stack exited; inspect ${log}`);
+      if (child.exitCode !== null) throw await stackFailure(log, 'exited');
       const ready = await fetch(`${origin}/api/zloz/session`).catch(() => null);
       const fixtureReady = await fetch(`http://localhost:${fixturePort}`, {
         headers: { authorization: 'wrong' },
@@ -207,7 +208,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         return;
       await Bun.sleep(200);
     }
-    throw new Error(`Local stack did not become ready; inspect ${log}`);
+    throw await stackFailure(log, 'did not become ready');
   };
   beforeAll(ready, 160_000);
   afterAll(async () => {

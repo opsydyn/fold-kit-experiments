@@ -62,9 +62,20 @@ Each plan captures and freezes a bounded copy of the document, reviews the trans
 and compares history values by serialising them. That cost grows with the graph and not
 with what moved, so 1,000 nodes take ten times as long as 100.
 
-These are pure functions, so a browser pays the same for them and then pays for layout
-and paint. At 809 ms a frame, the 1,000-node qualification route cannot follow a pointer.
-This was not measured in a browser.
+### In a browser
+
+The same drag on the built demo in Chromium, with
+[`group-drag-frame-browser.mjs`](https://github.com/opsydyn/fold-kit-experiments/blob/main/apps/zloz-demo/evidence/group-drag-frame-browser.mjs):
+press a node's drag handle, move the pointer three pixels at a time, and time each move
+to the next animation frame.
+
+| Route                      | Median frame | Slowest frame |
+| -------------------------- | ------------ | ------------- |
+| `/qualification/100-flat`  | 83 ms        | 155 ms        |
+| `/qualification/1000-flat` | 654 ms       | 1,260 ms      |
+
+The browser agrees with the test host. At 1,000 nodes the route cannot follow a pointer,
+and at 100 it runs at about twelve frames a second.
 
 ## Why not memoise the node view
 
@@ -91,7 +102,8 @@ This was not measured in a browser.
 
 ## Limits
 
-- The test host only. No browser run was made.
+- The `graphSurface` rows are from the test host only. The group workbench was also
+  measured in Chromium, on one machine, with 30 frames at 100 nodes and 8 at 1,000.
 - One fixture, flat, with one node dragged.
 - The profile attributes time by function, and shares of nested calls overlap.
 

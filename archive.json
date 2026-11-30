@@ -9072,6 +9072,147 @@
     ]
   },
   {
+    "workspace": "apps/web",
+    "selected": 16,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46446877492,
+    "attempt": 1,
+    "commit": "8f852ea82b0c7ac283fc49dd388bdb8bcd7dfc0b",
+    "startedAt": "2026-11-30T15:08:42Z",
+    "reportSha256": "bea3e55b62d7eb8e823cbf7c73deace08e2077a7391c1f0cb943c5af65c2b0d1",
+    "entries": [
+      {
+        "id": "21a118b53a61a9903220d113",
+        "file": "src/apps/choropleth/world.ts",
+        "fn": "toGeoGeometry",
+        "genre": "FnValue",
+        "line": 212,
+        "outcome": "caught"
+      },
+      {
+        "id": "3763e927652f247a41aac81c",
+        "file": "src/apps/choropleth/world.ts",
+        "fn": "toGeoGeometry",
+        "genre": "FnValue",
+        "line": 212,
+        "outcome": "caught"
+      },
+      {
+        "id": "560232de345f3a3f3bdb574c",
+        "file": "src/apps/choropleth/world.ts",
+        "fn": "toGeoGeometry",
+        "genre": "FnValue",
+        "line": 212,
+        "outcome": "caught"
+      },
+      {
+        "id": "88c44a67326b3219b76a8a34",
+        "file": "src/apps/choropleth/world.ts",
+        "fn": "toGeoGeometry",
+        "genre": "FnValue",
+        "line": 212,
+        "outcome": "caught"
+      },
+      {
+        "id": "ad2683d9b0550cc7fbf611b1",
+        "file": "src/apps/choropleth/world.ts",
+        "fn": "toGeoGeometry",
+        "genre": "FnValue",
+        "line": 212,
+        "outcome": "missed"
+      },
+      {
+        "id": "ea48cbf9add92ec842df7215",
+        "file": "src/apps/choropleth/world.ts",
+        "fn": "toGeoGeometry",
+        "genre": "FnValue",
+        "line": 212,
+        "outcome": "caught"
+      },
+      {
+        "id": "e38d621e23ca54501f2e6e32",
+        "file": "src/apps/choropleth/world.ts",
+        "fn": "buildFeatures",
+        "genre": "FnValue",
+        "line": 250,
+        "outcome": "caught"
+      },
+      {
+        "id": "22165d00659bab98e7d4ab7f",
+        "file": "src/apps/request-diagnostics/update.ts",
+        "fn": "runMachine",
+        "genre": "FnValue",
+        "line": 45,
+        "outcome": "caught"
+      },
+      {
+        "id": "5309eed0314c6d7584564f51",
+        "file": "src/apps/stateflow/layered.ts",
+        "fn": "settleLabels",
+        "genre": "FnValue",
+        "line": 165,
+        "outcome": "caught"
+      },
+      {
+        "id": "707cbadc8fd448249f996b1d",
+        "file": "src/apps/stateflow/layered.ts",
+        "fn": "settleLabels",
+        "genre": "FnValue",
+        "line": 165,
+        "outcome": "caught"
+      },
+      {
+        "id": "b8b769fc6233d4a24b31bca3",
+        "file": "src/apps/stateflow/layered.ts",
+        "fn": "settleLabels",
+        "genre": "FnValue",
+        "line": 165,
+        "outcome": "caught"
+      },
+      {
+        "id": "234103341515f8ad8b200175",
+        "file": "src/apps/stateflow/specimen.ts",
+        "fn": "guardOf",
+        "genre": "LiteralCycle",
+        "line": 61,
+        "outcome": "caught"
+      },
+      {
+        "id": "ba22bd20340c3918961dbc95",
+        "file": "src/apps/stateflow/specimen.ts",
+        "fn": "guardOf",
+        "genre": "LiteralCycle",
+        "line": 61,
+        "outcome": "caught"
+      },
+      {
+        "id": "fe2ad9df6661e996d4a7f2ca",
+        "file": "src/apps/stateflow/specimen.ts",
+        "fn": "guardOf",
+        "genre": "LiteralCycle",
+        "line": 61,
+        "outcome": "caught"
+      },
+      {
+        "id": "2c790ac1363958b5d84ecc52",
+        "file": "src/apps/stateflow/specimen.ts",
+        "fn": "defineSpecimen.coverage.onSome",
+        "genre": "FnValue",
+        "line": 183,
+        "outcome": "caught"
+      },
+      {
+        "id": "71aa32a5cc33632a4581cf03",
+        "file": "src/apps/stateflow/specimen.ts",
+        "fn": "defineSpecimen.coverage.onSome",
+        "genre": "FnValue",
+        "line": 183,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-viz",
     "selected": 3,
     "budgetSkipped": 0,

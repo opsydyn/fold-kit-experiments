@@ -16,6 +16,7 @@
     "check:fix": "oxfmt . && NODE_OPTIONS=\"--experimental-strip-types\" oxlint --fix .",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "test:svg": "playwright test --config playwright.svg.config.ts",
     "test:zloz:release": "playwright test --config playwright.zloz.config.ts"
   },
   "dependencies": {

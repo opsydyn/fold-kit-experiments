@@ -213,6 +213,7 @@ const SCRIPT_OF: ReadonlyMap<string, string> = new Map([
   ['e2e', 'test:e2e'],
   ['e2e-zloz', 'test:e2e'],
   ['e2e-zloz-native', 'test:zloz:release'],
+  ['e2e-svg', 'test:svg'],
   ['compat', 'compat:astro'],
 ]);
 /**
@@ -552,7 +553,7 @@ describe('project tasks are their package scripts', () => {
   });
 
   test('tasks that reach browsers, registries or the working tree are never cached', () => {
-    const uncached = ['e2e', 'e2e-zloz', 'pack-check', 'compat'];
+    const uncached = ['e2e', 'e2e-zloz', 'e2e-svg', 'pack-check', 'compat'];
     expect(
       tasks
         .filter(({ task, config }) => uncached.includes(task) && config.options?.cache !== false)

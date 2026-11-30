@@ -5,7 +5,7 @@ import { defineConfig } from 'astro/config';
 // Alchemy supplies the Cloudflare SSR adapter and private Service Binding.
 export default defineConfig({
   output: 'server',
-  integrations: [effectUi()],
+  integrations: [effectUi({ runtime: { client: './src/effect-ui.client.ts' } })],
   server: { port: 4331 },
   vite: {
     plugins: [vanillaExtractPlugin()],

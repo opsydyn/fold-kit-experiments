@@ -11,7 +11,7 @@ import {
   waitForPublication,
 } from './zloz-release-train.mjs';
 
-const version = '1.0.0-next.4';
+const version = '1.0.0-next.5';
 const renderer = '@opsydyn/astro-effect-ui';
 // Run 46079781017 published the renderer before npm's tag listing converged.
 const firstPublication = {

@@ -53,6 +53,7 @@ export default defineConfig({
           items: [
             'spikes/radar-proposals',
             'spikes/mutant-cafe',
+            'spikes/per-node-atoms',
             'effect-three/spike-results',
             'examples/ag-ui-spike',
           ],

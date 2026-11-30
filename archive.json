@@ -10841,6 +10841,46 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46496398752,
+    "attempt": 1,
+    "commit": "56adf6ed9a4e2e67fd33b55c38384e9e38a1d9b3",
+    "startedAt": "2026-11-30T19:32:50Z",
+    "reportSha256": "a4c8f7938ddde4ccab1ccdd2c456a80e3389545fa02cf5ba2e2247ce1386ebc8",
+    "entries": [
+      {
+        "id": "2892ff12a0e7b25138905cb6",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "2d65796a5e350ff05626bfd3",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "3777141d46f6481b92978fb1",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/dataset-explorer",
     "selected": 3,
     "budgetSkipped": 0,

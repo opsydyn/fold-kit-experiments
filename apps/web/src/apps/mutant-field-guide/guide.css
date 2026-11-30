@@ -1,0 +1,248 @@
+html {
+  color-scheme: light dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  --bg: light-dark(#f3f1e6, #202723);
+  --fg: light-dark(#162e26, #f0f2d8);
+  --sub: light-dark(#4b6052, #c0c9b9);
+  --line: light-dark(#bcc4ae, #5c685d);
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+header,
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+h1,
+h2,
+h3 {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  line-height: 1.12;
+}
+h1 {
+  font-size: clamp(1.3rem, 4vw, 1.85rem);
+  font-style: italic;
+  margin: 0;
+}
+h1 a {
+  text-decoration: none;
+}
+h2 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 0.55em 0 0.35em;
+}
+h3 {
+  font-size: 1.45rem;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+a:hover {
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 3px solid light-dark(#7245a2, #c49ce9);
+  outline-offset: 3px;
+}
+small,
+.count,
+.crumb {
+  color: var(--sub);
+}
+small {
+  display: block;
+  font-size: 0.85rem;
+}
+.search label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+.search div,
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.search input {
+  width: min(100%, 26rem);
+  min-width: 0;
+}
+.search input,
+.search button {
+  font: inherit;
+  padding: 0.55rem;
+  border: 1px solid var(--sub);
+  border-radius: 0.4rem;
+}
+.search button {
+  cursor: pointer;
+}
+.cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  padding: 0.85rem;
+  background: light-dark(#f9f8ef, #273128);
+}
+.card p {
+  font-size: 0.87rem;
+  margin: 0.55rem 0 0;
+}
+.project-name,
+.specimen-card strong {
+  font-weight: 650;
+}
+.specimen-card {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 0.7rem;
+  text-decoration: none;
+}
+.specimen-card svg {
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+}
+.specimen-card b {
+  font-size: 0.8rem;
+}
+.pager {
+  margin: 1rem 0;
+  justify-content: center;
+}
+.pager a,
+.crumb a {
+  display: inline-block;
+  padding: 0.5rem 0.25rem;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 2fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+figure {
+  background: #dce4bd;
+  border-radius: 50% 50% 0.6rem 0.6rem;
+  text-align: center;
+  margin: 0;
+}
+figure svg {
+  width: min(100%, 230px);
+  display: block;
+  margin: auto;
+}
+.history {
+  list-style: none;
+  padding: 0;
+}
+.history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 590px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+  figure svg {
+    max-height: 135px;
+  }
+  .card p br {
+    display: none;
+  }
+  .card p a {
+    margin-right: 0.5rem;
+  }
+}
+
+.project-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.2rem;
+}
+.project-name svg {
+  width: 2.6rem;
+  height: 2.2rem;
+  flex: none;
+}
+
+.search button,
+.search div > a {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 590px) {
+  .card {
+    padding: 0.55rem 0.75rem;
+  }
+  .cards {
+    gap: 0.45rem;
+  }
+  .specimen-card svg {
+    width: 3rem;
+    height: 3rem;
+  }
+}
+
+.field-intro {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.field-intro > p {
+  max-width: 62ch;
+  margin: 0 0 0.8rem;
+}
+.field-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.4rem, 2vw, 1.2rem);
+  max-width: 42rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.field-samples a {
+  display: block;
+  font-weight: 650;
+}
+.field-samples svg {
+  display: block;
+  width: 100%;
+  height: clamp(4rem, 10vw, 6rem);
+  margin-bottom: 0.25rem;
+  border-radius: 0.55rem;
+  background: light-dark(#e3e8d8, #acbbaa);
+}

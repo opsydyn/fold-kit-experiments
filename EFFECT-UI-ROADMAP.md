@@ -4,7 +4,7 @@ Last assessed 30 November 2026.
 
 The snapshot assessed on 30 November is now the baseline in the monorepo. The published packages were built on the one before it, until the next train.
 
-Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz and Three packages. Use the [product roadmap](docs/roadmap.md) for product sequencing and the [migration assessment](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for cutover and publishing evidence.
+Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz and Three packages. Use the [product roadmap](docs/roadmap.md) for product sequencing and the [migration assessment](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for cutover and publishing evidence.
 
 ## Release baseline
 
@@ -29,7 +29,7 @@ Qualify one commit-pinned set of UI, Kit and DevTools packages in a worktree. St
 - On `1b89db4`, full workspace typecheck, lint and formatting passed. The three Złóż Demo textarea views use the new builder with `.value()` and no children.
 - The existing SVG namespace patch was rebased. Six Promo browser checks across Chromium, Firefox and WebKit passed for Bars and Dataset Explorer. All 35 Astro renderer tests passed, as did the packed Astro 5, 6 and 7 checks for SSR, deferred markup, runtime modules and slots.
 - The release-blocking tests passed. Złóż Web passed four browser cases and Złóż Demo passed 56 release browser cases, with four Chromium-only pinch cases skipped in other engines. The Złóż Demo unit suite passed 212 tests. The Promo signal fixture uses its own window’s event constructor so the host can release its development hooks on teardown.
-- The local four-seat Questmancer test passed with DevTools enabled. It asserted the reveal title diff and the connection tag changing from `Reconnecting` to `Live`, with catch-up and reconnect in the existing documents. The Teams canvas drag-buffer check remains open.
+- The local four-seat Questmancer test passed with DevTools enabled. It asserted the reveal title diff and the connection tag changing from `Reconnecting` to `Live`, with catch-up and reconnect in the existing documents. The [local inspector screenshots](apps/zloz-team/docs/evidence/questmancer-websockets/README.md#local-inspector--28-november-2026) capture both diffs. The Teams canvas drag-buffer check remains open.
 - A browser probe on the authenticated Teams assessment fixture observed the save succeed. The outgoing POST had no `traceparent` header. A follow-up needs explicit propagation from the browser Command and span parenting across the Worker boundary before the end-to-end trace can be accepted.
 
 ### 29 November publication

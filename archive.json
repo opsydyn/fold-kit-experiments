@@ -9824,5 +9824,48 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "packages/dataset-explorer",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46462476873,
+    "attempt": 1,
+    "commit": "c8991db4a7de1a1535a5b90e83377719b8bbfdc5",
+    "startedAt": "2026-11-30T16:29:29Z",
+    "reportSha256": "7dcc21537308af2ff9cccffcbbd7b075b8c11831aca81fe954125f201dd3325f",
+    "entries": [
+      {
+        "id": "47831490db3b228b2929bbd5",
+        "file": "src/query.ts",
+        "fn": "datasetKey",
+        "genre": "FnValue",
+        "line": 58,
+        "outcome": "caught",
+        "description": "replace datasetKey -> string with \"xyzzy\""
+      },
+      {
+        "id": "bfee1b67857e982c0d821dc5",
+        "file": "src/query.ts",
+        "fn": "datasetKey",
+        "genre": "FnValue",
+        "line": 58,
+        "outcome": "caught",
+        "description": "replace datasetKey -> string with \"\""
+      },
+      {
+        "id": "29dc314177fee29da61c1157",
+        "file": "src/query.ts",
+        "fn": "datasetKey",
+        "genre": "CustomStationOnly",
+        "line": 58,
+        "outcome": "caught",
+        "description": "Custom replay: use the station alone as the cache key, sharing API and fixture snapshots."
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

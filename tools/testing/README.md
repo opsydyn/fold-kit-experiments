@@ -26,7 +26,7 @@ The [Dash CSV advisory](../../.github/workflows/dash-csv-advisory.yml) tests sev
 
 The [force eligibility advisory](../../.github/workflows/force-eligibility-advisory.yml) replays two generated constant booleans and one custom change that rejects exactly 100 flat nodes. It runs the package’s Bun layout suite and archives the verdicts under `packages/foldkit-zloz-force`. With the pinned tool installed, run `bun moon run foldkit-zloz:build foldkit-viz:build`, then `python3 tools/mutant-cafe/force_eligibility.py "$(mktemp -d)"` for the control, three JUnit reports and outcome summary.
 
-The [Mermaid label advisory](../../.github/workflows/mermaid-labels-advisory.yml) runs the public exporter suite with three label replacements: empty text, unchanged input and the literal `xyzzy`. With the pinned tool installed, run `bun moon run foldkit-zloz:build` followed by `python3 -B tools/mutant-cafe/mermaid_labels.py "$(mktemp -d)"` to collect the verdicts and per-mutant JUnit reports.
+The [Mermaid label advisory](../../.github/workflows/mermaid-labels-advisory.yml) runs the public exporter suite with three label replacements: empty text, unchanged input and the literal `xyzzy`. With the pinned tool installed, run `bun moon run foldkit-zloz:build` followed by `bun tools/mutant-cafe/mermaid-labels.ts "$(mktemp -d)"` to collect the verdicts and per-mutant JUnit reports.
 
 The [ELK routes advisory](../../.github/workflows/elk-routes-advisory.yml) replays an empty route, a single point at the origin, and a custom replacement that omits each section’s bends. With the pinned tool installed, run `bun moon run foldkit-zloz:build`, then `python3 -B tools/mutant-cafe/elk_routes.py "$(mktemp -d)"` to collect the layout suite’s control and three JUnit reports.
 

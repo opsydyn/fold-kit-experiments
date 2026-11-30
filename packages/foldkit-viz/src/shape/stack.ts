@@ -274,11 +274,9 @@ export function stack(
   applyOffset(series, order, offsetMode);
 
   // Return immutable output
-  return series.map(
-    (s): StackSeries => ({
-      key: s.key,
-      index: s.index,
-      bands: s.map((pt): StackBand => ({ y0: pt.y0, y1: pt.y1, data: pt.data })),
-    }),
-  );
+  return series.map((s): StackSeries => ({
+    key: s.key,
+    index: s.index,
+    bands: s.map((pt): StackBand => ({ y0: pt.y0, y1: pt.y1, data: pt.data })),
+  }));
 }

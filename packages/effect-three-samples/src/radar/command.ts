@@ -124,8 +124,8 @@ type LoadedTour = ReturnType<
 const readTour = (file: File) =>
   HtmlFiles.readAsText(file).pipe(
     Effect.map(tourFrom),
-    Effect.orElseSucceed(
-      (): LoadedTour => Message.FailedLoadTour({ reason: 'That file could not be read' }),
+    Effect.orElseSucceed((): LoadedTour =>
+      Message.FailedLoadTour({ reason: 'That file could not be read' }),
     ),
   );
 

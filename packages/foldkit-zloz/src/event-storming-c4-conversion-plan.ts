@@ -323,12 +323,10 @@ function createPlan<D extends ZlozModelDocument>(
         'child-not-c4',
         'Retained workshop or non-C4 members cannot become runtime elements implicitly; explicitly interpret them or detach them.',
       );
-    if (
-      !(
-        (parentArchitecture.role === 'software-system' && childArchitecture.role === 'container') ||
-        (parentArchitecture.role === 'container' && childArchitecture.role === 'component')
-      )
-    )
+    if (!(
+      (parentArchitecture.role === 'software-system' && childArchitecture.role === 'container') ||
+      (parentArchitecture.role === 'container' && childArchitecture.role === 'component')
+    ))
       return blocked(
         'incompatible-roles',
         'Declared C4 containment supports containers inside software-system groups and components inside container groups.',

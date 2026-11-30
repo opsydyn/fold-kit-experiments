@@ -58,7 +58,7 @@ export type Specimen = Readonly<{
 }>;
 
 const guardOf = (guard: EdgeGuard): StateFlowGuard =>
-  (({ Unguarded: 'unguarded', When: 'when', Otherwise: 'otherwise' }) as const)[guard._tag];
+  ({ Unguarded: 'unguarded', When: 'when', Otherwise: 'otherwise' } as const)[guard._tag];
 
 const edgeId = (edge: EdgeSummary): string =>
   [
@@ -167,24 +167,21 @@ export const defineSpecimen = <
   const json = Schema.fromJsonString(config.message);
   const encode = Schema.encodeSync(json);
   const decode = Schema.decodeUnknownOption(json);
-  const edges = machine.edges.map(
-    (edge): SpecimenEdge => ({
-      id: edgeId(edge),
-      from: edge.from,
-      messageTag: edge.messageTag,
-      target: edge.target,
-      guard: guardOf(edge.guard),
-      guardPosition: edge.guard._tag === 'Unguarded' ? undefined : edge.guard.position,
-    }),
-  );
+  const edges = machine.edges.map((edge): SpecimenEdge => ({
+    id: edgeId(edge),
+    from: edge.from,
+    messageTag: edge.messageTag,
+    target: edge.target,
+    guard: guardOf(edge.guard),
+    guardPosition: edge.guard._tag === 'Unguarded' ? undefined : edge.guard.position,
+  }));
   const found = explore(machine, config.examples);
   const livePath = Option.fromNullishOr(config.livePath);
-  const coverage = edges.flatMap(
-    (edge): ReadonlyArray<CoveragePath> =>
-      Option.match(Option.fromNullishOr(found.get(tripleOf(edge))), {
-        onNone: () => [],
-        onSome: (steps) => [{ edgeId: edge.id, steps }],
-      }),
+  const coverage = edges.flatMap((edge): ReadonlyArray<CoveragePath> =>
+    Option.match(Option.fromNullishOr(found.get(tripleOf(edge))), {
+      onNone: () => [],
+      onSome: (steps) => [{ edgeId: edge.id, steps }],
+    }),
   );
   const replay = (events: ReadonlyArray<string>): ReadonlyArray<Frame> =>
     events.reduce<Readonly<{ state: State; frames: ReadonlyArray<Frame> }>>(

@@ -932,19 +932,14 @@ export const draftingGrid = { level: -3.6, reach: 16, major: 4 } as const;
 const gridLine = (tokens: Tokens, at: number, along: 'x' | 'z'): SceneNode => {
   const { level, reach, major } = draftingGrid;
   const ends: ReadonlyArray<Vec3> = Match.value(along).pipe(
-    Match.when(
-      'x',
-      (): ReadonlyArray<Vec3> => [
-        [-reach, level, at],
-        [reach, level, at],
-      ],
-    ),
-    Match.orElse(
-      (): ReadonlyArray<Vec3> => [
-        [at, level, -reach],
-        [at, level, reach],
-      ],
-    ),
+    Match.when('x', (): ReadonlyArray<Vec3> => [
+      [-reach, level, at],
+      [reach, level, at],
+    ]),
+    Match.orElse((): ReadonlyArray<Vec3> => [
+      [at, level, -reach],
+      [at, level, reach],
+    ]),
   );
   return line({
     key: `grid:${along}:${at}`,

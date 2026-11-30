@@ -276,14 +276,12 @@ export function readyStorage(kit: ViewKit, seed: Readonly<Record<string, unknown
 
 export const realKit = (definitions: Kernel.Definitions, view: Domain.View.Any) =>
   Kernel.make(definitions).pipe(
-    Effect.map(
-      (kernel): ViewKit => ({
-        ...kernel.viewKit(view, () => Effect.void),
-        // No WebSocket readers in this storage fixture; push is never called.
-        push: () =>
-          Effect.die(
-            new FixtureBoundaryError({ message: 'Unexpected subscriber in storage fixture' }),
-          ),
-      }),
-    ),
+    Effect.map((kernel): ViewKit => ({
+      ...kernel.viewKit(view, () => Effect.void),
+      // No WebSocket readers in this storage fixture; push is never called.
+      push: () =>
+        Effect.die(
+          new FixtureBoundaryError({ message: 'Unexpected subscriber in storage fixture' }),
+        ),
+    })),
   );

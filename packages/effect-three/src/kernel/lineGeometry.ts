@@ -41,10 +41,11 @@ export const fillLineGeometry = <G extends LineSegmentsGeometry>(
 export const edgePoints = (geometry: BufferGeometry, threshold: number): ReadonlyArray<Vec3> => {
   const found = new EdgesGeometry(geometry, threshold);
   const position = found.getAttribute('position');
-  const points = Array.from(
-    { length: position.count },
-    (_, index): Vec3 => [position.getX(index), position.getY(index), position.getZ(index)],
-  );
+  const points = Array.from({ length: position.count }, (_, index): Vec3 => [
+    position.getX(index),
+    position.getY(index),
+    position.getZ(index),
+  ]);
   found.dispose();
   return points;
 };

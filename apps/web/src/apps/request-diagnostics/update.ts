@@ -61,11 +61,10 @@ const runMachine = (model: Model, message: Message, alreadyReported = false): Re
     model.explorer._tag === 'Loading'
       ? CancellationOutcome.Interrupted()
       : CancellationOutcome.NotFound();
-  const work = commands.flatMap(
-    ({ name }): ReadonlyArray<Command.Command<Message>> =>
-      name === 'FetchMetrics'
-        ? [FetchMetrics.make({})]
-        : [Command.interrupt(FetchMetrics), CancelMetrics.make({ outcome })],
+  const work = commands.flatMap(({ name }): ReadonlyArray<Command.Command<Message>> =>
+    name === 'FetchMetrics'
+      ? [FetchMetrics.make({})]
+      : [Command.interrupt(FetchMetrics), CancelMetrics.make({ outcome })],
   );
   return {
     model: withCharts,

@@ -412,7 +412,7 @@ build time, and read-only. It becomes relevant once the radar takes input, for e
 - **Effect: the blocker.** The domain client is browser code that must share FoldKit's
   Effect, and FoldKit pins exactly `4.0.0`. Alchemy's repository makes FoldKit and the
   domain work together by overriding Effect for the whole workspace (`overrides: effect:
-4.0.5`, with `foldkit ^0.169.0`), which runs FoldKit on an Effect it doesn't declare.
+  4.0.5`, with `foldkit ^0.169.0`), which runs FoldKit on an Effect it doesn't declare.
   - A spike installed the package with Effect forced to 4.0.0: its source typechecks
     against 4.0.0. The only errors were in `alchemy`'s own declarations, which want
     `@effect/platform-node` and Node's types.

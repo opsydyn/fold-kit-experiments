@@ -71,7 +71,7 @@ function validIcon(bytes: Uint8Array, mediaType: MediaType) {
     )
       return false;
     let imageData = false;
-    for (let offset = 8; offset + 12 <= bytes.length; ) {
+    for (let offset = 8; offset + 12 <= bytes.length;) {
       const length = view.getUint32(offset);
       const chunk = view.getUint32(offset + 4);
       const next = offset + length + 12;
@@ -91,7 +91,7 @@ function validIcon(bytes: Uint8Array, mediaType: MediaType) {
     return false;
   let picture = false;
   let offset = 12;
-  for (; offset + 8 <= bytes.length; ) {
+  for (; offset + 8 <= bytes.length;) {
     const chunk = view.getUint32(offset);
     const length = view.getUint32(offset + 4, true);
     const start = offset + 8;

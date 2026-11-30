@@ -420,15 +420,15 @@ Pure functions for the overlays and density views data-science charts need.
 All skip non-finite values; the web app's `/data-science` page uses each one.
 
 ```ts
+import { cellGeometry } from '@opsydyn/foldkit-viz/chart/cells';
+import { hexbin, rectBins } from '@opsydyn/foldkit-viz/math/bin2d';
+import { lttb, m4 } from '@opsydyn/foldkit-viz/math/downsample';
 import {
   linearRegression,
   loess,
   polynomialRegression,
 } from '@opsydyn/foldkit-viz/math/regression';
 import { ecdf, movingWindow, qqNormal } from '@opsydyn/foldkit-viz/math/stats';
-import { hexbin, rectBins } from '@opsydyn/foldkit-viz/math/bin2d';
-import { cellGeometry } from '@opsydyn/foldkit-viz/chart/cells';
-import { lttb, m4 } from '@opsydyn/foldkit-viz/math/downsample';
 
 const fit = linearRegression(rows, { x: (r) => r.dose, y: (r) => r.response });
 fit.interval(5); // { fit, lower, upper }: the 95% confidence interval for the mean at x = 5
@@ -459,8 +459,8 @@ The spec holds no functions, so a server, a notebook or a language model can wri
 it, and it renders the same everywhere.
 
 ```ts
-import { compilePlot } from '@opsydyn/foldkit-viz/plot';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
+import { compilePlot } from '@opsydyn/foldkit-viz/plot';
 
 const geometry = compilePlot({
   width: 720,
@@ -487,7 +487,7 @@ const geometry = compilePlot({
 - Line transforms: `regression` (with its confidence band), `loess`, `window` and
   `downsample`, alone or chained in order; area takes `window`.
 - Errors name the spec path, such as `marks[0].x: field "dosage" is missing from
-the data`.
+  the data`.
 - `compilePlot` is pure and framework-free; `effect-ui/plot` renders the result as
   an accessible SVG with a legend. The web app's `/plot-grammar` page shows each
   chart beside its spec, and ships no JavaScript.
@@ -499,9 +499,9 @@ one packed graphic of typed arrays instead of a circle per row; paint it on a
 canvas and draw hover feedback in an SVG overlay above it.
 
 ```ts
-import { compilePlot, indexPlot, pointerToPlot } from '@opsydyn/foldkit-viz/plot';
 import { paintCanvas } from '@opsydyn/foldkit-viz/canvas/plot';
 import { plotCanvas } from '@opsydyn/foldkit-viz/effect-ui/plot';
+import { compilePlot, indexPlot, pointerToPlot } from '@opsydyn/foldkit-viz/plot';
 
 const geometry = compilePlot({
   width: 720,
@@ -700,10 +700,10 @@ demo in the web app's gallery that sits on axes is now a spec.
 ## Keyboard and accessibility (0.18.0+)
 
 ```ts
-import { chartCommandOf, targetAfter } from '@opsydyn/foldkit-viz/interaction/keyboard';
 import { chartKeyDown, chartKeyDownFocus } from '@opsydyn/foldkit-viz/effect-ui/keyboard';
-import { compilePlot, describePlot, plotTable } from '@opsydyn/foldkit-viz/plot';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
+import { chartCommandOf, targetAfter } from '@opsydyn/foldkit-viz/interaction/keyboard';
+import { compilePlot, describePlot, plotTable } from '@opsydyn/foldkit-viz/plot';
 
 // A chart's targets step with the keys a listbox uses.
 h.div.on(
@@ -903,9 +903,9 @@ Any compiled plot renders to a string or an image, with no FoldKit, Effect or
 DOM: for a file, a server response, an image pipeline or a notebook.
 
 ```ts
+import { plotPng } from '@opsydyn/foldkit-viz/canvas/image';
 import { compilePlot, plotTable } from '@opsydyn/foldkit-viz/plot';
 import { plotHtml, plotSvg } from '@opsydyn/foldkit-viz/svg/plot';
-import { plotPng } from '@opsydyn/foldkit-viz/canvas/image';
 
 const geometry = compilePlot(spec);
 await Bun.write('chart.svg', plotSvg(geometry, { theme: 'dark' }));
@@ -1022,8 +1022,8 @@ activation and removal. The component owns the request and its lifetime.
 ## Quick start
 
 ```typescript
-import { linear, linearTicks } from '@opsydyn/foldkit-viz/math/scale';
 import { extent } from '@opsydyn/foldkit-viz/math/array';
+import { linear, linearTicks } from '@opsydyn/foldkit-viz/math/scale';
 import { line } from '@opsydyn/foldkit-viz/shape/line';
 
 const values = [10, 45, 23, 88, 67];
@@ -1043,8 +1043,8 @@ const pathD = line(points, { curve: 'catmullRom' });
 Use `math/tween` with Effect UI's `HtmlSubscription.onAnimationFrame` for smooth transitions.
 
 ```typescript
-import { tweenCreate, tweenStep, tweenValue, allTweensDone } from '@opsydyn/foldkit-viz/math/tween';
 import { HtmlSubscription } from '@effect/ui/html';
+import { tweenCreate, tweenStep, tweenValue, allTweensDone } from '@opsydyn/foldkit-viz/math/tween';
 
 // In model.ts
 const tween = tweenCreate(600 /* ms */, easeOutCubic);
@@ -1127,8 +1127,8 @@ Non-finite values, invalid frames, duplicate datum keys and domains that omit
 zero or an endpoint throw `RangeError`. Colours remain a renderer concern.
 
 ```ts
-import { wordCloud } from '@opsydyn/foldkit-viz/layout/wordcloud';
 import { wrapText } from '@opsydyn/foldkit-viz/layout/text';
+import { wordCloud } from '@opsydyn/foldkit-viz/layout/wordcloud';
 
 const measured = [{ id: 'geometry', text: 'Geometry', width: 180, height: 32 }];
 const cloud = wordCloud(
@@ -1186,8 +1186,8 @@ uses the six numeric fields of SVG `getScreenCTM()`; obtain it at your runtime b
 
 ```typescript
 import { clientToLocal } from '@opsydyn/foldkit-viz/interaction/coordinates';
-import { constrainDomain, zoomDomain, panDomain } from '@opsydyn/foldkit-viz/interaction/viewport';
 import { nearestByX } from '@opsydyn/foldkit-viz/interaction/inspection';
+import { constrainDomain, zoomDomain, panDomain } from '@opsydyn/foldkit-viz/interaction/viewport';
 
 const point = clientToLocal({ x: 30, y: 60 }, { a: 2, b: 0, c: 0, d: 3, e: 10, f: 30 });
 const viewport = constrainDomain([-2, 3], [0, 10], 1); // [0, 5]

@@ -26,6 +26,7 @@ cd experiments/zloz-likec4
 
 ```js
 import { readFile } from 'node:fs/promises';
+
 import { importLikeC4 } from './import.mjs';
 
 const result = importLikeC4(await readFile('/tmp/likec4.json', 'utf8'), 'context');

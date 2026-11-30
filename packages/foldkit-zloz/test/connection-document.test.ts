@@ -193,9 +193,11 @@ test('v2 retains existing nested world geometry, portless boundaries and declare
     ...source.graph,
     nodes: [
       group,
-      ...source.graph.nodes.map(
-        (node): ZlozNode => ({ ...node, parentId: 'frame', extent: 'parent' }),
-      ),
+      ...source.graph.nodes.map((node): ZlozNode => ({
+        ...node,
+        parentId: 'frame',
+        extent: 'parent',
+      })),
     ],
   };
   const captured = captureConnectionDocument({

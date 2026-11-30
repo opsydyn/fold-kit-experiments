@@ -18,8 +18,8 @@ for work like this ([ADR-007](007-physics-as-a-pose-source.md)).
 ## Decision
 
 - **A label is a node.** `label({ key, text, font, fontSize, color, fillOpacity, anchorX,
-anchorY, maxWidth, lineHeight, letterSpacing, textAlign, outlineWidth, outlineColor,
-outlineOpacity, outlineBlur, interactive, … })` with Drei's defaults (size 1, anchored
+  anchorY, maxWidth, lineHeight, letterSpacing, textAlign, outlineWidth, outlineColor,
+  outlineOpacity, outlineBlur, interactive, … })` with Drei's defaults (size 1, anchored
   centre and middle). Its transform, transitions and behaviours apply to a wrapper group,
   as a borrowed model's do.
 - **An engine draws it.** `LabelEngine.create(label, ready)` returns the object to show,

@@ -54,6 +54,7 @@ Create `packages/foldkit-viz/test/selection.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'bun:test';
+
 import {
   clampSelection,
   intervalSelection,
@@ -214,6 +215,7 @@ Create apps/web/src/apps/histogram-brush/update.test.ts. Seed existing chart bou
 
 ```ts
 import { describe, expect, it } from 'vitest';
+
 import * as Histogram from '../../ui/histogram-chart';
 import * as Scatter from '../../ui/scatter-chart';
 import { GotHistogramMessage, GotScatterMessage } from './message';

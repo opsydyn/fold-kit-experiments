@@ -218,25 +218,23 @@ export function groupInspectorEntriesV3(
       ? [
           text(edge.label ?? edge.id),
           operation('Delete connection', { operation: 'delete', nodeIds: [], edgeIds: [edge.id] }),
-          ...(['source', 'target'] as const).map(
-            (end): GroupInspectorEntryV3 => ({
-              type: 'reconnect',
-              end,
-              actions: nodes.flatMap((node) =>
-                node.ports.map((port) =>
-                  action(`${node.label}: ${port.label ?? port.id}`, {
-                    type: 'ConnectionEditRequested',
-                    edit: {
-                      operation: 'reconnect',
-                      edgeId: edge.id,
-                      end,
-                      endpoint: { node: node.id, port: port.id },
-                    },
-                  }),
-                ),
+          ...(['source', 'target'] as const).map((end): GroupInspectorEntryV3 => ({
+            type: 'reconnect',
+            end,
+            actions: nodes.flatMap((node) =>
+              node.ports.map((port) =>
+                action(`${node.label}: ${port.label ?? port.id}`, {
+                  type: 'ConnectionEditRequested',
+                  edit: {
+                    operation: 'reconnect',
+                    edgeId: edge.id,
+                    end,
+                    endpoint: { node: node.id, port: port.id },
+                  },
+                }),
               ),
-            }),
-          ),
+            ),
+          })),
         ]
       : []),
   ];

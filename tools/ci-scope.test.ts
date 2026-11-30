@@ -1,6 +1,14 @@
 import { expect, test } from 'bun:test';
 
-import { argumentFor, scopeOf, shareFrom, shareOf, type Checkout, type Scope } from './ci-scope';
+import {
+  argumentFor,
+  queryEnvironment,
+  scopeOf,
+  shareFrom,
+  shareOf,
+  type Checkout,
+  type Scope,
+} from './ci-scope';
 
 const pullRequest: Checkout = {
   event: 'pull_request',
@@ -103,4 +111,22 @@ test('the share is read from the command line', () => {
   });
   expect(shareFrom(['--only'])).toEqual({ kind: 'whole' });
   expect(shareFrom(['--other', 'zloz-team'])).toEqual({ kind: 'whole' });
+});
+
+test("moon is asked without CI set, and against the merge commit's first parent", () => {
+  // With CI set to anything, moon 2.6 calls every `runInCI: always` task affected,
+  // which is every task here: a one-file pull request was scoped to all 31 projects.
+  const env = queryEnvironment({
+    CI: 'true',
+    GITHUB_ACTIONS: 'true',
+    MOON_BASE: 'HEAD',
+    MOON_CACHE: 'read-write',
+  });
+  expect(env).toEqual({
+    GITHUB_ACTIONS: 'true',
+    MOON_BASE: 'HEAD^1',
+    MOON_CACHE: 'read-write',
+    MOON_HEAD: 'HEAD',
+  });
+  expect(Object.keys(queryEnvironment({ CI: 'false' }))).not.toContain('CI');
 });

@@ -5833,6 +5833,13 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await owner
         .getByLabel(`${field} unknown reason`, { exact: true })
         .fill('Team discovery pending');
+    // Each save names its own trace in a W3C header, which the Worker's write joins.
+    const traces: string[] = [];
+    for (const page of [owner, editor])
+      page.on('request', (sent) => {
+        if (sent.method() === 'POST' && sent.url().endsWith('/assessments'))
+          traces.push(sent.headers().traceparent ?? 'none');
+      });
     await owner.getByRole('button', { name: 'Save shared assessment', exact: true }).click();
     await browserExpect(panel(owner).locator('[data-assessment-revision]')).toHaveAttribute(
       'data-assessment-revision',
@@ -5873,6 +5880,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       'data-assessment-revision',
       '2',
     );
+    expect(traces).toHaveLength(2);
+    for (const header of traces) expect(header).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
+    expect(traces[0]?.slice(3, 35)).not.toBe(traces[1]?.slice(3, 35));
     await viewer
       .getByRole('button', { name: 'Load shared assessment (discard draft)', exact: true })
       .click();

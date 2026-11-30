@@ -6793,5 +6793,26 @@
         "outcome": "caught"
       }
     ]
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 1,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46420955407,
+    "attempt": 1,
+    "commit": "68ce7958c8d2457c02f2f04d47f018eb20a362ed",
+    "startedAt": "2026-11-30T12:40:53Z",
+    "reportSha256": "efcb56546351e161b204e877c5f9405880c894d7adef369b91143cb52ed92432",
+    "entries": [
+      {
+        "id": "0e635f4a95f1cfd8b80f40f8",
+        "file": "src/apps/mutant-field-guide/portrait.ts",
+        "fn": "portrait",
+        "genre": "FnValue",
+        "line": 6,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

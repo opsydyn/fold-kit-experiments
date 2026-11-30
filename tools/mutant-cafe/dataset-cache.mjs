@@ -30,12 +30,13 @@ const list = spawnSync(tool, ['--file', file, '--list', '--format', 'json'], {
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 if (list.status !== 0) throw new Error('Candidate discovery failed');
-const generated = JSON.parse(list.stdout).mutants.filter((m) => m.functionName === 'datasetKey');
+const { mutants, idEpoch, toolVersion, typescriptVersion } = JSON.parse(list.stdout);
+const generated = mutants.filter((m) => m.functionName === 'datasetKey');
 const ids = generated
   .map((m) => m.id)
   .sort()
   .join(',');
-if (ids !== '6698fec9e622251cab98e20b,80e8c62ae302486a476327cc') {
+if (ids !== '47831490db3b228b2929bbd5,bfee1b67857e982c0d821dc5') {
   throw new Error('The pinned datasetKey candidates changed: ' + ids);
 }
 
@@ -118,6 +119,9 @@ writeFileSync(
   JSON.stringify(
     {
       schemaVersion: 2,
+      idEpoch,
+      toolVersion,
+      typescriptVersion,
       root: pkg,
       selected: results.length,
       budgetSkipped: 0,

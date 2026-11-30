@@ -67,3 +67,20 @@ it('shows the archived custom replay description on the Dataset Explorer specime
   );
   expect(records.get(workspace + '/' + entry.id)?.note).toBe(entry.description);
 });
+
+it('keeps legacy links and separates generated IDs across epochs while retaining custom history', async () => {
+  const original = seed[0]!;
+  const entry = original.entries[0]!;
+  const custom = { ...entry, id: 'a'.repeat(24), genre: 'CustomStationOnly' };
+  const entries = [entry, custom];
+  const runs = [
+    { ...original, entries },
+    { ...original, entries, attempt: 2, idEpoch: 1 },
+    { ...original, entries, attempt: 3, idEpoch: 1 },
+  ];
+  const { records, offline } = await loadGuide(async () => Response.json(runs));
+  expect(offline).toBe(false);
+  expect(records.get(entry.id)?.observations).toHaveLength(1);
+  expect(records.get('epoch-1/' + entry.id)?.observations).toHaveLength(2);
+  expect(records.get(custom.id)?.observations).toHaveLength(3);
+});

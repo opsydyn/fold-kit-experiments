@@ -13,7 +13,7 @@ def discover(package, file, *, tsconfig=None):
     if tsconfig is not None:
         args.extend(["--tsconfig", tsconfig])
     output = subprocess.check_output(args, cwd=package)
-    return json.loads(output)["mutants"]
+    return json.loads(output)
 
 
 def run_tests(scratch, test, report):
@@ -33,10 +33,11 @@ def run_tests(scratch, test, report):
     return names, failed
 
 
-def replay(package, file, test, candidates, output, fixtures=()):
+def replay(package, file, test, candidates, output, fixtures=(), *, tsconfig=None):
     output.mkdir(parents=True, exist_ok=True)
     source = (package / file).read_text().encode("utf-16-le")
-    mutants = candidates(source)
+    listing = discover(package, file, tsconfig=tsconfig)
+    mutants = candidates(source, listing["mutants"])
     results = []
     with TemporaryDirectory(prefix="bun-mutation-") as directory:
         scratch = Path(directory) / package.name
@@ -63,5 +64,6 @@ def replay(package, file, test, candidates, output, fixtures=()):
             results.append(dict(mutant=mutant, outcome=outcome, failingTests=failed))
             print(mutant["description"], outcome)
     (output / "outcomes.json").write_text(json.dumps(dict(
-        schemaVersion=2, root=str(package), selected=len(results), budgetSkipped=0, results=results
+        schemaVersion=2, idEpoch=listing["idEpoch"], toolVersion=listing["toolVersion"],
+        typescriptVersion=listing["typescriptVersion"], root=str(package), selected=len(results), budgetSkipped=0, results=results
     ), indent=2) + "\n")

@@ -172,6 +172,7 @@ const Detail = Html.component({
   message: Schema.Never,
 }).make({
   init: () => null,
+  update: ($) => $.model,
   view: (h) => {
     if (breaks.detail) throw new Broken({ where: 'view' });
     return h.p('Detail');
@@ -184,6 +185,7 @@ const Page = Html.component({
   message: Schema.Never,
 }).make({
   init: () => null,
+  update: ($) => $.model,
   view: (h) => h.div.children(h.h1('Page'), Detail(h, { fallback: () => h.p('Unavailable') })),
 });
 
@@ -203,7 +205,8 @@ test('a child that fails on the server, with no client directive, stops a build 
   await expect(renderToStaticMarkup.call(prerendering, Page, {}, {}, undefined)).rejects.toThrow(
     'Page failed on the server at /Page/Detail[] and has no client directive.',
   );
-  const served = await logging.renderToStaticMarkup(Page, {}, {}, undefined);
+  const { renderToStaticMarkup: renderLogged } = logging;
+  const served = await renderLogged(Page, {}, {}, undefined);
   breaks.detail = false;
   silenced.mockRestore();
   expect(served.html).toContain('Unavailable');

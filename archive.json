@@ -9671,7 +9671,10 @@
         "outcome": "caught",
         "description": "Custom replay: drop every bend while retaining the endpoints of each ELK section."
       }
-    ]
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   },
   {
     "workspace": "packages/astro-effect-ui",

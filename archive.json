@@ -9327,6 +9327,27 @@
     ]
   },
   {
+    "workspace": "apps/web",
+    "selected": 1,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46449550491,
+    "attempt": 1,
+    "commit": "98d1b99bd21495528df82c7024984775ef29ad59",
+    "startedAt": "2026-11-30T15:22:24Z",
+    "reportSha256": "5acbe8fa53d3304736294f1c0552a90dd77eb4ee336a128c3fbd83b7ab4ececd",
+    "entries": [
+      {
+        "id": "7494ab202a92e24f7f56ef06",
+        "file": "src/apps/mutant-field-guide/archive.ts",
+        "fn": "fieldGuide",
+        "genre": "FnValue",
+        "line": 49,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "apps/zloz-demo",
     "selected": 9,
     "budgetSkipped": 7,

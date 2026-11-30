@@ -7172,6 +7172,115 @@
     ]
   },
   {
+    "workspace": "apps/web",
+    "selected": 12,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46427209218,
+    "attempt": 1,
+    "commit": "746d126bb78f13fe8737e5634b26904c263bc6bd",
+    "startedAt": "2026-11-30T13:19:18Z",
+    "reportSha256": "b2588a88cdc57e3ef3b298ed988eccaf37651b88037d064eaf43aee36f0eec87",
+    "entries": [
+      {
+        "id": "0441fcae435b04bd55212946",
+        "file": "src/apps/earthquake-globe/view.ts",
+        "fn": "row",
+        "genre": "FnValue",
+        "line": 179,
+        "outcome": "caught"
+      },
+      {
+        "id": "a9c81125e56231d38bbf0780",
+        "file": "src/apps/earthquake-globe/view.ts",
+        "fn": "row",
+        "genre": "FnValue",
+        "line": 179,
+        "outcome": "caught"
+      },
+      {
+        "id": "c87412a93343b2cd85241835",
+        "file": "src/apps/earthquake-globe/view.ts",
+        "fn": "row",
+        "genre": "FnValue",
+        "line": 179,
+        "outcome": "caught"
+      },
+      {
+        "id": "4283ffe19d1f42ee70251d3c",
+        "file": "src/apps/functional-ai-radar/view.ts",
+        "fn": "row",
+        "genre": "FnValue",
+        "line": 239,
+        "outcome": "caught"
+      },
+      {
+        "id": "4ceeb9811a811690fb163380",
+        "file": "src/apps/functional-ai-radar/view.ts",
+        "fn": "row",
+        "genre": "FnValue",
+        "line": 239,
+        "outcome": "caught"
+      },
+      {
+        "id": "88c9a1bc892e7ee4ed2b8b1f",
+        "file": "src/apps/functional-ai-radar/view.ts",
+        "fn": "row",
+        "genre": "FnValue",
+        "line": 239,
+        "outcome": "caught"
+      },
+      {
+        "id": "0a61d8363d632d0cab478e5f",
+        "file": "src/apps/stateflow/view.ts",
+        "fn": "eventRow",
+        "genre": "FnValue",
+        "line": 540,
+        "outcome": "caught"
+      },
+      {
+        "id": "1be3d1262fb29dba8a3a93ce",
+        "file": "src/apps/stateflow/view.ts",
+        "fn": "eventRow",
+        "genre": "FnValue",
+        "line": 540,
+        "outcome": "caught"
+      },
+      {
+        "id": "22997848204b7122e237ae24",
+        "file": "src/apps/stateflow/view.ts",
+        "fn": "eventRow",
+        "genre": "FnValue",
+        "line": 540,
+        "outcome": "caught"
+      },
+      {
+        "id": "0980659484cac0d0cd176b83",
+        "file": "src/apps/stateflow/view.ts",
+        "fn": "railView",
+        "genre": "FnValue",
+        "line": 606,
+        "outcome": "caught"
+      },
+      {
+        "id": "af28256d06f6f6f01feca2ea",
+        "file": "src/apps/stateflow/view.ts",
+        "fn": "railView",
+        "genre": "FnValue",
+        "line": 606,
+        "outcome": "caught"
+      },
+      {
+        "id": "e3acfbcfa82759f7ee751166",
+        "file": "src/apps/stateflow/view.ts",
+        "fn": "railView",
+        "genre": "FnValue",
+        "line": 606,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/foldkit-zloz-mermaid",
     "selected": 3,
     "budgetSkipped": 0,

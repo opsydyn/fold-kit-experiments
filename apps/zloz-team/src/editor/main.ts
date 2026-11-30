@@ -2387,7 +2387,7 @@ const iconPickerToggleView = (h: Html.H<Message>, open: boolean, disabled: boole
   h.button
     .attr('type', 'button')
     .disabled(disabled)
-    .attr('aria-expanded', String(open))
+    .attr('aria-expanded', open ? 'true' : 'false')
     .on('click', Message.ToggledIconPicker())
     .children('Node icon');
 const canvasEvent = (event: EditorEvent) => Message.ObservedEditorInput({ event });
@@ -2426,7 +2426,7 @@ function overviewToggleView(h: Html.H<Message>, open: boolean, enabled: boolean)
     .attr('type', 'button')
     .disabled(!enabled)
     .attr('aria-controls', 'board-overview')
-    .attr('aria-expanded', String(open))
+    .attr('aria-expanded', open ? 'true' : 'false')
     .on('click', Message.ToggledOverview())
     .children('Overview');
 }
@@ -2970,7 +2970,7 @@ function boardControlsView(
       .disabled(accessEnded)
       .id(`board-${rail}-toggle`)
       .attr('aria-controls', `board-${rail}`)
-      .attr('aria-expanded', String(open))
+      .attr('aria-expanded', open ? 'true' : 'false')
       .on('click', Message.ToggledBoardRail({ rail }))
       .children(label);
   return h.div.class('board-controls').children(
@@ -2981,7 +2981,7 @@ function boardControlsView(
       .attr('type', 'button')
       .disabled(accessEnded)
       .attr('aria-controls', 'board-find')
-      .attr('aria-expanded', String(findOpen))
+      .attr('aria-expanded', findOpen ? 'true' : 'false')
       .on('click', findOpen ? Message.ClosedFind() : Message.OpenedFind())
       .children('Find'),
     h.button

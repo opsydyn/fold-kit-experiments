@@ -178,7 +178,7 @@ function inspection(
 
 function row(event: Earthquake, model: Model, h: Html.H<Message>): View.Content<Message> {
   return h.tr
-    .attr('aria-selected', String(event.id === model.selectedId))
+    .attr('aria-selected', event.id === model.selectedId ? 'true' : 'false')
     .key(event.id)
     .children(
       h.td.children(

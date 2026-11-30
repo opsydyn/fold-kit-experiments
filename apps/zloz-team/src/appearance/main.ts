@@ -162,7 +162,7 @@ function view(h: Html.H<Message>, model: Model) {
                 type: 'button',
                 title: `Use ${preference} theme`,
                 'aria-label': `${label} theme`,
-                'aria-pressed': String(model.preference === preference),
+                'aria-pressed': model.preference === preference ? 'true' : 'false',
               })
               .on('click', Message.SelectedThemePreference({ preference }))
               .children(label);

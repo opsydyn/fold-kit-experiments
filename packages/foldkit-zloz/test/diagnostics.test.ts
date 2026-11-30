@@ -104,7 +104,7 @@ async function render(state: EditorState, options: Options = {}) {
       diagnostic.overview ? historyMinimap(h, state, ({ type }) => type) : null,
       h.button
         .attr('data-flow-connections-toggle', '')
-        .attr('aria-expanded', String(state.connectionsExpanded ?? false))
+        .attr('aria-expanded', (state.connectionsExpanded ?? false) ? 'true' : 'false')
         .children('Connections'),
       diagnostic.connectionList || state.connectionsExpanded
         ? h.div

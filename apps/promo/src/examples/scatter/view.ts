@@ -113,7 +113,10 @@ export const view = (h: Html.H<Message>, model: Model) => {
                 ] as const
               ).map(([group, label]) =>
                 h.button
-                  .attrs({ type: 'button', 'aria-pressed': String(model.settings.group === group) })
+                  .attrs({
+                    type: 'button',
+                    'aria-pressed': model.settings.group === group ? 'true' : 'false',
+                  })
                   .on('click', Message.SelectedGroup({ group }))
                   .children(label),
               ),

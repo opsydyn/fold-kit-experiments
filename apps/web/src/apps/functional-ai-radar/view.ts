@@ -239,7 +239,7 @@ function row(
 ): View.Content<Message> {
   const selected = model.selection._tag === 'Selected' && model.selection.id === entry.id;
   return h.tr
-    .attrs({ 'data-entry-id': entry.id, 'aria-selected': String(selected) })
+    .attrs({ 'data-entry-id': entry.id, 'aria-selected': selected ? 'true' : 'false' })
     .key(entry.id)
     .children(
       h.td.children(String(displayNumber)),

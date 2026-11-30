@@ -220,7 +220,7 @@ export function nodeView<Message>(
               .attr('type', 'button')
               .attr('data-flow-no-drag', '')
               .attr('aria-label', `${collapsed ? 'Expand' : 'Collapse'} ${node.label}`)
-              .attr('aria-expanded', String(!collapsed))
+              .attr('aria-expanded', !collapsed ? 'true' : 'false')
               .disabled(editor.gesture.type !== 'idle')
               .on('click', toggle(node.id))
               .children(collapsed ? 'Expand' : 'Collapse')
@@ -238,7 +238,7 @@ export function nodeView<Message>(
               .attr('aria-label', `More actions for ${node.label}`)
               .attr(
                 'aria-expanded',
-                String(editor.context?.kind === 'node' && editor.context.id === node.id),
+                editor.context?.kind === 'node' && editor.context.id === node.id ? 'true' : 'false',
               )
               .disabled(editor.gesture.type !== 'idle')
               .on('click', options.nodeContextAction(node))
@@ -302,7 +302,7 @@ function nodeTitle<M>(
     .attr('title', selectionDisabledReason ?? moveDisabledReason)
     .attr('data-flow-move-locked', moveDisabledReason === undefined ? undefined : '')
     .disabled(selectionDisabledReason !== undefined)
-    .attr('aria-pressed', String(selected))
+    .attr('aria-pressed', selected ? 'true' : 'false')
     .style({
       inset,
       width,

@@ -54,7 +54,7 @@ test('a packed consumer imports both entries in Node/Bun and resolves public typ
         '--no-audit',
         '--no-fund',
         archive,
-        '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4',
+        '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263',
         'effect@4.1.6',
       ],
       { cwd: directory, maxBuffer: 1024 * 1024 },

@@ -83,7 +83,7 @@ function socketButton<M>(
     .attr('data-custom-intent', customIntent ? end : undefined)
     .attr('data-target', target ? 'true' : undefined)
     .attr('aria-label', label)
-    .attr('aria-pressed', String(active))
+    .attr('aria-pressed', active ? 'true' : 'false')
     .attr('aria-describedby', describedBy)
     .attr('title', reason ?? undefined)
     .disabled(reason !== null)

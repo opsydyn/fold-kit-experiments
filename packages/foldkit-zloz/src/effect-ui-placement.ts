@@ -68,7 +68,7 @@ export function placementPaletteEntry<M>(
         .attr('aria-label', entry.label)
         .attr('data-zloz-palette-entry', entry.id)
         .attr('data-zloz-palette-selected', String(entry.selected))
-        .attr('aria-pressed', String(entry.selected))
+        .attr('aria-pressed', entry.selected ? 'true' : 'false')
         .attr('title', entry.reason ?? 'Drag onto the canvas or use the keyboard.')
         .disabled(entry.reason !== null)
         .children(children),

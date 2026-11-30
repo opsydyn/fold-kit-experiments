@@ -382,7 +382,7 @@
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
         "@effect/platform-browser": "4.1.6",
-        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
+        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
         "@fontsource/inter": "5.3.0",
         "@microsoft/api-extractor": "7.59.4",
         "@opsydyn/effect-three": "workspace:*",
@@ -534,7 +534,7 @@
       "version": "1.0.0",
       "devDependencies": {
         "@duckdb/node-api": "2.0.0-r.1",
-        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
+        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
         "@opsydyn/effect-three": "workspace:*",
         "@opsydyn/testing": "workspace:*",
         "@types/node": "^22.0.0",
@@ -576,7 +576,7 @@
       "version": "0.11.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
-        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
+        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
         "@types/node": "^22.0.0",
         "bun-types": "^1.3.14",
         "effect": "4.1.6",
@@ -686,7 +686,7 @@
       "version": "0.11.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
-        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
+        "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
         "@opsydyn/foldkit-zloz": "workspace:*",
         "@types/node": "^22.0.0",
         "bun-types": "^1.3.14",
@@ -709,7 +709,7 @@
     },
   },
   "patchedDependencies": {
-    "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4": "patches/@effect%2Fui@https%3A%2F%2Fpkg.pr.new%2FEffect-TS%2Fui%2F@effect%2Fui@1b89db4.patch",
+    "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263": "patches/@effect%2Fui@https%3A%2F%2Fpkg.pr.new%2FEffect-TS%2Fui%2F@effect%2Fui@6679263.patch",
   },
   "catalog": {
     "@arethetypeswrong/cli": "0.18.5",
@@ -724,9 +724,9 @@
     "@effect/platform-browser": "4.1.6",
     "@effect/platform-bun": "4.1.6",
     "@effect/platform-node": "4.1.6",
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
-    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@1b89db4",
-    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@1b89db4",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@6679263",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@6679263",
     "@effect/vitest": "4.1.6",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/b612": "5.3.0",
@@ -1060,11 +1060,11 @@
 
     "@effect/sql-d1": ["@effect/sql-d1@4.1.2", "", { "dependencies": { "@cloudflare/workers-types": "^5.20261031.1" }, "peerDependencies": { "effect": "^4.1.2" } }, "sha512-7uzFwDg/SQali/+Edp6H/t0nQSXtdDsNO8dHkC8xl45/YITJ6F5Os0pBZdXMCdtqehekhDM3qzTtJut4rLGcEA=="],
 
-    "@effect/ui": ["@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4", { "peerDependencies": { "effect": "^4.1.4" } }, "sha512-HpNxFSE0KR1OJPRHcv/4KF2TcrkxW6c8GThRN5LbcZERwKtzebXWeCw3HP4BxfLT3gygkWdSHQld/z9gtJ0WwA=="],
+    "@effect/ui": ["@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263", { "peerDependencies": { "effect": "^4.1.4" } }, "sha512-6me3Hc4i3BleHBD3UOKr3fdH2nZegOQ0RvxquNiNM//os0NCO3nyMDiToBWOkhgFYPpx01L5VXGqEdSbp91MaQ=="],
 
-    "@effect/ui-devtools": ["@effect/ui-devtools@https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@1b89db4", { "peerDependencies": { "@effect/platform-node": "^4.1.4", "@effect/ui": "^0.0.0", "@effect/ui-kit": "^0.0.0", "effect": "^4.1.4" }, "optionalPeers": ["@effect/platform-node"], "bin": { "effect-ui-devtools": "./dist/node/internal/bin.js" } }, "sha512-fl/2/7KhV64yY8Xkmqaii0Kzf7eUlOZ4LC/7qWZrsMxkZN9gsB1M3wRW94TnplYJ6iN0Evwpy6AbeXMVOGTeVw=="],
+    "@effect/ui-devtools": ["@effect/ui-devtools@https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@6679263", { "peerDependencies": { "@effect/platform-node": "^4.1.4", "@effect/ui": "^0.0.0", "@effect/ui-kit": "^0.0.0", "effect": "^4.1.4" }, "optionalPeers": ["@effect/platform-node"], "bin": { "effect-ui-devtools": "./dist/node/internal/bin.js" } }, "sha512-iY9Ehb7N3aDKWca4xYiJ5AF0S8O5J7eBl2gNLrZbkJ/9m31wlSGD2wAgjXC0j/U6ai7A4MepJdjSjWD/1n0Ofg=="],
 
-    "@effect/ui-kit": ["@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@1b89db4", { "peerDependencies": { "@effect/ui": "^0.0.0", "effect": "^4.1.6" } }, "sha512-jP/tg12PeqR0m7he8dSXLjkWUkwP79XCsCib7nEqF1W+ptg2QuhyD5xzizCyr3oVkSY8Mms0ab3TZZOyUQUGTQ=="],
+    "@effect/ui-kit": ["@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@6679263", { "peerDependencies": { "@effect/ui": "^0.0.0", "effect": "^4.1.6" } }, "sha512-BO8w0AeHop+pTbVKeQt6Y/TzCxGykXEWZE+IUc8a57jVch6mmE8dcxOJLaG0ON/rLBpAiHdA1p9I9P6fUyuM4Q=="],
 
     "@effect/vitest": ["@effect/vitest@4.1.6", "", { "peerDependencies": { "effect": "^4.1.6", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-Knb13gPhDbtOuNUnPXE/Sl+UvrKFHRATwU2vy+DGQCpjK1yI3oy1feQo1g2X8ZdOdc63sJB7HJXCMNsDy8xYvg=="],
 

@@ -100,7 +100,7 @@ export const view = (h: Html.H<Message>, model: Model) => {
                 h.button
                   .attrs({
                     type: 'button',
-                    'aria-pressed': String(model.settings.dataset === dataset),
+                    'aria-pressed': model.settings.dataset === dataset ? 'true' : 'false',
                   })
                   .on('click', Message.SelectedDataset({ dataset }))
                   .children(label),

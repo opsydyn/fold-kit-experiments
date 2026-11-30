@@ -632,7 +632,9 @@ export function alchemyLayoutControls<M>(
         .disabled(layout.pending === null && reason !== null)
         .attr(
           'aria-disabled',
-          String(layout.pending === null && (labelReason !== null || headingReason !== null)),
+          layout.pending === null && (labelReason !== null || headingReason !== null)
+            ? 'true'
+            : 'false',
         )
         .attr('aria-description', headingReason ?? labelReason ?? undefined)
         .on(

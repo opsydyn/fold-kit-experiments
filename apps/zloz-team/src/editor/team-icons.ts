@@ -112,12 +112,12 @@ export function view<M>(
       .children(
         h.button
           .attr('type', 'button')
-          .attr('aria-pressed', String(String(panel.tab === 'built-in')))
+          .attr('aria-pressed', panel.tab === 'built-in' ? 'true' : 'false')
           .on('click', actions.tab('built-in'))
           .children('Built-in'),
         h.button
           .attr('type', 'button')
-          .attr('aria-pressed', String(String(panel.tab === 'team')))
+          .attr('aria-pressed', panel.tab === 'team' ? 'true' : 'false')
           .on('click', actions.tab('team'))
           .children('Team library'),
       ),
@@ -133,7 +133,7 @@ export function view<M>(
             .key(key)
             .attr('type', 'button')
             .disabled(panel.busy)
-            .attr('aria-pressed', String(String(selected === `builtin:${key}`)))
+            .attr('aria-pressed', selected === `builtin:${key}` ? 'true' : 'false')
             .on('click', actions.choose(`builtin:${key}`))
             .children(teamIcon(h, key), name),
         )
@@ -156,7 +156,7 @@ export function view<M>(
               h.button
                 .attr('type', 'button')
                 .disabled(panel.busy)
-                .attr('aria-pressed', String(String(selected === `team:${icon.id}`)))
+                .attr('aria-pressed', selected === `team:${icon.id}` ? 'true' : 'false')
                 .on('click', actions.choose(`team:${icon.id}`))
                 .children(nodeIcon(h, team, `team:${icon.id}`, 'cube'), icon.name),
               ...(owner

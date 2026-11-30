@@ -266,7 +266,7 @@ export function eventPanel(
                     .attr('type', 'button')
                     .attr('data-event-select', event.id)
                     .on('click', Message.ClickedEvent({ key: event.id }))
-                    .attr('aria-pressed', String(selected?.id === event.id))
+                    .attr('aria-pressed', selected?.id === event.id ? 'true' : 'false')
                     .attr(
                       'aria-label',
                       `Select event ${event.id}: ${event.label} / ${event.kind} / ${utc(event.time)}`,

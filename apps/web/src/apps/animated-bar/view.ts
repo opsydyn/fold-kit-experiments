@@ -64,8 +64,8 @@ export const view = (h: Html.H<Message>, model: Model) => {
       .key(bar.label)
       .attr('aria-label', `${bar.label}: ${bar.value}`)
       .attr('style', 'cursor:default')
-      .on('mouseenter', Message.HoveredBar({ index }))
-      .on('mouseleave', Message.BlurredBar())
+      .on('pointerenter', Message.HoveredBar({ index }))
+      .on('pointerleave', Message.BlurredBar())
       .children(
         h.el('rect').attrs({
           x: svgNumber(x),

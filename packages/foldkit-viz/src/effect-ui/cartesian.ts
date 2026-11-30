@@ -241,7 +241,7 @@ export function pointSeries<T, M>(
         if (onInspect === undefined) return path;
         return path
           .attr('style', 'cursor:pointer')
-          .on('mouseenter', () => onInspect(point.key))
+          .on('pointerenter', () => onInspect(point.key))
           .on('click', () => onInspect(point.key));
       }),
     );
@@ -348,7 +348,7 @@ export function cellSeries<T, M>(
           .children(h.el('title').children(label));
         if (onInspect === undefined) return rect;
         return rect
-          .on('mouseenter', () => onInspect(cell.key))
+          .on('pointerenter', () => onInspect(cell.key))
           .on('click', () => onInspect(cell.key));
       }),
     );

@@ -80,8 +80,8 @@ function orbitNode<T, M>(h: Html.H<M>, node: OrbitNode<T>, options: OrbitChartOp
   });
   if (onInspect !== undefined) {
     mark = mark
-      .on('mouseenter', () => onInspect(node.key))
-      .on('mouseleave', () => onInspect(null))
+      .on('pointerenter', () => onInspect(node.key))
+      .on('pointerleave', () => onInspect(null))
       .on('focus', () => onInspect(node.key))
       .on('blur', () => onInspect(null));
   }

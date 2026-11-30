@@ -359,7 +359,7 @@ export function ledgerView<Parent>(
                     h.button
                       .attr('type', 'button')
                       .class('ledger-entry')
-                      .attr('aria-pressed', String(editor?.base.id === entry.id))
+                      .attr('aria-pressed', editor?.base.id === entry.id ? 'true' : 'false')
                       .disabled(blocked)
                       .on('click', toParent(LedgerMessage.ClickedLedgerEntry({ id: entry.id })))
                       .children(entry.title),

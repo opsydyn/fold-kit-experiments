@@ -74,7 +74,7 @@ export function scatterChart(
                 'aria-label': `${datum.id}, Group ${datum.group.toUpperCase()}, X ${datum.x}, Y ${datum.y}`,
                 style: 'cursor:pointer',
               })
-              .on('mouseenter', inspected)
+              .on('pointerenter', inspected)
               .on('click', inspected)
               .children();
           }),

@@ -19,7 +19,7 @@ branch. The registry’s 0.x releases have their own renderer contract.
 ```sh
 npm install ./opsydyn-foldkit-zloz-1.0.0-next.0.tgz
 # Only for the native view:
-npm install effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4
+npm install effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263
 ```
 
 For workspace development, use the checked local tarball described in

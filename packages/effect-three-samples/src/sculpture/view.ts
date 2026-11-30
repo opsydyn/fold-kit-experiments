@@ -14,7 +14,7 @@ const swatch = (model: Model, h: Html.H<Message>, paint: Paint) =>
   h.button
     .class('e3-button')
     .attr('type', 'button')
-    .attr('aria-pressed', String(model.paint === paint))
+    .attr('aria-pressed', model.paint === paint ? 'true' : 'false')
     .on('click', Message.ClickedPaint({ paint }))
     .children(
       h.span
@@ -28,7 +28,7 @@ const piecePicker = (model: Model, h: Html.H<Message>, piece: Piece) =>
   h.button
     .class('e3-button')
     .attr('type', 'button')
-    .attr('aria-pressed', String(model.piece === piece))
+    .attr('aria-pressed', model.piece === piece ? 'true' : 'false')
     .on('click', Message.ClickedPiece({ piece }))
     .children(piece);
 

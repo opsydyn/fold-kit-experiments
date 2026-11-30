@@ -111,8 +111,8 @@ export function view(h: Html.H<Message>, model: Model, ariaLabel: string) {
         transform: `translate(${(index % 3) * 112},${Math.floor(index / 3) * 18})`,
         style: 'cursor:default',
       })
-      .on('mouseenter', Message.HoveredCurve({ name }))
-      .on('mouseleave', Message.BlurredCurve())
+      .on('pointerenter', Message.HoveredCurve({ name }))
+      .on('pointerleave', Message.BlurredCurve())
       .children(
         h.el('line').attrs({
           x1: '0',

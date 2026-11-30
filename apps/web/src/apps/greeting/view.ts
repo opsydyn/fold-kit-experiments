@@ -14,7 +14,7 @@ export const view = (h: Html.H<Message>, model: Model) => {
       .class(
         selected ? `${styles.localeButton} ${styles.localeButtonSelected}` : styles.localeButton,
       )
-      .attrs({ type: 'button', 'aria-pressed': String(selected) })
+      .attrs({ type: 'button', 'aria-pressed': selected ? 'true' : 'false' })
       .on('click', Message.SelectedLocale({ locale }))
       .children(label);
   };

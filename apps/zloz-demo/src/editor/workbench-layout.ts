@@ -58,7 +58,7 @@ const chrome = architectureNativePanel<Chrome>((h, { collapsed, canvasId, fit },
         .class('workbench-sidebar-toggle')
         .attr('type', 'button')
         .attr('aria-label', collapsed ? 'Show controls' : 'Hide controls')
-        .attr('aria-expanded', String(!collapsed))
+        .attr('aria-expanded', !collapsed ? 'true' : 'false')
         .attr('aria-controls', 'workbench-sidebar-content')
         .on('click', request(Message.ClickedWorkbenchSidebar()))
         .children(collapsed ? '☰' : '‹'),
@@ -116,7 +116,7 @@ const navigation = architectureNativePanel<Navigation>((h, { selected, theme, al
             .key(section)
             .attr('type', 'button')
             .disabled(!allowed.includes(section))
-            .attr('aria-pressed', String(selected === section))
+            .attr('aria-pressed', selected === section ? 'true' : 'false')
             .attr('aria-controls', `workbench-${section}`)
             .on('click', request(Message.SelectedWorkbenchSection({ section })))
             .children(label),

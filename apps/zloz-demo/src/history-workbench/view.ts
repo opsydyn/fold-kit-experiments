@@ -101,7 +101,7 @@ export function view(h: Html.H<Message>, model: Model) {
                 (section) =>
                   h.button
                     .attr('type', 'button')
-                    .attr('aria-pressed', String(model.section === section))
+                    .attr('aria-pressed', model.section === section ? 'true' : 'false')
                     .on('click', Message.SelectedSection({ section }))
                     .children(
                       section === 'files'

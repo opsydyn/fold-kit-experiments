@@ -12,7 +12,7 @@ const choice = (model: Model, h: Html.H<Message>, chart: Chart, label: string) =
   h.button
     .class('e3-button')
     .attr('type', 'button')
-    .attr('aria-pressed', String(model.chart === chart))
+    .attr('aria-pressed', model.chart === chart ? 'true' : 'false')
     .on('click', Message.ClickedChart({ chart }))
     .children(label);
 

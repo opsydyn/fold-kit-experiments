@@ -104,7 +104,7 @@ function connectionEntry<M>(
     .key(entry.edge.id)
     .attr('type', 'button')
     .attr('aria-label', label)
-    .attr('aria-pressed', String(entry.selected))
+    .attr('aria-pressed', entry.selected ? 'true' : 'false')
     .attr('aria-controls', toolbarId)
     .attr('aria-keyshortcuts', toolbarId ? 'ArrowUp' : undefined)
     .attr('title', selectionDisabledReason)
@@ -146,7 +146,7 @@ function connectionEntry<M>(
         .attr('type', 'button')
         .attr('aria-label', `More actions for ${label}`)
         .attr('title', 'More actions')
-        .attr('aria-expanded', String(contextAction.expanded))
+        .attr('aria-expanded', contextAction.expanded ? 'true' : 'false')
         .attr('data-flow-no-drag', '')
         .disabled(contextAction.disabled)
         .style(
@@ -238,7 +238,7 @@ export const nativeConnections = architectureNativePanel<Connections>(
           h.button
             .attr('type', 'button')
             .attr('data-flow-connections-toggle', '')
-            .attr('aria-expanded', String(expanded))
+            .attr('aria-expanded', expanded ? 'true' : 'false')
             .attr('aria-controls', expanded ? id : undefined)
             .style({ minHeight: '36px', padding: '6px 10px' })
             .on('click', onEvent({ type: 'ConnectionListToggled' }))

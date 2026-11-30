@@ -11,7 +11,7 @@ const toggle = (h: Html.H<Message>, label: string, on: boolean, message: Message
   h.button
     .class('e3-button')
     .attr('type', 'button')
-    .attr('aria-pressed', String(on))
+    .attr('aria-pressed', on ? 'true' : 'false')
     .on('click', message)
     .children(label);
 

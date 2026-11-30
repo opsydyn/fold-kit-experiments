@@ -27,7 +27,7 @@ export const view = (h: Html.H<Message>, model: Model) => {
   const control = (label: string, selected: boolean, message: Message) =>
     h.button
       .attr('type', 'button')
-      .attr('aria-pressed', String(selected))
+      .attr('aria-pressed', selected ? 'true' : 'false')
       .on('click', message)
       .children(label);
 
@@ -127,7 +127,7 @@ export const view = (h: Html.H<Message>, model: Model) => {
                   'aria-label': label,
                 })
                 .on('focus', inspected)
-                .on('mouseenter', inspected)
+                .on('pointerenter', inspected)
                 .children(h.el('title').children(label));
             }),
             ...geometry.categories.map(({ key, position }) =>

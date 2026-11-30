@@ -73,7 +73,7 @@ export function workshopStatusButton<M>(
     .key(value)
     .attr('type', 'button')
     .attr('aria-label', `Set hotspot status to ${choice.label}`)
-    .attr('aria-pressed', String(status.value === value))
+    .attr('aria-pressed', status.value === value ? 'true' : 'false')
     .attr('aria-description', reason ?? undefined)
     .attr('title', reason ?? undefined)
     .disabled(reason !== null)

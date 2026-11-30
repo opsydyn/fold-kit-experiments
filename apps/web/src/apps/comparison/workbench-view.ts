@@ -28,7 +28,7 @@ function panelView<M>(
         type: 'button',
         'aria-label': label,
         title: label,
-        'aria-disabled': String(disabled),
+        'aria-disabled': disabled ? 'true' : 'false',
       })
       .on('click', send(message))
       .children(h.span.attr('aria-hidden', 'true').children(symbol));

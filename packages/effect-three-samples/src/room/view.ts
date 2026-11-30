@@ -14,7 +14,7 @@ const kindButton = (model: Model, h: Html.H<Message>, kind: PlantKind) =>
   h.button
     .class('e3-button')
     .attr('type', 'button')
-    .attr('aria-pressed', String(model.kind === kind))
+    .attr('aria-pressed', model.kind === kind ? 'true' : 'false')
     .on('click', Message.ChoseKind({ kind }))
     .children(kind);
 

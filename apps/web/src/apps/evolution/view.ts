@@ -140,15 +140,15 @@ const legend = (model: Model, h: Html.H<Message>) => {
             class: styles.legendButton,
             'aria-pressed': model.highlighted === key ? 'true' : 'false',
           })
-          .on('mouseenter', Message.HighlightedSeries({ key }))
-          .on('mouseleave', Message.HighlightedSeries({ key: null }))
+          .on('pointerenter', Message.HighlightedSeries({ key }))
+          .on('pointerleave', Message.HighlightedSeries({ key: null }))
           .on('focus', Message.HighlightedSeries({ key }))
           .on('blur', Message.HighlightedSeries({ key: null }))
           .children(
             h.span.attrs({
               class: styles.swatch,
               style: `background:${colour(key)}`,
-              'aria-hidden': String(true),
+              'aria-hidden': true ? 'true' : 'false',
             }),
             `${plural} ${count}`,
           ),

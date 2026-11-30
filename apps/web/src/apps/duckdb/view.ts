@@ -22,7 +22,7 @@ const choice = (
 ) =>
   h.button
     .class(styles.button)
-    .attrs({ type: 'button', 'aria-pressed': String(pressed) })
+    .attrs({ type: 'button', 'aria-pressed': pressed ? 'true' : 'false' })
     .disabled(busy)
     .on('click', message)
     .children(label);

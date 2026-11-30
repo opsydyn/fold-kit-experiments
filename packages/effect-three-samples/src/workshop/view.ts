@@ -14,7 +14,7 @@ const clipButton = (model: Model, h: Html.H<Message>, clip: Clip | null) =>
   h.button
     .class('e3-button')
     .attr('type', 'button')
-    .attr('aria-pressed', String(model.clip === clip))
+    .attr('aria-pressed', model.clip === clip ? 'true' : 'false')
     .on('click', Message.ClickedClip({ clip }))
     .children(clip === null ? 'Still' : clipLabel[clip]);
 

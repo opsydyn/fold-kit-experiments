@@ -26,7 +26,10 @@ export function contextMenu<M>(
       .attr('type', 'button')
       .attr('title', action.disabledReason)
       .attr('data-flow-context-close', action.event.type === 'ContextDismissed' ? '' : undefined)
-      .attr('aria-pressed', action.pressed === undefined ? undefined : String(action.pressed))
+      .attr(
+        'aria-pressed',
+        action.pressed === undefined ? undefined : action.pressed ? 'true' : 'false',
+      )
       .disabled(action.disabledReason !== undefined)
       .on('click', onEvent(action.event))
       .children(action.label);

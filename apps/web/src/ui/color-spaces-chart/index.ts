@@ -77,8 +77,8 @@ export function view(h: Html.H<Message>, model: Model, ariaLabel: string) {
       .el('g')
       .key(strip.label)
       .attrs({ transform: `translate(0,${index * BLOCK_H})`, style: 'cursor:default' })
-      .on('mouseenter', Message.HoveredStrip({ label: strip.label }))
-      .on('mouseleave', Message.BlurredStrip())
+      .on('pointerenter', Message.HoveredStrip({ label: strip.label }))
+      .on('pointerleave', Message.BlurredStrip())
       .children(
         h
           .el('text')

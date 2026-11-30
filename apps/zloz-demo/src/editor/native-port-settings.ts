@@ -81,7 +81,7 @@ export const nativePortSettings = architectureNativePanel<Model>((h, model, requ
     ),
     h.button
       .attr('type', 'button')
-      .attr('aria-pressed', String(model.snapConnections))
+      .attr('aria-pressed', model.snapConnections ? 'true' : 'false')
       .on('click', request(Message.ClickedConnectionSnap()))
       .children('Snap new connections'),
     select(

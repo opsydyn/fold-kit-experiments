@@ -30,7 +30,7 @@ const legendEntry = (model: Model, h: Html.H<Message>, series: Series) =>
   h.button
     .class('e3-button')
     .attr('type', 'button')
-    .attr('aria-pressed', String(isShown(model, series)))
+    .attr('aria-pressed', isShown(model, series) ? 'true' : 'false')
     .on('click', Message.ClickedSeries({ series }))
     .children(
       h.span

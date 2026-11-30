@@ -41,7 +41,7 @@ const button = (h: Html.H<Message>, label: string, message: Message) =>
   h.button.class('e3-button').attr('type', 'button').on('click', message).children(label);
 
 const toggle = (h: Html.H<Message>, label: string, on: boolean, message: Message) =>
-  button(h, label, message).attr('aria-pressed', String(on));
+  button(h, label, message).attr('aria-pressed', on ? 'true' : 'false');
 
 const selectedPlacement = (model: Model): Option.Option<Placement> =>
   Option.flatMap(model.selected, (piece) =>

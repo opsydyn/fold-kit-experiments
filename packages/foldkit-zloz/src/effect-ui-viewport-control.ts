@@ -13,7 +13,10 @@ export function viewportControl<M>(
     .key(action.event.type + ':' + action.label)
     .attr('type', 'button')
     .attr('aria-label', action.label)
-    .attr('aria-pressed', action.pressed === undefined ? undefined : String(action.pressed))
+    .attr(
+      'aria-pressed',
+      action.pressed === undefined ? undefined : action.pressed ? 'true' : 'false',
+    )
     .disabled(action.disabled)
     .on('click', onEvent(action.event));
   if (action.event.type !== 'ZoomAreaModeToggled' || !action.pressed || action.disabled)

@@ -636,11 +636,11 @@ export function receiptReviewPanel<M>(model: Model, h: Html.H<M>, send: (message
                                   )
                                   .attr(
                                     'aria-pressed',
-                                    String(
-                                      review.side === side &&
-                                        review.focusedChange?.entity === entity &&
-                                        review.focusedChange.id === change.id,
-                                    ),
+                                    review.side === side &&
+                                      review.focusedChange?.entity === entity &&
+                                      review.focusedChange.id === change.id
+                                      ? 'true'
+                                      : 'false',
                                   )
                                   .disabled(entry.reason !== null)
                                   .attr('aria-description', entry.reason ? entry.reason : undefined)

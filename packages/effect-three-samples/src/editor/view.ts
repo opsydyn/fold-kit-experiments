@@ -40,7 +40,7 @@ const button = (h: H, label: string, enabled: boolean, message: Message) =>
     .children(label);
 
 const toggle = (h: H, label: string, on: boolean, message: Message) =>
-  button(h, label, true, message).attr('aria-pressed', String(on));
+  button(h, label, true, message).attr('aria-pressed', on ? 'true' : 'false');
 
 const addLabel = {
   crate: '+ Crate',
@@ -142,7 +142,7 @@ const outliner = (model: Model, h: H) =>
           h.button
             .class('e3-outline-row')
             .attr('type', 'button')
-            .attr('aria-pressed', String(model.selected.includes(node.key)))
+            .attr('aria-pressed', model.selected.includes(node.key) ? 'true' : 'false')
             .on('click', Message.ClickedOutlined({ key: node.key }))
             .children(h.span.class('e3-outline-kind').children(node._tag), node.key),
         ),

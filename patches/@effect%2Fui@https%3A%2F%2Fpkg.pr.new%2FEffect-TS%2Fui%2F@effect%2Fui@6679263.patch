@@ -1,43 +1,56 @@
 diff --git a/dist/Renderer.d.ts b/dist/Renderer.d.ts
-index 804e013..0e94dc1 100644
+index 67e74e5..ff1a2c4 100644
 --- a/dist/Renderer.d.ts
 +++ b/dist/Renderer.d.ts
-@@ -157,7 +157,7 @@ export interface HostEvents<Node> {
+@@ -204,7 +204,7 @@ export interface HostMount<Node> {
   * @since 0.1.0
   */
  export interface Host<Node> {
--    createElement(tag: string): Node;
-+    createElement(tag: string, parent?: Node): Node;
+-    createElement(tag: string, props: Readonly<Record<string, unknown>>): Node;
++    createElement(tag: string, props: Readonly<Record<string, unknown>>, parent?: Node): Node;
      createText(text: string): Node;
      setText(node: Node, text: string): void;
      /**
+diff --git a/dist/html/BrowserHost.js b/dist/html/BrowserHost.js
+index 6c2b6b6..5fbdc5a 100644
+--- a/dist/html/BrowserHost.js
++++ b/dist/html/BrowserHost.js
+@@ -204,7 +204,7 @@ const build = (document, options) => {
+     warn
+   });
+   const host = {
+-    createElement: (tag, props) => direct().createElement(tag, props),
++    createElement: (tag, props, into) => direct().createElement(tag, props, into),
+     createText: text => document.createTextNode(text),
+     createContainer: () => document.createDocumentFragment(),
+     setText: (node, text) => direct().setText(node, text),
 diff --git a/dist/html/HtmlHydrate.js b/dist/html/HtmlHydrate.js
-index f89188b..02c750a 100644
+index 91dc016..3577fe4 100644
 --- a/dist/html/HtmlHydrate.js
 +++ b/dist/html/HtmlHydrate.js
-@@ -286,10 +286,10 @@ const between = (base, container, start, end, edges, holds, edits) => {
+@@ -317,10 +317,10 @@ const between = (base, container, start, end, edges, holds, edits) => {
    };
    const host = {
      ...base,
--    createElement(tag) {
-+    createElement(tag, into) {
+-    createElement(tag, props) {
++    createElement(tag, props, into) {
        const node = take(tag);
        if (node === null) {
--        const element = tag === "form" ? container.ownerDocument.createElement(tag) : base.createElement(tag);
-+        const element = tag === "form" ? container.ownerDocument.createElement(tag) : base.createElement(tag, into ?? parent);
+-        const element = tag === "form" ? container.ownerDocument.createElement(tag) : base.createElement(tag, props);
++        const element = tag === "form" ? container.ownerDocument.createElement(tag) : base.createElement(tag, props, into ?? parent);
          fresh.add(element);
          ours.add(element);
          made = true;
 diff --git a/dist/html/internal/dom.js b/dist/html/internal/dom.js
-index 3e24a46..5aafecc 100644
+index 7618c3f..459d976 100644
 --- a/dist/html/internal/dom.js
 +++ b/dist/html/internal/dom.js
-@@ -541,7 +541,11 @@ export const makeHost = (container, options) => {
+@@ -575,7 +575,11 @@ export const makeHost = (container, options) => {
      transition.finished.catch(ignore);
    };
    return {
 -    createElement(tag) {
-+    createElement(tag, into) {
++    createElement(tag, _props, into) {
 +      if ((tag === "title" || tag === "desc") && into?.namespaceURI === SVG &&
 +        into.localName !== "foreignObject" && into.localName !== "title" && into.localName !== "desc") {
 +        return document.createElementNS(SVG, tag);
@@ -46,10 +59,10 @@ index 3e24a46..5aafecc 100644
        const element = document.createElement(tag);
        if (tag.length === 4 && tag.toLowerCase() === "form") form(element);
 diff --git a/dist/internal/kernel.js b/dist/internal/kernel.js
-index 1bbaa37..ff2dc23 100644
+index fb043e7..937c5f1 100644
 --- a/dist/internal/kernel.js
 +++ b/dist/internal/kernel.js
-@@ -139,13 +139,13 @@ const rootFallback = (inst, cause) => {
+@@ -144,13 +144,13 @@ const rootFallback = (inst, cause) => {
    }
  };
  /** @internal */
@@ -65,7 +78,7 @@ index 1bbaa37..ff2dc23 100644
    } catch (error) {
      orphans(from);
      inst.tree.report(inst.path, "fallback", Cause.die(error));
-@@ -423,7 +423,7 @@ const viewOf = inst => {
+@@ -428,7 +428,7 @@ const viewOf = inst => {
  };
  /** @internal */
  export const authorOf = inst => inst.at !== undefined && inst.at.v.view !== undefined ? inst.parent : inst;
@@ -74,7 +87,7 @@ index 1bbaa37..ff2dc23 100644
    let first;
    const component = inst.component;
    const outer = slot;
-@@ -459,7 +459,7 @@ const start = inst => {
+@@ -464,7 +464,7 @@ const start = inst => {
      let rendered;
      by.writing++;
      try {
@@ -83,7 +96,7 @@ index 1bbaa37..ff2dc23 100644
        if (dev && shown !== fallbacks) checkShown(inst.path, [rendered]);
      } catch (error) {
        fail(inst, "view", Cause.die(error), undefined, from);
-@@ -606,7 +606,7 @@ export const unplace = (host, parent, rec) => {
+@@ -611,7 +611,7 @@ export const unplace = (host, parent, rec) => {
  };
  const keeperOf = view => view.alive === undefined ? undefined : view.component["~kept"];
  /** @internal */
@@ -92,13 +105,13 @@ index 1bbaa37..ff2dc23 100644
    const view = rec.v;
    let component = view.component;
    if (!fresh) {
-@@ -624,12 +624,12 @@ export const mountChild = (owner, rec, fresh) => {
-   const lazy = component["~load"] !== undefined;
-   if (lazy) component = component["~load"](owner, rec, at) ?? component;
-   if (lazy && component === view.component) {
+@@ -628,12 +628,12 @@ export const mountChild = (owner, rec, fresh) => {
+   let held;
+   const loaded = component["~load"] === undefined ? component : component["~load"](owner, rec, at);
+   if (loaded === undefined) {
 -    held = loadingIn(owner, view, component["~cause"](), fallback => create(owner, fallback));
 +    held = loadingIn(owner, view, component["~cause"](), fallback => create(owner, fallback, into));
-   } else if (FeatureId in component) {
+   } else if (loaded !== null && FeatureId in (component = loaded)) {
      const ctx = env.ctx;
      if (ctx === undefined) {
        if (dev) checkFallback(owner.path, view);
@@ -107,7 +120,7 @@ index 1bbaa37..ff2dc23 100644
        if (env.cause === undefined) {
          env.waiting.push(() => settle(owner, rec, at));
        }
-@@ -651,7 +651,7 @@ export const mountChild = (owner, rec, fresh) => {
+@@ -655,7 +655,7 @@ export const mountChild = (owner, rec, fresh) => {
    const child = rec.inst = held === undefined ? new Instance(owner.tree, component, owner, rec, view.props, env) : owner;
    owner.live++;
    born.push(owner, rec);
@@ -116,7 +129,7 @@ index 1bbaa37..ff2dc23 100644
  };
  /** @internal */
  export const settle = (owner, rec, at) => {
-@@ -670,7 +670,7 @@ export const settle = (owner, rec, at) => {
+@@ -674,7 +674,7 @@ export const settle = (owner, rec, at) => {
      rec.kids = undefined;
      owner.live--;
      try {
@@ -125,7 +138,7 @@ index 1bbaa37..ff2dc23 100644
      } catch (error) {
        rec.kids = [old];
        owner.live++;
-@@ -749,7 +749,7 @@ const setProps = (host, node, props) => {
+@@ -753,7 +753,7 @@ const setProps = (host, node, props) => {
    for (const name in props) host.setProp(node, name, props[name]);
  };
  /** @internal */
@@ -134,16 +147,16 @@ index 1bbaa37..ff2dc23 100644
    const host = inst.tree.host;
    switch (view._tag) {
      case "Text":
-@@ -757,7 +757,7 @@ export const create = (inst, view) => {
+@@ -761,7 +761,7 @@ export const create = (inst, view) => {
      case "Element":
        {
          if (view.owned?.length) view = owned(inst, view, view.owned);
--        const node = host.createElement(view.tag);
-+        const node = host.createElement(view.tag, into);
+-        const node = host.createElement(view.tag, view.props);
++        const node = host.createElement(view.tag, view.props, into);
          if (view.attrs !== View.noFields) setAttrs(host, node, view.attrs);
          const views = view.children;
          let kids;
-@@ -765,7 +765,7 @@ export const create = (inst, view) => {
+@@ -769,7 +769,7 @@ export const create = (inst, view) => {
          if (views.length > 0) {
            kids = new Array(views.length);
            for (let index = 0; index < views.length; index++) {
@@ -152,7 +165,7 @@ index 1bbaa37..ff2dc23 100644
            }
          }
          if (view.props !== View.noFields) setProps(host, node, view.props);
-@@ -781,14 +781,14 @@ export const create = (inst, view) => {
+@@ -785,14 +785,14 @@ export const create = (inst, view) => {
      case "Child":
        {
          const rec = new Rec(view, undefined, undefined, inst);
@@ -170,7 +183,7 @@ index 1bbaa37..ff2dc23 100644
    if (dev) checkDeclarer(inst, view);
    const declarer = inst.parent;
    const content = slotOf(inst, view.name);
-@@ -806,7 +806,7 @@ const createOutlet = (inst, view) => {
+@@ -810,7 +810,7 @@ const createOutlet = (inst, view) => {
      const views = contentOf(view, content);
      const kids = rec.kids = new Array(views.length);
      for (let index = 0; index < views.length; index++) {
@@ -179,7 +192,7 @@ index 1bbaa37..ff2dc23 100644
      }
      if (dev && shown !== fallbacks) checkShown(slot, kids, true);
    } catch (error) {
-@@ -906,7 +906,7 @@ export const replace = (inst, old, view) => {
+@@ -912,7 +912,7 @@ export const replace = (inst, old, view) => {
    const host = inst.tree.host;
    const at = nodeOf(old);
    const parent = host.parentOf(at);
@@ -188,7 +201,7 @@ index 1bbaa37..ff2dc23 100644
    place(host, parent, next, at);
    remove(inst, parent, old);
    return next;
-@@ -990,7 +990,7 @@ const patchElement = (inst, rec, prev, view) => {
+@@ -996,7 +996,7 @@ const patchElement = (inst, rec, prev, view) => {
      if (views.length > 0) {
        const kids = new Array(views.length);
        for (let index = 0; index < views.length; index++) {
@@ -197,7 +210,7 @@ index 1bbaa37..ff2dc23 100644
        }
        rec.kids = kids;
      }
-@@ -1083,7 +1083,7 @@ const patchList = (inst, parent, olds, views, after, whole) => {
+@@ -1089,7 +1089,7 @@ const patchList = (inst, parent, olds, views, after, whole) => {
    }
    for (let index = start; index <= end; index++) {
      const source = sources === undefined ? 0 : sources[index - start];
@@ -206,7 +219,7 @@ index 1bbaa37..ff2dc23 100644
    }
    if (gone !== undefined) {
      if (whole && gone.length === olds.length && host.clear !== undefined) {
-@@ -1162,8 +1162,8 @@ export const mount = (component, props, container, host, options) => {
+@@ -1168,8 +1168,8 @@ export const mount = (component, props, container, host, options) => {
    };
    const instance = new Instance(tree, component, undefined, undefined, props, env);
    instance.named = options.path;
@@ -218,62 +231,75 @@ index 1bbaa37..ff2dc23 100644
    place(host, container, instance.rendered, null);
    flush(tree, from);
 diff --git a/dist/internal/runtime.js b/dist/internal/runtime.js
-index e893e7e..5e58cf9 100644
+index d0e4ca5..6a4063a 100644
 --- a/dist/internal/runtime.js
 +++ b/dist/internal/runtime.js
-@@ -48,8 +48,8 @@ const noHead = {
+@@ -49,8 +49,8 @@ const noHead = {
  };
  let sessions = 0;
  const bridge = (host, step, ownsHead) => ({
--  createElement: tag => {
--    const node = host.createElement(tag);
-+  createElement: (tag, parent) => {
-+    const node = host.createElement(tag, parent);
+-  createElement: (tag, props) => {
+-    const node = host.createElement(tag, props);
++  createElement: (tag, props, parent) => {
++    const node = host.createElement(tag, props, parent);
      if (tag.length === 4 && node?.nodeName === "FORM") {
        host.setEvents(node, View.noFields, () => false, View.noFields);
      }
 diff --git a/src/Renderer.ts b/src/Renderer.ts
-index 9f258dc..ae1ccaf 100644
+index 3ec299c..152058d 100644
 --- a/src/Renderer.ts
 +++ b/src/Renderer.ts
-@@ -200,7 +200,7 @@ export interface HostEvents<Node> {
+@@ -226,7 +226,7 @@ export interface HostMount<Node> {
   * @since 0.1.0
   */
  export interface Host<Node> {
--  createElement(tag: string): Node
-+  createElement(tag: string, parent?: Node): Node
+-  createElement(tag: string, props: Readonly<Record<string, unknown>>): Node
++  createElement(tag: string, props: Readonly<Record<string, unknown>>, parent?: Node): Node
    createText(text: string): Node
    setText(node: Node, text: string): void
    /**
+diff --git a/src/html/BrowserHost.ts b/src/html/BrowserHost.ts
+index c49e420..6913a26 100644
+--- a/src/html/BrowserHost.ts
++++ b/src/html/BrowserHost.ts
+@@ -224,7 +224,7 @@ const build = (
+   const host: Renderer.Host<globalThis.Node> & {
+     readonly dispose: () => void
+   } = {
+-    createElement: (tag, props) => direct().createElement(tag, props),
++    createElement: (tag, props, into) => direct().createElement(tag, props, into),
+     createText: (text) => document.createTextNode(text),
+     createContainer: () => document.createDocumentFragment(),
+     setText: (node, text) => direct().setText(node, text),
 diff --git a/src/html/HtmlHydrate.ts b/src/html/HtmlHydrate.ts
-index 3e4bb3e..a8ba554 100644
+index 9082071..0a50ffd 100644
 --- a/src/html/HtmlHydrate.ts
 +++ b/src/html/HtmlHydrate.ts
-@@ -394,12 +394,12 @@ const between = (
+@@ -440,12 +440,12 @@ const between = (
  
    const host: Kernel.Host<Node> = {
      ...base,
--    createElement(tag) {
-+    createElement(tag, into) {
+-    createElement(tag, props) {
++    createElement(tag, props, into) {
        const node = take(tag)
        if (node === null) {
          const element = tag === "form"
            ? container.ownerDocument!.createElement(tag)
--          : base.createElement(tag)
-+          : base.createElement(tag, into ?? parent)
+-          : base.createElement(tag, props)
++          : base.createElement(tag, props, into ?? parent)
          fresh.add(element)
          ours.add(element)
          made = true
 diff --git a/src/html/internal/dom.ts b/src/html/internal/dom.ts
-index bd526da..d9f3de9 100644
+index a82e279..cf82a9f 100644
 --- a/src/html/internal/dom.ts
 +++ b/src/html/internal/dom.ts
-@@ -768,7 +768,11 @@ export const makeHost = (
+@@ -806,7 +806,11 @@ export const makeHost = (
    }
  
    return {
 -    createElement(tag) {
-+    createElement(tag, into) {
++    createElement(tag, _props, into) {
 +      if ((tag === "title" || tag === "desc") && (into as globalThis.Element | undefined)?.namespaceURI === SVG &&
 +        (into as globalThis.Element).localName !== "foreignObject" && (into as globalThis.Element).localName !== "title" && (into as globalThis.Element).localName !== "desc") {
 +        return document.createElementNS(SVG, tag)
@@ -282,19 +308,20 @@ index bd526da..d9f3de9 100644
        const element = document.createElement(tag)
        if (tag.length === 4 && tag.toLowerCase() === "form") form(element)
 diff --git a/src/internal/kernel.ts b/src/internal/kernel.ts
-index c36005a..e42e8ca 100644
+index 8139b77..ca4f9fb 100644
 --- a/src/internal/kernel.ts
 +++ b/src/internal/kernel.ts
-@@ -27,7 +27,7 @@ export interface Host<N = any> {
-       component: Runnable
-     ) => boolean)
+@@ -32,7 +32,8 @@ export interface Host<N = any> {
      | undefined
--  readonly createElement: (tag: string) => N
-+  readonly createElement: (tag: string, parent?: N) => N
+   readonly createElement: (
+     tag: string,
+-    props: Readonly<Record<string, unknown>>
++    props: Readonly<Record<string, unknown>>,
++    parent?: N
+   ) => N
    readonly createText: (text: string) => N
    readonly setText: (node: N, text: string) => void
-   readonly setAttr: (
-@@ -486,17 +486,18 @@ const rootFallback = (
+@@ -485,17 +486,18 @@ const rootFallback = (
  }
  
  /** @internal */
@@ -316,7 +343,7 @@ index c36005a..e42e8ca 100644
        )
    } catch (error) {
      orphans(from)
-@@ -851,7 +852,7 @@ export const authorOf = (inst: Instance): Instance =>
+@@ -850,7 +852,7 @@ export const authorOf = (inst: Instance): Instance =>
      ? inst.parent!
      : inst
  
@@ -325,7 +352,7 @@ index c36005a..e42e8ca 100644
    let first: Next
    const component = inst.component
    const outer = slot
-@@ -887,7 +888,7 @@ const start = (inst: Instance): Rec | undefined => {
+@@ -886,7 +888,7 @@ const start = (inst: Instance): Rec | undefined => {
      let rendered: Rec
      by.writing++
      try {
@@ -334,7 +361,7 @@ index c36005a..e42e8ca 100644
        if (dev && shown !== fallbacks) checkShown(inst.path, [rendered])
      } catch (error) {
        fail(inst, "view", Cause.die(error), undefined, from)
-@@ -1059,7 +1060,8 @@ const keeperOf = (view: View.Child<any, any>): Keeper | undefined =>
+@@ -1058,7 +1060,8 @@ const keeperOf = (view: View.Child<any, any>): Keeper | undefined =>
  export const mountChild = (
    owner: Instance,
    rec: Rec,
@@ -344,16 +371,16 @@ index c36005a..e42e8ca 100644
  ): void => {
    const view = rec.v as View.Child<any, any>
    let component = view.component as any
-@@ -1082,7 +1084,7 @@ export const mountChild = (
+@@ -1082,7 +1085,7 @@ export const mountChild = (
        owner,
        view,
        component["~cause"](),
 -      (fallback) => create(owner, fallback)
 +      (fallback) => create(owner, fallback, into)
      )
-   } else if (FeatureId in component) {
+   } else if (loaded !== null && FeatureId in (component = loaded)) {
      const ctx = env.ctx
-@@ -1090,7 +1092,7 @@ export const mountChild = (
+@@ -1090,7 +1093,7 @@ export const mountChild = (
        if (dev) checkFallback(owner.path, view)
        held = inFallback(
          owner,
@@ -362,7 +389,7 @@ index c36005a..e42e8ca 100644
        )
        if (env.cause === undefined) {
          env.waiting.push(() => settle(owner, rec, at))
-@@ -1116,7 +1118,7 @@ export const mountChild = (
+@@ -1118,7 +1121,7 @@ export const mountChild = (
    owner.live++
    born.push(owner, rec)
    if (held !== undefined) rec.kids = [held]
@@ -371,7 +398,7 @@ index c36005a..e42e8ca 100644
    else if (owner.closed) close(child)
  }
  
-@@ -1152,7 +1154,7 @@ export const settle = (
+@@ -1154,7 +1157,7 @@ export const settle = (
      rec.kids = undefined
      owner.live--
      try {
@@ -380,7 +407,7 @@ index c36005a..e42e8ca 100644
      } catch (error) {
        rec.kids = [old]
        owner.live++
-@@ -1258,14 +1260,14 @@ const setProps = (
+@@ -1260,14 +1263,14 @@ const setProps = (
  }
  
  /** @internal */
@@ -392,12 +419,12 @@ index c36005a..e42e8ca 100644
        return new Rec(view, host.createText(view.text), undefined, inst)
      case "Element": {
        if (view.owned?.length) view = owned(inst, view, view.owned)
--      const node = host.createElement(view.tag)
-+      const node = host.createElement(view.tag, into)
+-      const node = host.createElement(view.tag, view.props)
++      const node = host.createElement(view.tag, view.props, into)
        if (view.attrs !== View.noFields) setAttrs(host, node, view.attrs)
        const views = view.children
        let kids: Array<Rec> | undefined
-@@ -1273,7 +1275,7 @@ export const create = (inst: Instance, view: View.Node<any, any>): Rec => {
+@@ -1275,7 +1278,7 @@ export const create = (inst: Instance, view: View.Node<any, any>): Rec => {
        if (views.length > 0) {
          kids = new Array(views.length)
          for (let index = 0; index < views.length; index++) {
@@ -406,7 +433,7 @@ index c36005a..e42e8ca 100644
          }
        }
        if (view.props !== View.noFields) setProps(host, node, view.props)
-@@ -1290,15 +1292,15 @@ export const create = (inst: Instance, view: View.Node<any, any>): Rec => {
+@@ -1292,15 +1295,15 @@ export const create = (inst: Instance, view: View.Node<any, any>): Rec => {
      }
      case "Child": {
        const rec = new Rec(view, undefined, undefined, inst)
@@ -425,7 +452,7 @@ index c36005a..e42e8ca 100644
    if (dev) checkDeclarer(inst, view)
    const declarer = inst.parent!
    const content = slotOf(inst, view.name)
-@@ -1313,7 +1315,7 @@ const createOutlet = (inst: Instance, view: View.Outlet): Rec => {
+@@ -1315,7 +1318,7 @@ const createOutlet = (inst: Instance, view: View.Outlet): Rec => {
      const views = contentOf(view, content)
      const kids: Array<Rec> = rec.kids = new Array(views.length)
      for (let index = 0; index < views.length; index++) {
@@ -434,7 +461,7 @@ index c36005a..e42e8ca 100644
      }
      if (dev && shown !== fallbacks) checkShown(slot, kids, true)
    } catch (error) {
-@@ -1447,7 +1449,7 @@ export const replace = (
+@@ -1451,7 +1454,7 @@ export const replace = (
    const host = inst.tree.host
    const at = nodeOf(old)
    const parent = host.parentOf(at)
@@ -443,7 +470,7 @@ index c36005a..e42e8ca 100644
    place(host, parent, next, at)
    remove(inst, parent, old)
    return next
-@@ -1561,7 +1563,7 @@ const patchElement = (
+@@ -1565,7 +1568,7 @@ const patchElement = (
      if (views.length > 0) {
        const kids: Array<Rec> = new Array(views.length)
        for (let index = 0; index < views.length; index++) {
@@ -452,7 +479,7 @@ index c36005a..e42e8ca 100644
        }
        rec.kids = kids
      }
-@@ -1695,7 +1697,7 @@ const patchList = (
+@@ -1699,7 +1702,7 @@ const patchList = (
    for (let index = start; index <= end; index++) {
      const source = sources === undefined ? 0 : sources[index - start]!
      out[index] = source === 0
@@ -461,7 +488,7 @@ index c36005a..e42e8ca 100644
        : patch(inst, olds[source - 1]!, views[index]!)
    }
    if (gone !== undefined) {
-@@ -1818,8 +1820,8 @@ export const mount = (
+@@ -1822,8 +1825,8 @@ export const mount = (
      env
    )
    instance.named = options.path
@@ -473,17 +500,17 @@ index c36005a..e42e8ca 100644
    place(host, container, instance.rendered!, null)
    flush(tree, from)
 diff --git a/src/internal/runtime.ts b/src/internal/runtime.ts
-index c449d00..b1a86bb 100644
+index a8ee129..fb6e0b6 100644
 --- a/src/internal/runtime.ts
 +++ b/src/internal/runtime.ts
-@@ -129,8 +129,8 @@ const bridge = (
+@@ -132,8 +132,8 @@ const bridge = (
    step: Recorder.Recording["step"],
    ownsHead: boolean
  ): Kernel.Host => ({
--  createElement: (tag) => {
--    const node = host.createElement(tag)
-+  createElement: (tag, parent) => {
-+    const node = host.createElement(tag, parent)
+-  createElement: (tag, props) => {
+-    const node = host.createElement(tag, props)
++  createElement: (tag, props, parent) => {
++    const node = host.createElement(tag, props, parent)
      if (tag.length === 4 && node?.nodeName === "FORM") {
        host.setEvents(node, View.noFields, () => false, View.noFields)
      }

@@ -1,7 +1,7 @@
 # Astro Effect UI renderer preview
 
 This fixture tests direct Effect UI component imports using the workspace's
-private Astro renderer. The root catalog pins Effect UI to commit `1b89db4`
+private Astro renderer. The root catalog pins Effect UI to commit `6679263`
 and Effect to 4.1.6. Install the fixture dependencies separately to test against
 packed copies of Viz and Effect Three.
 

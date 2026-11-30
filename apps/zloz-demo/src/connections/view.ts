@@ -258,7 +258,7 @@ export function view(h: Tags, model: Model) {
                     h.button
                       .key(id)
                       .attr('type', 'button')
-                      .attr('aria-pressed', String(editor.selectedEdges.includes(id)))
+                      .attr('aria-pressed', editor.selectedEdges.includes(id) ? 'true' : 'false')
                       .on('click', observe({ type: 'EdgeSelected', id, additive: false }))
                       .children(
                         label ?? `${source.node}:${source.port} → ${target.node}:${target.port}`,

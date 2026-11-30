@@ -20,9 +20,9 @@
       "@effect/platform-browser": "4.1.6",
       "@effect/platform-bun": "4.1.6",
       "@effect/platform-node": "4.1.6",
-      "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
-      "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@1b89db4",
-      "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@1b89db4",
+      "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
+      "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@6679263",
+      "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@6679263",
       "@effect/vitest": "4.1.6",
       "@modelcontextprotocol/sdk": "1.29.0",
       "@fontsource-variable/inter": "^5.3.0",
@@ -155,6 +155,6 @@
   },
   "packageManager": "bun@1.4.4",
   "patchedDependencies": {
-    "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4": "patches/@effect%2Fui@https%3A%2F%2Fpkg.pr.new%2FEffect-TS%2Fui%2F@effect%2Fui@1b89db4.patch"
+    "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263": "patches/@effect%2Fui@https%3A%2F%2Fpkg.pr.new%2FEffect-TS%2Fui%2F@effect%2Fui@6679263.patch"
   }
 }

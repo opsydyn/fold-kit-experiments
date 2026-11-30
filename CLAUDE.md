@@ -23,9 +23,12 @@ Bun workspace monorepo (`packages/*`, `apps/*`, `infra/*`, `tools/testing`).
 
 The effect-three four release together, and the foldkit-zloz four release together: each
 group is a `linked-versions` group in `release-please-config.json`, so one bump moves all
-four and rewrites the adapters' peer on the core. Only `astro-foldkit` and `foldkit-viz`
-publish automatically; the other eight need a `publish.yml` dispatch or the zloz release
-train. See the [migration guide](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for the private candidate and the release status.
+four and rewrites the adapters' peer on the core. **Merging a release pull request
+publishes to npm's `latest`**: `astro-foldkit` and `foldkit-viz` directly, and the
+foldkit-zloz four through the zloz release train, which the release starts by itself.
+Only the effect-three four wait for a `publish.yml` dispatch, core first. From `0.11.1`,
+`1.0.0` and `0.7.0` these lines are the Effect UI builds. See the
+[migration guide](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for the release status.
 
 `@opsydyn/astro-effect-ui` ([`packages/astro-effect-ui`](packages/astro-effect-ui/README.md))
 is the Astro renderer and the canonical package: `astro-foldkit` is its earlier name and

@@ -167,7 +167,7 @@ void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), a
         );
         // Astro adds a template for a slot it could not find in the renderer's markup.
         assert(!slots.includes('<template data-astro-template'), 'Astro did not find a slot.');
-        assert(/<astro-slot><astro-island[^>]*>/.test(slots), 'A nested island is missing.');
+        assert(/<astro-slot>\s*<astro-island[^>]*>/.test(slots), 'A nested island is missing.');
         assert(slots.includes('Count: 5'), 'A nested island was not rendered.');
         assert(slots.includes('<h2>Static</h2><!--'), 'The static card is missing.');
         assert(slots.includes('<p>Static body</p>'), 'The static slot content is missing.');

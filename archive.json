@@ -6816,6 +6816,43 @@
     ]
   },
   {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46426807047,
+    "attempt": 1,
+    "commit": "2fcbf08cee92168ffd9f3dfbe89ba8fefbaefa46",
+    "startedAt": "2026-11-30T13:16:53Z",
+    "reportSha256": "3f1aab0119b667267e77873e0ea015ae9d6b70a825447fdfab724a2d1f8ef7ed",
+    "entries": [
+      {
+        "id": "47434606e330580e5ef0a603",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "cec254c4a128d942fd973c7a",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "fcf999e3071a382b77893676",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/astro-effect-ui",
     "selected": 11,
     "budgetSkipped": 5,

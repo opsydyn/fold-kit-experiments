@@ -126,7 +126,7 @@
     "ci:tasks": "moon run :lint :format :catalog :skills :typecheck :test :build :api-check :size-check :schema-check :docs $MOON_SCOPE",
     "ci:integration": "moon run :integration $MOON_SCOPE",
     "ci:effect-three": "moon run effect-three:pack-check effect-three-foldkit:pack-check effect-three-rapier:pack-check effect-three-troika:pack-check effect-three-foldkit:e2e foldkit-dash:e2e",
-    "ci:foldkit-zloz": "moon run web:e2e-zloz web:e2e-zloz-native",
+    "ci:foldkit-zloz": "moon run web:e2e-zloz web:e2e-zloz-native web:e2e-svg",
     "ci:astro-compat": "moon run astro-foldkit:compat",
     "ci:clean": "bun tools/ci-local.ts --fresh",
     "dev:questmancer-inspector": "bun tools/questmancer-inspector.ts",

@@ -14,6 +14,7 @@ import { expect as playwrightExpect } from 'playwright/test';
 
 import type { RoomView } from '../src/questmancer/contracts';
 import { stopLocalStack } from '../tools/stop-local-stack';
+import { stackFailure } from './stack-log';
 
 const port = () => {
   const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response() });
@@ -84,13 +85,8 @@ async function runQuestmancer() {
     while (true) {
       if (stopped) return;
       if (child.exitCode !== null || Date.now() > deadline) {
-        // CI discards the log file, so the end of it travels with the failure.
-        const tail = (await readFile(log, 'utf8').catch(() => ''))
-          .split('\n')
-          .slice(-30)
-          .join('\n');
         const why = child.exitCode === null ? 'did not answer in two minutes' : 'exited';
-        throw new Error(`Questmancer local stack ${why}. The end of ${log}:\n${tail}`);
+        throw await stackFailure(log, why);
       }
       const [check, fixture] = await Promise.all([
         fetch(origin + '/api/zloz/session', { signal: AbortSignal.timeout(2_000) }).catch(

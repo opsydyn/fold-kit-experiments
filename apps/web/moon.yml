@@ -24,6 +24,15 @@ tasks:
     deps: ['^:build']
     options:
       cache: false
+      # One dev server at a time in this folder.
+      mutex: 'web-dev-server'
+
+  e2e-svg:
+    script: 'playwright test --config playwright.svg.config.ts'
+    deps: ['^:build']
+    options:
+      cache: false
+      mutex: 'web-dev-server'
 
   e2e-zloz-native:
     script: 'playwright test --config playwright.zloz.config.ts'

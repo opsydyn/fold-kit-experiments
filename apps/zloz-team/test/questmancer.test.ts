@@ -3,7 +3,7 @@
 import { expect, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { openSync, closeSync } from 'node:fs';
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -27,7 +27,9 @@ const localMessages = () => readdir(localOutbox).catch(() => []);
 const inspectorEnabled = process.env.PUBLIC_QUESTMANCER_DEVTOOLS === '1';
 const interactive = inspectorEnabled && process.env.ZLOZ_QUESTMANCER_INSPECTOR_INTERACTIVE === '1';
 const inspectorFrame = 'iframe[title="Effect UI inspector"]';
-const fixtureTimeout = interactive ? 2_147_483_647 : 150_000;
+// The stack alone has taken most of a minute to answer on a CI runner, so its start gets
+// two minutes and the test four: a limit at what it measures fails a healthy run.
+const fixtureTimeout = interactive ? 2_147_483_647 : 240_000;
 // Browser action timeouts do not cover assertions. A cold dev-server reload can delay hydration.
 const browserExpect = playwrightExpect.configure({ timeout: 25_000 });
 
@@ -78,11 +80,18 @@ async function runQuestmancer() {
     process.send?.('questmancer-ready');
   }
   try {
-    const deadline = Date.now() + 60_000;
+    const deadline = Date.now() + 120_000;
     while (true) {
       if (stopped) return;
-      if (child.exitCode !== null || Date.now() > deadline)
-        throw new Error('Questmancer local stack failed. See ' + log);
+      if (child.exitCode !== null || Date.now() > deadline) {
+        // CI discards the log file, so the end of it travels with the failure.
+        const tail = (await readFile(log, 'utf8').catch(() => ''))
+          .split('\n')
+          .slice(-30)
+          .join('\n');
+        const why = child.exitCode === null ? 'did not answer in two minutes' : 'exited';
+        throw new Error(`Questmancer local stack ${why}. The end of ${log}:\n${tail}`);
+      }
       const [check, fixture] = await Promise.all([
         fetch(origin + '/api/zloz/session', { signal: AbortSignal.timeout(2_000) }).catch(
           () => null,

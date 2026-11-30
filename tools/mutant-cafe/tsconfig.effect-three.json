@@ -1,0 +1,4 @@
+{
+  "extends": "../../packages/effect-three/tsconfig.json",
+  "compilerOptions": { "composite": false }
+}

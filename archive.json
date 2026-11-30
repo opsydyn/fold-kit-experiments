@@ -10251,5 +10251,69 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "packages/astro-effect-ui",
+    "selected": 11,
+    "budgetSkipped": 5,
+    "failed": false,
+    "run": 46462635618,
+    "attempt": 1,
+    "commit": "b52d7a2ded4fd910ea919813fd34e3975bbd521e",
+    "startedAt": "2026-11-30T16:30:17Z",
+    "reportSha256": "ee21e5f594c21785dc52ce295dec7a536a7923467e011d960f2000912e99ce0f",
+    "entries": [
+      {
+        "id": "f47461635a4f7608d1426155",
+        "file": "src/client.ts",
+        "fn": "activate.report",
+        "genre": "FnValue",
+        "line": 66,
+        "outcome": "caught"
+      },
+      {
+        "id": "bdfa89db9f21a7f25fd58648",
+        "file": "src/client.ts",
+        "fn": "activate.componentFailed",
+        "genre": "FnValue",
+        "line": 88,
+        "outcome": "caught"
+      },
+      {
+        "id": "0f1967a814d31dcb7ccb8b80",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "3e311a119a953114815522bd",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "ce6574100bab84071bd6b758",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "016ec9168b6e0f7bf39d2b14",
+        "file": "src/client.ts",
+        "fn": "activate.start",
+        "genre": "EffectSucceed",
+        "line": 105,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

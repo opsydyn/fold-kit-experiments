@@ -5,7 +5,13 @@ import { dirname, join, resolve } from 'node:path';
 
 async function main() {
   const root = resolve(import.meta.dir, '..');
-  const snapshot = 'dec1ca9';
+  // The workspace's own snapshot. This once pinned a newer one than the catalog had, to
+  // try the inspector ahead of a move; the catalog has since passed it.
+  const pinned: { workspaces: { catalog: Record<string, string> } } = await Bun.file(
+    join(root, 'package.json'),
+  ).json();
+  const snapshot = /@([a-f0-9]{7,40})$/.exec(pinned.workspaces.catalog['@effect/ui'] ?? '')?.[1];
+  if (!snapshot) throw new Error('The catalog does not pin an Effect UI snapshot.');
   const verify = process.argv.includes('--verify');
   const scratch = mkdtempSync(join(tmpdir(), 'questmancer-inspector-'));
   const packageUrl = (name: string) =>

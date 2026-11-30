@@ -9405,5 +9405,45 @@
         "description": "Custom replay: start each colour at its array index instead of its character offset."
       }
     ]
+  },
+  {
+    "workspace": "packages/foldkit-zloz-elk",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46449550820,
+    "attempt": 1,
+    "commit": "98d1b99bd21495528df82c7024984775ef29ad59",
+    "startedAt": "2026-11-30T15:22:25Z",
+    "reportSha256": "c73582b085eb52aab7b27ad94f2fa2146a77eeb1b5b9ddf904da5a3c193752a2",
+    "entries": [
+      {
+        "id": "dfca555db206aa4c66117093",
+        "file": "src/index.ts",
+        "fn": "routePoints",
+        "genre": "FnValue",
+        "line": 34,
+        "outcome": "caught",
+        "description": "replace routePoints -> EdgeRoute['points'] with []"
+      },
+      {
+        "id": "ea0d216c474c0c695530b624",
+        "file": "src/index.ts",
+        "fn": "routePoints",
+        "genre": "FnValue",
+        "line": 34,
+        "outcome": "caught",
+        "description": "replace routePoints -> EdgeRoute['points'] with [({ \"x\": 0, \"y\": 0 })]"
+      },
+      {
+        "id": "ebd72f2a39ebbe7b18f00653",
+        "file": "src/index.ts",
+        "fn": "routePoints",
+        "genre": "CustomDropBends",
+        "line": 34,
+        "outcome": "caught",
+        "description": "Custom replay: drop every bend while retaining the endpoints of each ELK section."
+      }
+    ]
   }
 ]

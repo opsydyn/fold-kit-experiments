@@ -7862,6 +7862,67 @@
     ]
   },
   {
+    "workspace": "packages/astro-effect-ui",
+    "selected": 11,
+    "budgetSkipped": 5,
+    "failed": false,
+    "run": 46432231244,
+    "attempt": 1,
+    "commit": "6e75caa9691d42fa9f913f0ee13d6e111278a5ec",
+    "startedAt": "2026-11-30T13:48:54Z",
+    "reportSha256": "a3da3acc191ab61b8d3651e090971f0295a018cb62c7e9ab731062101e04d72d",
+    "entries": [
+      {
+        "id": "f47461635a4f7608d1426155",
+        "file": "src/client.ts",
+        "fn": "activate.report",
+        "genre": "FnValue",
+        "line": 66,
+        "outcome": "caught"
+      },
+      {
+        "id": "bdfa89db9f21a7f25fd58648",
+        "file": "src/client.ts",
+        "fn": "activate.componentFailed",
+        "genre": "FnValue",
+        "line": 88,
+        "outcome": "caught"
+      },
+      {
+        "id": "0f1967a814d31dcb7ccb8b80",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "3e311a119a953114815522bd",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "ce6574100bab84071bd6b758",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "016ec9168b6e0f7bf39d2b14",
+        "file": "src/client.ts",
+        "fn": "activate.start",
+        "genre": "EffectSucceed",
+        "line": 105,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/dataset-explorer",
     "selected": 3,
     "budgetSkipped": 0,

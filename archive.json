@@ -7149,5 +7149,81 @@
         "description": "Custom replay: use the station alone as the cache key, sharing API and fixture snapshots."
       }
     ]
+  },
+  {
+    "workspace": "packages/foldkit-dash",
+    "selected": 7,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46427227041,
+    "attempt": 1,
+    "commit": "f8a3f0c0d836894648484539c3a0d5603db47b2b",
+    "startedAt": "2026-11-30T13:19:24Z",
+    "reportSha256": "bb9179da8df770616e39be479b295131c89c763730cd141096a630948a70c593",
+    "entries": [
+      {
+        "id": "067993a1e84098600f0627b8",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with false"
+      },
+      {
+        "id": "07018a66de94b3f4b4216cf0",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with true"
+      },
+      {
+        "id": "0baa0faaaa63876d8537a038",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with \"xyzzy\""
+      },
+      {
+        "id": "835c67fa3963035da577ffe4",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with null"
+      },
+      {
+        "id": "ba22bbb6174cb7fc22ee0db9",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with text"
+      },
+      {
+        "id": "c7fc1542acc800088aa5b30b",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with \"\""
+      },
+      {
+        "id": "fb09f9587bf881bc28dd5f3c",
+        "file": "src/csv.ts",
+        "fn": "typed",
+        "genre": "FnValue",
+        "line": 13,
+        "outcome": "caught",
+        "description": "replace typed -> Value with 0"
+      }
+    ]
   }
 ]

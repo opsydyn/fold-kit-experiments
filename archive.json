@@ -9539,7 +9539,10 @@
         "outcome": "caught",
         "description": "Custom replay: use the station alone as the cache key, sharing API and fixture snapshots."
       }
-    ]
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   },
   {
     "workspace": "packages/effect-three-troika",

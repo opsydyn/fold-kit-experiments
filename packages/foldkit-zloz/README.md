@@ -13,11 +13,11 @@ verifies registry archives and provenance before advancing to the next package.
 
 ## Install
 
-Use the candidate archive when following the `/effect-ui` examples on this
-branch. The registry’s 0.x releases have their own renderer contract.
+From `0.11.1` the package is built for Effect UI. `0.11.0` and earlier are the FoldKit
+builds: pin `0.11.0` to stay on FoldKit.
 
 ```sh
-npm install ./opsydyn-foldkit-zloz-1.0.0-next.0.tgz
+npm install @opsydyn/foldkit-zloz
 # Only for the native view:
 npm install effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263
 ```
@@ -29,8 +29,7 @@ Effect UI and Effect are optional peers for consumers of the view entry.
 
 ## Effect UI preview
 
-The `effect-ui-next` branch includes `@opsydyn/foldkit-zloz/effect-ui` for
-Effect UI hosts. Use `graphSurface` with
+The package includes `@opsydyn/foldkit-zloz/effect-ui` for Effect UI hosts. Use `graphSurface` with
 `@opsydyn/foldkit-zloz/effect-ui.css` for the shared HTML and SVG view, or use
 the `surfaceInput` mount to own the surface markup. The host owns the editor
 state and routes `BrowserInput` events to `updateEditor`. The

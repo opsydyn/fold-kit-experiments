@@ -3,17 +3,17 @@ import hashlib
 from pathlib import Path
 import sys
 
-from bun_replay import discover, replay
+from bun_replay import replay
 
 PACKAGE = Path(__file__).resolve().parents[2] / "packages/foldkit-zloz-elk"
 FILE = Path("src/index.ts")
 TEST = Path("test/layout.test.ts")
 
 
-def candidates(source):
-    generated = [m for m in discover(PACKAGE, FILE) if m["functionName"] == "routePoints"]
+def candidates(source, listed):
+    generated = [m for m in listed if m["functionName"] == "routePoints"]
     if sorted(m["id"] for m in generated) != [
-        "a3f3122831f7f674ea80ca0d", "cb9c9c8e7d057ae6e45b78c7",
+        "dfca555db206aa4c66117093", "ea0d216c474c0c695530b624",
     ]:
         raise ValueError("Review the generated routePoints candidates")
     edit = generated[0]["replacement"]

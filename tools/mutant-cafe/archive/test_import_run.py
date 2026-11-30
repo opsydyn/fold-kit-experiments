@@ -59,3 +59,13 @@ class ImportRunTests(unittest.TestCase):
         archive = import_run([], *args)
         self.assertEqual(archive[0]["entries"][0]["description"], mutant["description"])
         self.assertEqual(import_run(archive, *args), archive)
+
+    def test_epoch_metadata_survives_reimport_of_identical_report(self):
+        metadata = dict(idEpoch=1, toolVersion="0.2.0", typescriptVersion="6.0.2")
+        raw = json.dumps({**json.loads(self.report()), **metadata}).encode()
+        args = (raw, 42, 1, self.commit, "2026-11-25T18:30:39Z")
+        current = import_run([], *args)
+        self.assertEqual({k: current[0][k] for k in metadata}, metadata)
+        previous = [{k: v for k, v in current[0].items() if k not in metadata}]
+        self.assertEqual(import_run(previous, *args), current)
+        self.assertEqual(import_run(current, *args), current)

@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 import sys
 
-from bun_replay import discover, replay
+from bun_replay import replay
 
 TOOLS = Path(__file__).resolve().parent
 PACKAGE = TOOLS.parents[1] / "packages/foldkit-zloz-force"
@@ -11,9 +11,8 @@ FILE = Path("src/eligibility.ts")
 TEST = Path("test/layout.test.ts")
 
 
-def candidates(source):
-    mutants = discover(PACKAGE, FILE)
-    if sorted(m["id"] for m in mutants) != ["25f6e7a1f32b5d48e973cc3e", "a9dc6120552401178a9a94b3"]:
+def candidates(source, mutants):
+    if sorted(m["id"] for m in mutants) != ["8f23919e2c5a4b75113ca2c8", "a004902186eca99cc084be7c"]:
         raise ValueError("Review the generated boolean candidates")
     edit = mutants[0]["replacement"]
     # TypeScript reports UTF-16 offsets. Work in the same units when applying edits.

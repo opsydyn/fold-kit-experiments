@@ -3,18 +3,17 @@ import hashlib
 from pathlib import Path
 import sys
 
-from bun_replay import discover, replay
+from bun_replay import replay
 
 PACKAGE = Path(__file__).resolve().parents[2] / "packages/foldkit-zloz"
 FILE = Path("src/viewport-culling.ts")
 TEST = Path("test/diagnostics.test.ts")
 
 
-def candidates(source):
-    listed = discover(PACKAGE, FILE)
+def candidates(source, listed):
     booleans = [m for m in listed if m["functionName"] == "intersects"]
     if sorted(m["id"] for m in booleans) != [
-        "6d285e5631cdd3a2ae5f6055", "ad966ac13a0c981805c58db2",
+        "4fd60b6b5cdb23e61b7f14ef", "baa0a55a0eb5ef77ae3a02cd",
     ]:
         raise ValueError("Review the generated intersection candidates")
 

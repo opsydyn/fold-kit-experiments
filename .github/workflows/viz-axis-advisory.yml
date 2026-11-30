@@ -68,7 +68,7 @@ jobs:
             --output "$RUNNER_TEMP/viz-mutants"
 
           jq -e '([.results[].mutant.id] | sort) == [
-            "47434606e330580e5ef0a603", "cec254c4a128d942fd973c7a", "fcf999e3071a382b77893676"
+            "2892ff12a0e7b25138905cb6", "2d65796a5e350ff05626bfd3", "3777141d46f6481b92978fb1"
           ]' "$RUNNER_TEMP/viz-mutants/outcomes.json"
 
       - name: Upload mutation outcomes

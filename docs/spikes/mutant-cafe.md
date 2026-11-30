@@ -95,3 +95,9 @@ Search the project directory by name or path. Each card counts verdicts from its
 The archive workflow on the default branch imports completed advisory reports into `archive.json` on the `field-guide-data` branch. Each record carries the workspace, source commit, run ID, attempt, start time and SHA-256 of the report. Importing the same artifact twice records one sighting. A later attempt adds another. Older web specimens keep their original URLs.
 
 The guide reads the public archive on request. A new sighting appears after GitHub’s raw-content cache refreshes. If the archive is unavailable, the guide labels its bundled fallback records. Retry a failed archive job from its Actions run. [Archive workflow](../../.github/workflows/field-guide-archive.yml).
+
+### The 0.2.0 ID change
+
+The tool lockfile pins 0.2.0. Generated specimens now have an ID epoch. The field guide keeps older links and starts a separate history for each generated ID in its epoch. Package-owned custom replay IDs retain their histories across the upgrade. The archive stores the tool and TypeScript versions from the report. Compare the function and replacement when checking an older baseline across epochs.
+
+The eight navigation replacements were caught in both versions. For Dash CSV, the seven generated replacements now include constant `true` in place of constant `1`.

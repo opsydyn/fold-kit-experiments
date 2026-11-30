@@ -27,7 +27,7 @@ fi
 
 cd apps/web
 ../../tools/mutant-cafe/node_modules/.bin/mutant-cafe --advisory --format github \
-  --file 'src/**/*.ts' --exclude '**/*.test.ts' --exclude 'src/test/**' \
+  --file 'src/**/*.ts' --exclude '**/*.test.ts' --exclude '**/{test,tests,__tests__,__mocks__}/**' \
   --exclude '**/*.stories.ts' --exclude '**/*.css.ts' --exclude '**/*.d.ts' \
   --in-diff "$report_dir/web.diff" --jobs 1 --max-mutants 20 --baseline-timeout 300 \
   --output "$report_dir/web-mutants"

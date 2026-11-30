@@ -14,6 +14,7 @@ const Entry = Schema.Struct({
   outcome: Schema.String,
 });
 const Run = Schema.Struct({
+  idEpoch: Schema.optionalKey(Schema.Int),
   workspace: Schema.optionalKey(Schema.String),
   selected: Schema.optionalKey(Schema.Number),
   budgetSkipped: Schema.optionalKey(Schema.Number),
@@ -70,7 +71,12 @@ export function fieldGuide(imported: readonly Run[]) {
     const workspace = run.workspace ?? 'apps/web';
     latestRuns.set(workspace, run);
     for (const entry of run.entries) {
-      const key = workspace === 'apps/web' ? entry.id : workspace + '/' + entry.id;
+      // Hand-authored replay IDs are owned by the package and independent of the generator.
+      const id =
+        run.idEpoch === undefined || entry.genre.startsWith('Custom')
+          ? entry.id
+          : 'epoch-' + run.idEpoch + '/' + entry.id;
+      const key = workspace === 'apps/web' ? id : workspace + '/' + id;
       const kind = traits.get(entry.genre) ?? 'other';
       const suffix = entry.id.slice(0, 6);
       const specimen: RecordEntry = records.get(key) ?? {

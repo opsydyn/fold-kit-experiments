@@ -27,7 +27,7 @@ jq -e '
   (.failure | not) and .selected == 7 and .budgetSkipped == 0 and
   all(.results[]; .mutant.functionName == "typed" and (.outcome == "caught" or .outcome == "missed")) and
   ([.results[].mutant.id] | sort) == [
-    "0b3fd077727c4abd44376700", "58be5b45479f11c961ad6401", "71394b5bd8f8930e2344aec3",
-    "a51ef1599c896b66b6f898ab", "b4be9dffdff22c336a69bf3c", "cd03b1bdffed42ee2ea9ace2",
-    "d8bf5dd29bbb8d3ad404ba52"
+    "067993a1e84098600f0627b8", "07018a66de94b3f4b4216cf0", "0baa0faaaa63876d8537a038",
+    "835c67fa3963035da577ffe4", "ba22bbb6174cb7fc22ee0db9", "c7fc1542acc800088aa5b30b",
+    "fb09f9587bf881bc28dd5f3c"
   ]' "$report/outcomes.json"

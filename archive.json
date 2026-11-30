@@ -7632,5 +7632,26 @@
         "outcome": "caught"
       }
     ]
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 1,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46427227115,
+    "attempt": 1,
+    "commit": "f8a3f0c0d836894648484539c3a0d5603db47b2b",
+    "startedAt": "2026-11-30T13:19:24Z",
+    "reportSha256": "33fb8b7d4389b55e2b53e511ac6465d2942d26ebb026b3141dcb779fb5a03a08",
+    "entries": [
+      {
+        "id": "7494ab202a92e24f7f56ef06",
+        "file": "src/apps/mutant-field-guide/archive.ts",
+        "fn": "fieldGuide",
+        "genre": "FnValue",
+        "line": 49,
+        "outcome": "caught"
+      }
+    ]
   }
 ]

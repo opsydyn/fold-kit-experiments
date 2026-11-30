@@ -130,13 +130,24 @@ interface ByInput {
   readonly tasks?: Readonly<Record<string, { readonly other?: boolean }>>;
 }
 
+/**
+ * The environment a moon query runs in. `CI` is left out: with it set to anything,
+ * moon 2.6 reports every task whose `runInCI` is `always` as affected, which here is
+ * all of them, and the scope becomes the whole workspace. Without it moon answers
+ * from the changed files alone, as it does in a local checkout.
+ */
+export function queryEnvironment(env: Readonly<Record<string, string | undefined>>) {
+  const { CI: _ci, ...rest } = env;
+  return { ...rest, MOON_BASE: BASE, MOON_HEAD: 'HEAD' };
+}
+
 /** Runs a moon query against the pull request's change, and returns what it printed. */
 function query(...args: ReadonlyArray<string>): string | undefined {
   // stdin is closed: moon reads changed files from it when it is not a terminal.
   const answer = spawnSync('bun', ['moon', 'query', ...args], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, MOON_BASE: BASE, MOON_HEAD: 'HEAD' },
+    env: queryEnvironment(process.env),
     maxBuffer: 64 * 1024 * 1024,
   });
   return answer.status === 0 ? answer.stdout : undefined;

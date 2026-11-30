@@ -111,6 +111,27 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       throw new Error(`${path} answered ${response.status}: ${await response.text()}`);
     return response.json();
   };
+  /**
+   * A fixture call that changes what the app will read: a membership, a session, a
+   * directory row. The assertions after it mean nothing unless it happened, so a
+   * refusal stops the test here, with the worker's reason.
+   *
+   * The fixture worker and the app's worker share one local SQLite file, and SQLite
+   * refuses a write while the other holds the lock: `/directory` has answered
+   * `database is locked: SQLITE_BUSY` while the server was writing. Each of these
+   * routes is one statement, so a refused one changed nothing and is asked again.
+   * Deployed, D1 is one service and has no such lock.
+   */
+  const applied = async (path: string, body: Readonly<Record<string, string | boolean>>) => {
+    for (let attempt = 0; ; attempt += 1) {
+      const response = await fixtureCall(path, body);
+      if (response.status === 204) return;
+      const reason = await response.text();
+      if (attempt >= 20 || !reason.includes('SQLITE_BUSY'))
+        throw new Error(`${path} answered ${response.status}: ${reason}`);
+      await Bun.sleep(100);
+    }
+  };
   const fixture = async () =>
     Schema.decodeUnknownSync(Fixture)(await seeded('/seed', await fixtureCall('/seed')));
   const newUser = async (name: string, verified = true, google = true) =>
@@ -170,7 +191,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
   };
 
   const ready = async () => {
-    const deadline = Date.now() + 60_000;
+    // The stack has taken 50 to 64 seconds to answer on a CI runner. A limit at what it
+    // measures fails a run that had nothing wrong with it.
+    const deadline = Date.now() + 150_000;
     while (Date.now() < deadline) {
       if (child.exitCode !== null) throw new Error(`Local stack exited; inspect ${log}`);
       const ready = await fetch(`${origin}/api/zloz/session`).catch(() => null);
@@ -186,7 +209,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     }
     throw new Error(`Local stack did not become ready; inspect ${log}`);
   };
-  beforeAll(ready, 70_000);
+  beforeAll(ready, 160_000);
   afterAll(async () => {
     await stopLocalStack(child);
   }, 30_000);
@@ -393,22 +416,14 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     }
     // Push both real boards off page one. The other team's row intentionally matches the search.
     for (let i = 0; i < 100; i++)
-      expect(
-        (
-          await fixtureCall('/directory', {
-            organizationId: data.organizationId,
-            userId: `Review ${i}`,
-          })
-        ).status,
-      ).toBe(204);
-    expect(
-      (
-        await fixtureCall('/directory', {
-          organizationId: data.otherOrganizationId,
-          userId: name + ' private',
-        })
-      ).status,
-    ).toBe(204);
+      await applied('/directory', {
+        organizationId: data.organizationId,
+        userId: `Review ${i}`,
+      });
+    await applied('/directory', {
+      organizationId: data.otherOrganizationId,
+      userId: name + ' private',
+    });
     for (const page of [owner, editor, viewer]) {
       await page.goto(origin + path);
       await browserExpect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
@@ -455,14 +470,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       });
       expect(created.status).toBe(200);
       for (let i = 0; i < 45; i++) {
-        expect(
-          (
-            await fixtureCall('/directory', {
-              organizationId: data.organizationId,
-              userId: `Returns review ${i}`,
-            })
-          ).status,
-        ).toBe(204);
+        await applied('/directory', {
+          organizationId: data.organizationId,
+          userId: `Returns review ${i}`,
+        });
       }
       const browser = await chromium.launch();
       await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
@@ -1263,7 +1274,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         })
       ).status,
     ).toBe(200);
-    await fixtureCall('/revoke', {
+    await applied('/revoke', {
       userId: data.editor.userId,
       organizationId: data.organizationId,
     });
@@ -1278,7 +1289,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         })
       ).status,
     ).toBe(403);
-    await fixtureCall('/revoke', {
+    await applied('/revoke', {
       userId: data.viewer.userId,
       organizationId: data.organizationId,
     });
@@ -4219,14 +4230,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       expect(messages.join('')).not.toContain('binding');
       expect(messages.join('')).not.toContain('inverse');
       expect(messages.join('')).not.toContain('"document"');
-      expect(
-        (
-          await fixtureCall('/revoke', {
-            userId: data.viewer.userId,
-            organizationId: data.organizationId,
-          })
-        ).status,
-      ).toBe(204);
+      await applied('/revoke', {
+        userId: data.viewer.userId,
+        organizationId: data.organizationId,
+      });
       await call(
         {
           version: 1,
@@ -5113,14 +5120,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       (await call('/read', data.owner.cookie, {}, { ...target, teamId: data.otherOrganizationId }))
         .status,
     ).toBe(403);
-    expect(
-      (
-        await fixtureCall('/revoke', {
-          organizationId: data.organizationId,
-          userId: data.editor.userId,
-        })
-      ).status,
-    ).toBe(204);
+    await applied('/revoke', {
+      organizationId: data.organizationId,
+      userId: data.editor.userId,
+    });
     expect((await call('/execute', data.editor.cookie, { request: rename })).status).toBe(403);
   });
 
@@ -5345,14 +5348,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
           ).status,
         ).toBe(303);
       else if (mode === 'expire')
-        expect(
-          (
-            await fixtureCall('/expire-invitation', {
-              userId: invitation.id,
-              organizationId: data.organizationId,
-            })
-          ).status,
-        ).toBe(204);
+        await applied('/expire-invitation', {
+          userId: invitation.id,
+          organizationId: data.organizationId,
+        });
       else {
         expect((await formPost(join, recipient.cookie, { action: 'accept' })).status).toBe(303);
         const member = (await teamState()).members.find((item) => item.userId === recipient.userId);
@@ -5375,22 +5374,14 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         (await fetch(`${origin}${path}`, { headers: { cookie: recipient.cookie } })).status,
       ).toBe(404);
     }
-    expect(
-      (
-        await fixtureCall('/directory', {
-          organizationId: data.organizationId,
-          userId: 'Visible diagram',
-        })
-      ).status,
-    ).toBe(204);
-    expect(
-      (
-        await fixtureCall('/directory', {
-          organizationId: data.otherOrganizationId,
-          userId: 'Other tenant secret',
-        })
-      ).status,
-    ).toBe(204);
+    await applied('/directory', {
+      organizationId: data.organizationId,
+      userId: 'Visible diagram',
+    });
+    await applied('/directory', {
+      organizationId: data.otherOrganizationId,
+      userId: 'Other tenant secret',
+    });
     const directory = await (
       await fetch(`${origin}${path}`, { headers: { cookie: data.viewer.cookie } })
     ).text();
@@ -5684,14 +5675,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     );
     await Bun.sleep(150);
     expect(live.messages.join('\n')).toContain('Before removal');
-    expect(
-      (
-        await fixtureCall('/revoke', {
-          userId: data.editor.userId,
-          organizationId: data.organizationId,
-        })
-      ).status,
-    ).toBe(204);
+    await applied('/revoke', {
+      userId: data.editor.userId,
+      organizationId: data.organizationId,
+    });
     expect((await rename(data.organizationId, data.owner.cookie, 'After removal')).body).toContain(
       'Success',
     );
@@ -5704,14 +5691,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const data = await fixture();
     const live = watch(data.organizationId, data.editor.cookie);
     expect(await live.first).toContain('Untitled');
-    expect(
-      (
-        await fixtureCall('/expire', {
-          userId: data.editor.userId,
-          organizationId: data.organizationId,
-        })
-      ).status,
-    ).toBe(204);
+    await applied('/expire', {
+      userId: data.editor.userId,
+      organizationId: data.organizationId,
+    });
     expect(
       (await rename(data.organizationId, data.owner.cookie, 'After natural expiry')).body,
     ).toContain('Success');
@@ -5745,14 +5728,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         expect(cookies.join(';')).toContain('HttpOnly');
         expect(cookies.join(';')).not.toContain('Domain=');
       } else {
-        expect(
-          (
-            await fixtureCall(`/${mode}`, {
-              userId: data.editor.userId,
-              organizationId: data.organizationId,
-            })
-          ).status,
-        ).toBe(204);
+        await applied(`/${mode}`, {
+          userId: data.editor.userId,
+          organizationId: data.organizationId,
+        });
       }
       const revokedAt = performance.now();
       expect(
@@ -5955,7 +5934,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       (await call(data.owner.cookie, '/assessments', { ...request, padding: 'x'.repeat(70_000) }))
         .status,
     ).toBe(413);
-    await fixtureCall('/revoke', {
+    await applied('/revoke', {
       userId: data.editor.userId,
       organizationId: data.organizationId,
     });

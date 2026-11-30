@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { argumentFor, scopeOf, type Checkout } from './ci-scope';
+import { argumentFor, scopeOf, shareFrom, shareOf, type Checkout, type Scope } from './ci-scope';
 
 const pullRequest: Checkout = {
   event: 'pull_request',
@@ -55,4 +55,52 @@ test('anything the checkout cannot answer runs everything', () => {
   expect(scopeOf({ ...pullRequest, merge: false }).kind).toBe('all');
   expect(scopeOf({ ...pullRequest, changed: undefined }).kind).toBe('all');
   expect(scopeOf({ ...pullRequest, affected: undefined }).kind).toBe('all');
+});
+
+const everything: Scope = { kind: 'all', reason: 'this is not a pull request' };
+const some: Scope = { kind: 'projects', projects: ['foldkit-viz', 'root', 'zloz-team'] };
+const teams = { kind: 'only', projects: ['zloz-team'] } as const;
+const rest = { kind: 'except', projects: ['zloz-team'] } as const;
+const every = ['web', 'zloz-team', 'root'];
+
+test('a job that takes the whole scope runs it unchanged', () => {
+  expect(shareOf(everything, { kind: 'whole' }, undefined)).toBe(everything);
+  expect(shareOf(some, { kind: 'whole' }, undefined)).toBe(some);
+});
+
+test('a job keeps its own projects, on a push as well as a pull request', () => {
+  expect(shareOf(everything, teams, undefined)).toEqual({
+    kind: 'projects',
+    projects: ['zloz-team'],
+  });
+  expect(shareOf(some, teams, undefined)).toEqual({ kind: 'projects', projects: ['zloz-team'] });
+  expect(shareOf(everything, rest, every)).toEqual({ kind: 'projects', projects: ['root', 'web'] });
+  expect(shareOf(some, rest, undefined)).toEqual({
+    kind: 'projects',
+    projects: ['foldkit-viz', 'root'],
+  });
+});
+
+test('a job with none of its projects in scope runs nothing', () => {
+  const docs: Scope = { kind: 'projects', projects: ['docs', 'root'] };
+  expect(shareOf(docs, teams, undefined)).toEqual({ kind: 'nothing' });
+  expect(shareOf({ kind: 'projects', projects: ['zloz-team'] }, rest, undefined)).toEqual({
+    kind: 'nothing',
+  });
+});
+
+test('leaving projects out of an unscoped run needs the list of them all', () => {
+  // Without it the job runs everything, the other job's projects included.
+  expect(shareOf(everything, rest, undefined).kind).toBe('all');
+});
+
+test('the share is read from the command line', () => {
+  expect(shareFrom([])).toEqual({ kind: 'whole' });
+  expect(shareFrom(['--only', 'zloz-team'])).toEqual(teams);
+  expect(shareFrom(['--except', 'zloz-team,web'])).toEqual({
+    kind: 'except',
+    projects: ['zloz-team', 'web'],
+  });
+  expect(shareFrom(['--only'])).toEqual({ kind: 'whole' });
+  expect(shareFrom(['--other', 'zloz-team'])).toEqual({ kind: 'whole' });
 });

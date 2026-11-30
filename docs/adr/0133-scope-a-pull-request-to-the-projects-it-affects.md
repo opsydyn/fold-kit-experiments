@@ -1,7 +1,8 @@
 # ADR 0133 — Scope a pull request's check job to the projects it affects
 
-Accepted on 2026-11-28 for CI. Review when the moon cache is next considered for CI,
-or when the Teams browser tests are split from its unit tests.
+Accepted on 2026-11-28 for CI. [ADR 0134](0134-run-the-check-in-three-jobs-with-mains-cache.md)
+replaces decision 9 and takes up three of the items under "Not done": the tasks declare
+what they read, pull requests read main's cache, and the check is three jobs.
 
 ## Context
 

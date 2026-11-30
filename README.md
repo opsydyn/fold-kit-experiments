@@ -244,8 +244,8 @@ declared outside the catalog or a published package's version drifts from it.
 | `bun run test`               | Run workspace tests, then package integrations        |
 | `bun typecheck`              | Typecheck all workspaces                              |
 | `bun run check`              | oxlint + oxfmt format check                           |
-| `bun run ci:check`           | The CI `check` job, cached (see below)                |
-| `bun run ci:clean`           | The CI `check` job as CI runs it, from scratch        |
+| `bun run ci:check`           | The CI `check`, cached (see below)                    |
+| `bun run ci:clean`           | The CI `check` as main runs it, from scratch          |
 | `bun run hooks:install`      | Install the pre-commit and pre-push hooks             |
 
 ### CI and local checks
@@ -253,22 +253,30 @@ declared outside the catalog or a published package's version drifts from it.
 [moon](https://moonrepo.dev) runs every check, in CI and locally. Each workspace
 package is a moon project whose tasks are its package scripts without the
 dependency builds they start with: moon builds those dependencies first, once,
-from the workspace graph, and caches every task by the hash of its inputs and
-its dependencies' outputs. A run repeats only what a change can affect, and
-restores cached builds into `dist/`.
+from the workspace graph, and caches every task by the hash of its inputs: its
+own project's files, and those of every workspace package the project can reach.
+A run repeats only what a change can affect, and restores cached builds into
+`dist/`.
 
-| Command                      | Runs                                                                        |
-| :--------------------------- | :-------------------------------------------------------------------------- |
-| `bun run ci:check`           | The CI `check` job: lint, typecheck, test, build, API reports, size budgets |
-| `bun run ci:clean`           | `ci:check` in a fresh checkout of HEAD from an empty cache, as in CI        |
-| `bun moon run web:typecheck` | One task and what it depends on                                             |
-| `bun moon run :test`         | One task in every project                                                   |
+| Command                      | Runs                                                                    |
+| :--------------------------- | :---------------------------------------------------------------------- |
+| `bun run ci:check`           | The CI `check`: lint, typecheck, test, build, API reports, size budgets |
+| `bun run ci:clean`           | `ci:check` in a fresh checkout of HEAD from an empty cache, as in CI    |
+| `bun moon run web:typecheck` | One task and what it depends on                                         |
+| `bun moon run :test`         | One task in every project                                               |
 
 `ci:check` runs in two phases. Everything runs in parallel first; then the tests
 that rebuild or pack packages themselves (each package's `integration` task, its
 `test:integration` or `test:package` script) run one at a time, so they never
 replace a `dist/` another task is reading. With nothing changed it takes seconds;
 from an empty cache, about three minutes.
+
+CI runs the same tasks as three jobs beside each other, `tasks`, `teams` and
+`integration`, and the required `check` passes when all three have. A push to
+`main` runs every task from an empty cache and saves it; a pull request runs
+the projects it affects and restores `main`'s cache for the rest
+([ADR 0133](docs/adr/0133-scope-a-pull-request-to-the-projects-it-affects.md),
+[ADR 0134](docs/adr/0134-run-the-check-in-three-jobs-with-mains-cache.md)).
 
 `bun run hooks:install` installs two hooks, once per clone:
 

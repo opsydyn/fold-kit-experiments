@@ -22,11 +22,18 @@ const root = join(import.meta.dir, '..');
 interface Step {
   readonly run?: string;
   readonly uses?: string;
+  readonly if?: string;
+  readonly env?: Readonly<Record<string, string>>;
   readonly with?: Readonly<Record<string, string | number | boolean>>;
+}
+interface Job {
+  readonly if?: string;
+  readonly needs?: ReadonlyArray<string>;
+  readonly steps: ReadonlyArray<Step>;
 }
 interface Workflow {
   readonly env?: Readonly<Record<string, string>>;
-  readonly jobs: Readonly<Record<string, { readonly steps: ReadonlyArray<Step> }>>;
+  readonly jobs: Readonly<Record<string, Job>>;
 }
 interface MoonTask {
   readonly script?: string;
@@ -39,6 +46,7 @@ interface MoonTask {
 interface MoonProject {
   readonly id?: string;
   readonly tags?: ReadonlyArray<string>;
+  readonly dependsOn?: ReadonlyArray<string>;
   readonly tasks?: Readonly<Record<string, MoonTask>>;
 }
 interface TaggedInputs {
@@ -47,9 +55,16 @@ interface TaggedInputs {
 }
 interface Manifest {
   readonly name: string;
+  readonly version?: string;
   readonly scripts?: Readonly<Record<string, string>>;
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly peerDependencies?: Readonly<Record<string, string>>;
+  readonly optionalDependencies?: Readonly<Record<string, string>>;
+  readonly workspaces?: {
+    readonly catalog?: Readonly<Record<string, string>>;
+    readonly catalogs?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  };
 }
 interface MoonWorkspace {
   readonly hasher: {
@@ -93,6 +108,7 @@ interface Project {
   readonly id: string;
   readonly dir: string;
   readonly tags: ReadonlyArray<string>;
+  readonly dependsOn: ReadonlyArray<string>;
   readonly manifest: Manifest;
   readonly tasks: Readonly<Record<string, MoonTask>>;
 }
@@ -108,6 +124,7 @@ const projects: ReadonlyArray<Project> = await Promise.all(
       id: config.id ?? basename(dir),
       dir,
       tags: config.tags ?? [],
+      dependsOn: config.dependsOn ?? [],
       manifest: await json<Manifest>(path),
       tasks: config.tasks ?? {},
     };
@@ -121,6 +138,49 @@ const workspaceDeps = (project: Project): ReadonlyArray<Project> =>
   Object.entries({ ...project.manifest.dependencies, ...project.manifest.devDependencies })
     .filter(([, version]) => version.startsWith('workspace:'))
     .flatMap(([name]) => byName.get(name) ?? []);
+
+/** A `catalog:` entry's version, from the root catalogs; any other entry as written. */
+function resolved(name: string, spec: string): string {
+  if (!spec.startsWith('catalog:')) return spec;
+  const catalog = spec.slice('catalog:'.length);
+  const versions =
+    catalog === ''
+      ? rootManifest.workspaces?.catalog
+      : rootManifest.workspaces?.catalogs?.[catalog];
+  return versions?.[name] ?? spec;
+}
+
+/**
+ * The workspace packages Bun links into a project: those it asks for by
+ * `workspace:`, and those it asks for by a version the workspace's own satisfies,
+ * as a published package does. An archive URL installs the published package.
+ */
+const linked = (project: Project): ReadonlyArray<Project> =>
+  Object.entries({
+    ...project.manifest.peerDependencies,
+    ...project.manifest.optionalDependencies,
+    ...project.manifest.dependencies,
+    ...project.manifest.devDependencies,
+  }).flatMap(([name, written]) => {
+    const dep = byName.get(name);
+    if (dep === undefined) return [];
+    const spec = resolved(name, written);
+    const version = dep.manifest.version;
+    const local =
+      spec.startsWith('workspace:') ||
+      (version !== undefined && !spec.includes(':') && Bun.semver.satisfies(version, spec));
+    return local ? [dep] : [];
+  });
+
+/** Every project whose source a project can read: what Bun links, followed all the way. */
+function reach(project: Project, seen = new Set<string>()): ReadonlySet<string> {
+  for (const dep of linked(project))
+    if (!seen.has(dep.id)) {
+      seen.add(dep.id);
+      reach(dep, seen);
+    }
+  return seen;
+}
 
 /** Every workspace package a project reaches through its workspace dependencies. */
 function closure(project: Project, seen = new Set<string>()): ReadonlySet<string> {
@@ -218,24 +278,48 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
   const SETUP = [
     /^bun install --frozen-lockfile$/,
     /^bunx (?:--no-install )?playwright install /,
-    /^bun tools\/ci-scope\.ts$/,
+    /^bun tools\/ci-scope\.ts(?: --(?:only|except) [a-z,-]+)?$/,
   ];
   /** Set by tools/ci-scope.ts on a pull request, and empty everywhere else. */
   const SCOPE = '$MOON_SCOPE';
+  /** The required check: it runs no task, and passes when the jobs it needs have. */
+  const GATE = 'check';
+  /** The gate's parts, and the script each runs. Teams runs the tasks of its one project. */
+  const PARTS = new Map([
+    ['tasks', 'ci:tasks'],
+    ['teams', 'ci:tasks'],
+    ['integration', 'ci:integration'],
+  ]);
+  const scriptOfJob = (job: string) => PARTS.get(job) ?? `ci:${job}`;
+  const jobs = Object.keys(ci.jobs).filter((job) => job !== GATE);
 
-  test('each job prepares the machine and runs its own ci:<job> script', () => {
-    const checks = runs.filter(({ run }) => !SETUP.some((pattern) => pattern.test(run)));
-    expect(checks).toEqual(Object.keys(ci.jobs).map((job) => ({ job, run: `bun run ci:${job}` })));
+  test('each job prepares the machine and runs its ci:* script', () => {
+    const checks = runs.filter(
+      ({ job, run }) => job !== GATE && !SETUP.some((pattern) => pattern.test(run)),
+    );
+    expect(checks).toEqual(jobs.map((job) => ({ job, run: `bun run ${scriptOfJob(job)}` })));
+  });
+
+  test('the required check passes only when every part of it has', () => {
+    const gate = ci.jobs[GATE];
+    expect([...(gate?.needs ?? [])].sort()).toEqual([...PARTS.keys()].sort());
+    // A job that needs a failed job is skipped unless it always runs, and GitHub
+    // counts a skipped required check as passed.
+    expect(gate?.if).toBe('always()');
+    expect(gate?.steps.map(({ run }) => run?.trim())).toEqual([
+      `test "$RESULTS" = "${[...PARTS.keys()].map(() => 'success').join(' ')}"`,
+    ]);
+    expect(gate?.steps[0]?.env).toEqual({ RESULTS: "${{ join(needs.*.result, ' ') }}" });
+    // Locally the same parts run in one checkout, the parallel tasks first.
+    expect(rootManifest.scripts?.['ci:check']).toBe('bun run ci:tasks && bun run ci:integration');
   });
 
   test('each ci:* script runs moon tasks that exist', () => {
     const scripts = Object.entries(rootManifest.scripts ?? {}).filter(
-      ([name]) => name.startsWith('ci:') && name !== 'ci:clean',
+      ([name]) => name.startsWith('ci:') && name !== 'ci:clean' && name !== 'ci:check',
     );
     expect(scripts.map(([name]) => name).sort()).toEqual(
-      Object.keys(ci.jobs)
-        .map((job) => `ci:${job}`)
-        .sort(),
+      [...new Set(jobs.map(scriptOfJob))].sort(),
     );
     const missing = scripts.flatMap(([name, script]) =>
       script.split(' && ').flatMap((phase) => {
@@ -257,47 +341,96 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
     expect(missing).toEqual([]);
   });
 
-  test.each(['test', 'ci:check'])(
-    '%s runs workspace tests before package integrations',
-    (script) => {
-      const phases = (rootManifest.scripts?.[script]?.split(' && ') ?? []).map((phase) =>
-        phase.replace(` ${SCOPE}`, ''),
-      );
-      expect(phases).toHaveLength(2);
-      expect(phases[0]?.split(' ')).toContain(':test');
-      expect(phases[0]).not.toContain(':integration');
-      expect(phases[1]).toBe('moon run :integration');
-    },
-  );
+  test('workspace tests run before package integrations', () => {
+    const phases = (rootManifest.scripts?.test?.split(' && ') ?? []).map((phase) =>
+      phase.replace(` ${SCOPE}`, ''),
+    );
+    expect(phases).toHaveLength(2);
+    expect(phases[0]?.split(' ')).toContain(':test');
+    expect(phases[0]).not.toContain(':integration');
+    expect(phases[1]).toBe('moon run :integration');
+    expect(rootManifest.scripts?.['ci:tasks']?.split(' ')).toContain(':test');
+    expect(rootManifest.scripts?.['ci:tasks']).not.toContain(':integration');
+    expect(rootManifest.scripts?.['ci:integration']).toBe(`moon run :integration ${SCOPE}`);
+  });
 
-  test("a pull request's check job is scoped to the projects it affects", () => {
-    // Both phases take the scope, as their last word: bun expands an unset
-    // variable to nothing, so a local run and a push to main ask for every task.
-    const phases = rootManifest.scripts?.['ci:check']?.split(' && ') ?? [];
-    expect(phases.map((phase) => phase.split(' ').at(-1))).toEqual([SCOPE, SCOPE]);
+  test("a pull request's check is scoped to the projects it affects", () => {
+    // Each script takes the scope as its last word: bun expands an unset variable
+    // to nothing, so a local run asks for every task.
+    const scoped = ['ci:tasks', 'ci:integration'];
+    for (const name of scoped) expect(rootManifest.scripts?.[name]?.split(' ').at(-1)).toBe(SCOPE);
     // Only `:task` selectors can be narrowed by project. A script that names its
-    // targets runs them whatever the scope, so it must not pretend otherwise.
+    // targets runs them whatever the scope, so it must not pretend otherwise, and
+    // a scoped script must name none: two jobs share `ci:tasks` between them.
     const others = Object.entries(rootManifest.scripts ?? {}).filter(
-      ([name, script]) => name !== 'ci:check' && script.includes(SCOPE),
+      ([name, script]) => !scoped.includes(name) && script.includes(SCOPE),
     );
     expect(others).toEqual([]);
+    for (const name of scoped)
+      expect(
+        rootManifest.scripts?.[name]
+          ?.split(' ')
+          .slice(2, -1)
+          .filter((target) => !target.startsWith(':')),
+      ).toEqual([]);
 
     // moon fails a run that selects no task, and a scope may hold no package with an
-    // integration task. The root is always in scope, so its no-op keeps phase two valid.
+    // integration task. The root is always in scope, so its no-op keeps that run valid.
     expect(rootTasks.integration?.script).toBe('true');
     expect(rootTasks.integration?.options?.cache).toBe(false);
 
-    const steps = ci.jobs.check?.steps ?? [];
-    const runs = steps.flatMap(({ run }) => (run === undefined ? [] : [run.trim()]));
-    // The scope needs moon, so it follows the install, and must precede the check.
-    expect(runs.indexOf('bun tools/ci-scope.ts')).toBeGreaterThan(
-      runs.indexOf('bun install --frozen-lockfile'),
-    );
-    expect(runs.indexOf('bun tools/ci-scope.ts')).toBeLessThan(runs.indexOf('bun run ci:check'));
+    // The scope needs moon, so it follows the install, and must precede the run.
     // tools/ci-scope.ts reads the change from the merge commit's first parent.
-    expect(steps.find(({ uses }) => uses?.startsWith('actions/checkout@'))?.with).toEqual({
-      'fetch-depth': 2,
-    });
+    const share = [
+      ['tasks', 'bun tools/ci-scope.ts --except zloz-team'],
+      ['teams', 'bun tools/ci-scope.ts --only zloz-team'],
+      ['integration', 'bun tools/ci-scope.ts'],
+    ] as const;
+    for (const [job, scope] of share) {
+      const steps = ci.jobs[job]?.steps ?? [];
+      const order = steps.flatMap(({ run }) => (run === undefined ? [] : [run.trim()]));
+      expect(order.indexOf(scope)).toBeGreaterThan(order.indexOf('bun install --frozen-lockfile'));
+      expect(order.indexOf(scope)).toBeLessThan(order.indexOf(`bun run ${scriptOfJob(job)}`));
+      expect(steps.find(({ uses }) => uses?.startsWith('actions/checkout@'))?.with).toEqual({
+        'fetch-depth': 2,
+      });
+    }
+    // A job whose projects are all out of scope has nothing to select, so it skips
+    // its run. Integration always has the root's no-op.
+    for (const job of ['tasks', 'teams'])
+      expect(ci.jobs[job]?.steps.find(({ run }) => run?.trim() === 'bun run ci:tasks')?.if).toBe(
+        "env.MOON_SHARE != 'none'",
+      );
+  });
+
+  test("a pull request reads main's cache, and main fills it without reading", () => {
+    // main's run is the full one the release trains trust: it never reads a cache.
+    expect(ci.env?.MOON_CACHE).toBe(
+      "${{ github.event_name == 'pull_request' && 'read-write' || 'write' }}",
+    );
+    // Results and outputs are stored by content. `states` belongs to the checkout that
+    // wrote it: restored into another, it made root:catalog hash every file.
+    const path = '.moon/cache/blobs\n.moon/cache/manifests\n';
+    for (const job of [...PARTS.keys()]) {
+      const steps = ci.jobs[job]?.steps ?? [];
+      const index = (action: string) =>
+        steps.findIndex(({ uses }) => uses?.startsWith(`actions/cache/${action}@`));
+      const run = steps.findIndex(({ run }) => run?.trim() === `bun run ${scriptOfJob(job)}`);
+      const restore = steps[index('restore')];
+      const save = steps[index('save')];
+      expect(index('restore')).toBeGreaterThan(-1);
+      expect(index('restore')).toBeLessThan(run);
+      expect(index('save')).toBeGreaterThan(run);
+      expect(restore?.if).toBe("github.event_name == 'pull_request'");
+      expect(restore?.with).toEqual({
+        path,
+        key: `moon-${job}-\${{ github.sha }}`,
+        'restore-keys': `moon-${job}-`,
+      });
+      // Only main saves, so a pull request can neither fill nor replace what others read.
+      expect(save?.if).toBe("github.event_name == 'push'");
+      expect(save?.with).toEqual({ path, key: `moon-${job}-\${{ github.sha }}` });
+    }
   });
 
   test('CI qualifies every public API documentation build with declared outputs', () => {
@@ -307,7 +440,7 @@ describe('CI runs root ci:* scripts of moon tasks', () => {
       [],
     );
     for (const project of documented) expect(project.tasks.docs?.outputs).toContain('docs/**/*');
-    expect(rootManifest.scripts?.['ci:check']?.split(' && ')[0]?.split(' ')).toContain(':docs');
+    expect(rootManifest.scripts?.['ci:tasks']?.split(' ')).toContain(':docs');
   });
 
   test("moon compares against HEAD, as a pull request's shallow checkout has no main", () => {
@@ -430,19 +563,12 @@ describe('project tasks are their package scripts', () => {
   });
 });
 
-/**
- * Ignored by git but not by moon, which matches its patterns against absolute
- * paths: a checkout inside a .worktrees folder would otherwise hash no files.
- */
-const NOT_IGNORED: ReadonlyArray<string> = ['**/.worktrees/**'];
-
 describe('moon leaves installs and files to the workspace', () => {
-  test("no ignore pattern matches this checkout's own files, wherever it lives", () => {
-    // moon matches ignore patterns against absolute paths, so a pattern that
-    // matches a parent folder of the checkout leaves every task hashing nothing.
-    const own = ['package.json', 'packages/foldkit-viz/src/plot/compile.ts'].map((path) =>
-      join(root, path),
-    );
+  test("no ignore pattern matches the checkout's own files", () => {
+    // moon matches ignore patterns against paths from the workspace root, so where
+    // the checkout lives cannot matter. A pattern that matched these would leave
+    // tasks hashing nothing.
+    const own = ['package.json', 'packages/foldkit-viz/src/plot/compile.ts'];
     const matching = workspace.hasher.ignorePatterns.filter((pattern) =>
       own.some((path) => new Glob(pattern).match(path)),
     );
@@ -477,16 +603,32 @@ describe('moon leaves installs and files to the workspace', () => {
           return line.endsWith('/') ? `${glob}/**` : glob;
         }),
     );
+    expect(ignored.filter((pattern) => !workspace.hasher.ignorePatterns.includes(pattern))).toEqual(
+      [],
+    );
+    expect(inherited.implicitInputs).toEqual(['/bun.lock', '/package.json', 'project://^']);
+  });
+
+  // Bun links a workspace package into a project that asks for it, and the
+  // project's typecheck, lint and tests then read its source whether or not the
+  // task depends on its build. `project://^` hashes the projects moon knows this
+  // one depends on, one step out, so each project has to name them all. Without
+  // that a cached result survives a change that breaks it, which is what kept the
+  // cache out of CI (docs/adr/0133, docs/adr/0134).
+  test('a project names every workspace package it can reach, however deep', () => {
+    const missing = projects.flatMap((project) => {
+      const named = new Set([...workspaceDeps(project).map(({ id }) => id), ...project.dependsOn]);
+      return [...reach(project)]
+        .filter((id) => !named.has(id))
+        .map((id) => `${project.id} reaches ${id}`);
+    });
+    expect(missing).toEqual([]);
+    // Every name is a project, so a typo cannot stand in for a dependency.
     expect(
-      ignored.filter(
-        (pattern) =>
-          !workspace.hasher.ignorePatterns.includes(pattern) && !NOT_IGNORED.includes(pattern),
+      projects.flatMap(({ id, dependsOn }) =>
+        dependsOn.filter((dep) => !byId.has(dep)).map((dep) => `${id}: ${dep}`),
       ),
     ).toEqual([]);
-    expect(
-      workspace.hasher.ignorePatterns.filter((pattern) => NOT_IGNORED.includes(pattern)),
-    ).toEqual([]);
-    expect(inherited.implicitInputs).toEqual(['/bun.lock', '/package.json']);
   });
 
   test('no installs, syncs or manifest rewrites on its own', () => {

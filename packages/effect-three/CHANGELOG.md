@@ -2,10 +2,9 @@
 
 ## [0.7.1](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-v0.7.0...effect-three-v0.7.1) (2026-11-30)
 
-
 ### Miscellaneous Chores
 
-* **effect-three:** Synchronize effect-three versions
+- **effect-three:** Synchronize effect-three versions
 
 ## [0.7.0](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-v0.6.4...effect-three-v0.7.0) (2026-11-28)
 

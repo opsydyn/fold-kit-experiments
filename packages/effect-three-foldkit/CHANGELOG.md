@@ -2,10 +2,9 @@
 
 ## [0.7.1](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-foldkit-v0.7.0...effect-three-foldkit-v0.7.1) (2026-11-30)
 
-
 ### Bug Fixes
 
-* point the published READMEs at the npm releases, now the Effect UI builds ([#293](https://github.com/opsydyn/fold-kit-experiments/issues/293)) ([379ae32](https://github.com/opsydyn/fold-kit-experiments/commit/379ae321362087f9dc32f868254315a9ca17faa2))
+- point the published READMEs at the npm releases, now the Effect UI builds ([#293](https://github.com/opsydyn/fold-kit-experiments/issues/293)) ([379ae32](https://github.com/opsydyn/fold-kit-experiments/commit/379ae321362087f9dc32f868254315a9ca17faa2))
 
 ## [0.7.0](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-foldkit-v0.6.4...effect-three-foldkit-v0.7.0) (2026-11-28)
 

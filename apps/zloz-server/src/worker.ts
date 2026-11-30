@@ -318,9 +318,13 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
                   Effect.runPromise(
                     diagram.runtime.saveRelationshipDecision(...args).pipe(Effect.result),
                   ).then(unwrap),
-                saveAssessment: (...args) =>
+                saveAssessment: (actor, target, input, parent) =>
                   Effect.runPromise(
-                    diagram.runtime.saveAssessment(...args).pipe(Effect.result),
+                    diagram.runtime.saveAssessment(actor, target, input).pipe(
+                      // In the caller's trace when the request named one.
+                      Effect.withSpan('zloz.assessment.save', parent ? { parent } : {}),
+                      Effect.result,
+                    ),
                   ).then(unwrap),
                 defer: (work) => execution.raw.waitUntil(work),
                 checkpoint: (...args) =>

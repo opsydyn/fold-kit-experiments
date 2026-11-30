@@ -112,6 +112,22 @@ The gate reported 6m37s after the run was created, against 13m17s for the one jo
 that run one Teams browser test failed, after all 242 had run, so `teams` and the gate
 were red: the gate did what it is for.
 
+The first pull request after the change merged restored all three caches
+([run 46388176493](https://github.com/opsydyn/fold-kit-experiments/actions/runs/46388176493)).
+It changed one file at the repository root:
+
+| Job           | Whole job | Tasks cached | Cache restored |
+| ------------- | --------- | ------------ | -------------- |
+| `tasks`       | 1m23s     | 96 of 98     | 44 MB          |
+| `teams`       | 50s       | 6 of 6       | 9 MB           |
+| `integration` | 31s       | 17 of 18     | 2 MB           |
+
+The gate reported 1m30s after the run was created. That run also showed a fault: it was
+scoped to all 31 projects, not to the root. Under `CI`, moon 2.6 calls every task affected
+that always runs in CI ([moon 2.6 notes](../releases/moon-2.6.md)), which the local trials
+of the scope tool never set. The cache is why it cost seconds: `teams` hashed six tasks
+it should have skipped. `tools/ci-scope.ts` now asks moon without `CI`.
+
 ## Consequences
 
 - A full run waits for its slowest part, not for the sum of them.
@@ -126,8 +142,8 @@ were red: the gate did what it is for.
 - The check uses three runners where it used one, and each installs the workspace.
   A pull request that does not touch Teams still starts its job, which stops after the
   scope step.
-- Each push to main saves three caches. GitHub keeps 10 GB for the repository and evicts
-  the least recently used, so old ones go on their own.
+- Each push to main saves three caches, about 55 MB between them. GitHub keeps 10 GB for
+  the repository and evicts the least recently used, so old ones go on their own.
 - Dependents rerun more often locally. An edit to any file of a package now changes the
   hash of every task in the projects that link it, which is what closes the gap.
 

@@ -28,6 +28,13 @@ nothing runs `moon check` or `moon mcp`, no dependency sets `env`, and no tool r
 JSON keys that were renamed (`runInCi` to `runInCI`, `schema` to `$schema`, `typeOf` to
 `type`).
 
+One change the notes do not list did apply, and was found only on the first pull request
+after the upgrade. With `CI` set to anything, `moon query affected` now reports every
+task whose `runInCI` is `always` as affected, with `other: true`. Every task here is
+`always`, so `tools/ci-scope.ts` scoped a one-file pull request to all 31 projects. On
+`2.5.4` the same query in CI answered from the changed files, and pull requests were
+scoped to two and to eight projects. The tool now runs its queries without `CI`.
+
 ## What changed here
 
 - `@moonrepo/cli` is `2.6.6`. The task and project graphs are the same as on `2.5.4` apart

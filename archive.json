@@ -7332,6 +7332,35 @@
     ]
   },
   {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 46427226830,
+    "attempt": 1,
+    "commit": "f8a3f0c0d836894648484539c3a0d5603db47b2b",
+    "startedAt": "2026-11-30T13:19:24Z",
+    "reportSha256": "27779a5d8a26fab3fc20a8c92f99aa0ae6570b983b115ec5a1f8b4e44530c1d7",
+    "entries": [
+      {
+        "id": "cc91766d7ed4ded00a71fab8",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "cf63da33401d92a51dceba7c",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ]
+  },
+  {
     "workspace": "packages/effect-three-troika",
     "selected": 3,
     "budgetSkipped": 0,

@@ -1,0 +1,30 @@
+---
+import { pageLink } from './navigation';
+interface Props {
+  path: string;
+  page: number;
+  pages: number;
+  query?: string;
+}
+const { path, page, pages, query } = Astro.props;
+---
+
+{
+  pages > 1 && (
+    <nav aria-label="Pagination" class="pager">
+      {page > 1 && (
+        <a rel="prev" href={pageLink(path, page - 1, query)}>
+          ← Previous
+        </a>
+      )}
+      <span>
+        Page {page} of {pages}
+      </span>
+      {page < pages && (
+        <a rel="next" href={pageLink(path, page + 1, query)}>
+          Next →
+        </a>
+      )}
+    </nav>
+  )
+}

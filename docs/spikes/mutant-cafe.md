@@ -90,7 +90,7 @@ Open a specimen and read its trail of sightings. **Caught** means a test failed 
 
 For a small specimen with a real appetite, try the Dataset Explorer mutant that eats half the cache key. Ask for the same station once from the API and once from a fixture. A station-only key makes the two snapshots share an address. The specimen’s note identifies this as a custom replay, and its history takes you to the CI run with the failing isolation test. [Inspect the station-only mutant](https://opsydyn-web.opsydyn.workers.dev/mutant-field-guide/packages/dataset-explorer/29dc314177fee29da61c1157).
 
-In the workspace inventory, **Outcomes in last run** counts verdicts from one attempt. **Specimens** counts distinct IDs across the workspace’s history. **Never run** means the archive has no advisory for that workspace yet. On the shelf, open the same portrait after a replay to see whether its verdict changed.
+Search the project directory by name or path. Each card counts verdicts from its latest attempt and distinct specimens across the project’s history. Open a project to browse six specimens at a time. Each specimen lists its newest sightings first. **Never run** means the archive has no advisory for that workspace yet. On the shelf, open the same portrait after a replay to see whether its verdict changed.
 
 The archive workflow on the default branch imports completed advisory reports into `archive.json` on the `field-guide-data` branch. Each record carries the workspace, source commit, run ID, attempt, start time and SHA-256 of the report. Importing the same artifact twice records one sighting. A later attempt adds another. Older web specimens keep their original URLs.
 

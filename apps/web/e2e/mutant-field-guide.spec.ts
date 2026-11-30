@@ -2,42 +2,62 @@ import { expect, test } from '@playwright/test';
 
 test.use({ javaScriptEnabled: false });
 
-test('Explore specimens retain their portraits and recorded outcomes across navigation', async ({
+const guide = '/mutant-field-guide';
+
+test('keyboard users can find a project, page through its shelf and return to the same page', async ({
   page,
 }) => {
-  await page.goto('/mutant-field-guide');
-  await expect(page.getByRole('heading', { name: 'The endless one' })).toBeVisible();
+  await page.goto(guide + '#inventory-title');
+  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Find a project' });
+  await search.fill('apps/web');
+  await search.press('Enter');
+  const project = page.getByRole('link', { name: '@opsydyn/web', exact: true });
+  await project.focus();
+  await page.keyboard.press('Enter');
   const shelf = page.getByRole('navigation', { name: 'Recorded specimens' });
-  const links = shelf.getByRole('link');
-  expect(await links.count()).toBeGreaterThanOrEqual(11);
-  const portraits = new Set<string>();
-  for (const link of (await links.all()).slice(0, 7)) {
-    const name = (await link.getAttribute('aria-label'))?.replace('Inspect ', '');
-    await link.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    const selected = shelf.locator('[aria-current="page"] svg');
-    const portrait = await page.locator('figure svg').innerHTML();
-    expect(await selected.innerHTML()).toBe(portrait);
-    portraits.add(portrait);
-    expect(
-      (await page.getByRole('list').getByRole('listitem').locator('b').allTextContents()).slice(
-        0,
-        3,
-      ),
-    ).toEqual(['Survived', 'Caught', 'Caught']);
-  }
-  expect(portraits.size).toBe(7);
-  await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Fault spine' })).toBeVisible();
-  await shelf.getByRole('link', { name: 'Inspect portrait · c02499' }).click();
-  await expect(page.getByRole('listitem').first()).toContainText('Untested');
+  await expect(shelf.getByRole('link')).toHaveCount(6);
+  await page.getByRole('link', { name: 'Next' }).click();
+  const first = shelf.getByRole('link').first();
+  const title = await first.locator('strong').innerText();
+  const portrait = await first.locator('svg').innerHTML();
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  expect(await page.locator('figure svg').innerHTML()).toBe(portrait);
+  expect(
+    await page.getByRole('list', { name: 'Recorded test outcomes' }).getByRole('listitem').count(),
+  ).toBeLessThanOrEqual(6);
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: '@opsydyn/web' })
+    .click();
+  await expect(page).toHaveURL(/apps\/web\?page=2$/);
+  await expect(shelf.locator('strong').first()).toHaveText(title);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
 });
 
-test('the endless one hides its deep-water portrait behind a keyboard disclosure', async ({
+test('project search has a recoverable empty state and includes unmeasured projects', async ({
   page,
 }) => {
-  await page.goto('/mutant-field-guide');
+  await page.goto(guide + '?q=not-a-workspace');
+  await expect(page.getByText(/0 projects matching/)).toBeVisible();
+  await page.getByRole('link', { name: 'Clear', exact: true }).click();
+  await expect(page.locator('.project-name')).toHaveCount(6);
+  const search = page.getByRole('searchbox');
+  await search.fill('foldkit-viz-py');
+  await search.press('Enter');
+  await page.getByRole('link', { name: '@opsydyn/foldkit-viz-py', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '@opsydyn/foldkit-viz-py' })).toBeVisible();
+});
+
+test('a legacy specimen link opens its history and keyboard disclosure directly', async ({
+  page,
+}) => {
+  await page.goto(guide + '/088431c5ccfa86175c2fdbce');
+  await expect(page.getByRole('heading', { name: 'The endless one' })).toBeVisible();
   const title = page.getByRole('heading', {
     name: 'Cthulhu, the endless wait',
     includeHidden: true,
@@ -48,16 +68,20 @@ test('the endless one hides its deep-water portrait behind a keyboard disclosure
   await expect(title).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(title).toBeHidden();
-  await page.getByRole('link', { name: 'Inspect Fault spine' }).click();
-  await expect(page.locator('summary', { hasText: 'Inspect the loop' })).toHaveCount(0);
 });
 
-test('workspace inventory includes measured and unmeasured packages', async ({ page }) => {
-  await page.goto('/mutant-field-guide#inventory-title');
-  const overview = page.getByRole('region', { name: 'Workspaces' });
-  await expect(overview.getByRole('row', { name: /@opsydyn\/web\b/ })).toContainText('apps/web');
-  await expect(overview.getByRole('row', { name: /@opsydyn\/zloz-demo\b/ })).toBeVisible();
-  await expect(overview.getByRole('row', { name: /@opsydyn\/foldkit-viz-py\b/ })).toBeVisible();
-  await overview.getByRole('link', { name: 'View specimens for @opsydyn/web' }).click();
-  await expect(page.getByRole('navigation', { name: 'Recorded specimens' })).toBeVisible();
+test('specimen search preserves the project filter after inspection', async ({ page }) => {
+  await page.goto(guide + '/apps/web');
+  const search = page.getByRole('searchbox', { name: 'Find a specimen' });
+  await search.fill('088431c5');
+  await search.press('Enter');
+  const shelf = page.getByRole('navigation', { name: 'Recorded specimens' });
+  await expect(shelf.getByRole('link')).toHaveCount(1);
+  await shelf.getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'The endless one' })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: '@opsydyn/web' })
+    .click();
+  await expect(search).toHaveValue('088431c5');
 });

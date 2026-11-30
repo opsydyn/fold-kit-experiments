@@ -308,5 +308,6 @@ export function mergeEditions(
 }
 /** @internal Shared JSON-value comparison at the edition transaction boundary. */
 export function historyValueEqual<T>(a: T, b: T): boolean {
-  return canonical(a) === canonical(b);
+  // One value is equal to itself, and the editor often compares a document with itself.
+  return Object.is(a, b) || canonical(a) === canonical(b);
 }

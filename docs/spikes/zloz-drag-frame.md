@@ -100,6 +100,37 @@ and at 100 it runs at about twelve frames a second.
    the full review at all. This is the largest cost found, and it is in a route named as
    the performance fixture.
 
+## What was fixed
+
+Two changes in `@opsydyn/foldkit-zloz`, the same day, neither to a public type:
+
+- **The view draws from the reducer's plan.** The workbench keeps the plan it last made
+  for a gesture value and gives it to the view, when the editor is the same one and the
+  policy holds the same functions.
+- **The editor stops rebuilding documents it already checked.** One plan captured the
+  whole document several times over and compared it as text three times, almost always
+  a document the editor had itself published. A published document is frozen all the way
+  down, so the editor's own checks now take it as it is, and a value compared with
+  itself is equal without serialising it. `captureGroupDocumentV3` still returns its own
+  copy.
+
+| Measure                                  | Before | After  |
+| ---------------------------------------- | ------ | ------ |
+| Reducer and transient graph, 100 nodes   | 95 ms  | 15 ms  |
+| Reducer and transient graph, 1,000 nodes | 870 ms | 141 ms |
+| Chromium, `/qualification/100-flat`      | 83 ms  | 50 ms  |
+| Chromium, `/qualification/1000-flat`     | 650 ms | 283 ms |
+
+The first two rows are
+[`planner.ts`](https://github.com/opsydyn/fold-kit-experiments/blob/main/experiments/zloz-node-memo/planner.ts),
+which runs the package's reducer from source. The Chromium rows needed the demo to be
+given the workspace's build by hand: the apps install the package from npm, so they get
+this with the next published version.
+
+What is left of a plan is real work: building and checking the moved graph twice, and
+comparing every node of it with the one before. At 1,000 nodes the route is still far
+from following a pointer, and this surface draws every node on each frame.
+
 ## Limits
 
 - The `graphSurface` rows are from the test host only. The group workbench was also

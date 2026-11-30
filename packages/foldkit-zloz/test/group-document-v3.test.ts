@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { deepStrictEqual } from 'node:assert/strict';
 
+import { checkedGroupDocumentV3 } from '../src/group-document-v3';
 import {
   captureGroupDocumentV3,
   parseGroupDocumentV3,
@@ -354,4 +355,21 @@ test('canonical capture and reopening agree for native JSON negative-zero normal
     value: captured,
   });
   expect(Object.is(input.viewport.x, -0)).toBe(true);
+});
+
+test('the editor’s check returns a published document as it is, and nothing else', () => {
+  const published = captureGroupDocumentV3(ported);
+  expect(checkedGroupDocumentV3(published)).toBe(published);
+  // The public capture still hands back its own copy.
+  expect(captureGroupDocumentV3(published)).not.toBe(published);
+  expect(captureGroupDocumentV3(published)).toEqual(published);
+  // An equal value this module did not publish is captured, not trusted.
+  const lookalike = structuredClone(published);
+  const checked = checkedGroupDocumentV3(lookalike);
+  expect(checked).not.toBe(lookalike);
+  expect(checked).toEqual(published);
+  expect(Object.isFrozen(checked.graph.nodes)).toBe(true);
+  // One published under narrower limits is still within the full ones.
+  const narrow = captureGroupDocumentV3(ported, { maxValues: 5000 });
+  expect(checkedGroupDocumentV3(narrow)).toBe(narrow);
 });

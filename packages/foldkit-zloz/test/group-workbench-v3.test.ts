@@ -186,3 +186,33 @@ test('session clipboard is transient, live guarded, repeatable and supports one 
   });
   expect(updateGroupWorkbenchV3(gesture, { type: 'PastePressed' }).editor).toBe(copied.editor);
 });
+
+test('the view draws from the plan the reducer made, until the policy or the editor differs', () => {
+  const start = updateGroupWorkbenchV3(init(), {
+    type: 'NodeDragStarted',
+    id: 'g',
+    pointer: 4,
+    point: { x: 0, y: 0 },
+  });
+  const policy = {};
+  const preview = updateGroupWorkbenchV3(
+    start,
+    { type: 'PointerMoved', pointer: 4, point: { x: 26, y: 13 } },
+    policy,
+    { grid: 10 },
+  );
+  // One plan: the transient graph is the same value each time it is asked for.
+  const drawn = groupWorkbenchGraphV3(preview, policy);
+  expect(drawn).not.toBe(preview.editor.document.graph);
+  expect(groupWorkbenchGraphV3(preview, {})).toBe(drawn);
+  // The same gesture against another editor is planned again.
+  const elsewhere = { ...preview, editor: init().editor };
+  expect(groupWorkbenchGraphV3(elsewhere, policy)).not.toBe(drawn);
+  expect(groupWorkbenchGraphV3(elsewhere, policy)).toEqual(drawn);
+  // Planned once more for this editor, so the next check meets a plan made with `policy`.
+  expect(groupWorkbenchGraphV3(preview, policy)).toEqual(drawn);
+  // A policy that answers differently is asked, and its veto leaves the committed graph.
+  expect(groupWorkbenchGraphV3(preview, { canMoveNode: () => 'Locked now.' })).toBe(
+    preview.editor.document.graph,
+  );
+});

@@ -261,13 +261,39 @@ function captureOwned(value: JsonValue): ZlozGroupDocumentV3 {
     value.viewport === undefined ? base : { ...base, viewport: camera(value.viewport) },
   );
 }
-function captureBounded(input: unknown, limits: PortableDataLimits): ZlozGroupDocumentV3 {
+/**
+ * Documents this module has published, with the limits each one passed.
+ *
+ * A published document is owned, canonical and frozen all the way down, so it cannot have
+ * changed since it was checked. Capturing it again under limits at least as wide would
+ * rebuild an equal value, and the editor does that several times for every plan it
+ * reviews. `checkedGroupDocumentV3` returns the same value instead.
+ */
+const published = new WeakMap<object, PortableDataLimits>();
+function captureBounded(
+  input: unknown,
+  limits: PortableDataLimits,
+  reuse = false,
+): ZlozGroupDocumentV3 {
+  if (reuse && typeof input === 'object' && input !== null) {
+    const passed = published.get(input);
+    if (
+      passed &&
+      passed.maxCharacters <= limits.maxCharacters &&
+      passed.maxDepth <= limits.maxDepth &&
+      passed.maxValues <= limits.maxValues
+    )
+      // SAFETY: only `captureBounded` adds to `published`, and it adds what it returns.
+      return input as ZlozGroupDocumentV3;
+  }
   const owned = ownPortableData(input, limits, 'Group document');
   const encoded = JSON.stringify(owned);
   if (encoded.length > limits.maxCharacters)
     fail('limit-exceeded', '', 'Group document exceeds its canonical text character budget.');
   // Match the existing codec convention: publish native JSON number canonicalization, not an in-memory value that reopens differently.
-  return captureOwned(ownPortableData(JSON.parse(encoded), limits, 'Group document'));
+  const document = captureOwned(ownPortableData(JSON.parse(encoded), limits, 'Group document'));
+  published.set(document, limits);
+  return document;
 }
 /** Own/validate untrusted construction data without executing getters/toJSON. No legacy behavior is widened. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Explicit bounded document ownership boundary.
@@ -276,6 +302,15 @@ export function captureGroupDocumentV3(
   options: ZlozGroupDocumentV3Options = {},
 ): ZlozGroupDocumentV3 {
   return captureBounded(input, limitsFor(options));
+}
+/**
+ * @internal As `captureGroupDocumentV3`, but a document this module already published is
+ * returned as it is. For the editor's own checks, which capture the same documents for
+ * every plan. A caller that promises its own copy uses `captureGroupDocumentV3`.
+ */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The same bounded ownership boundary.
+export function checkedGroupDocumentV3(input: unknown): ZlozGroupDocumentV3 {
+  return captureBounded(input, portableDataLimits, true);
 }
 /** Revalidate a complete explicit capability envelope; a valid shape alone is insufficient. */
 export function validateGroupDocumentV3(

@@ -1,7 +1,11 @@
 /* oxlint-disable anti-slop/no-runtime-typeof -- Validate bounded, owned session metadata at the explicit v3 constructor/source boundary. */
 import { ZlozError } from './graph';
 import { graphChanges, graphChangePolicyReason } from './graph-change-policy';
-import { captureGroupDocumentV3, type ZlozGroupDocumentV3 } from './group-document-v3';
+import {
+  captureGroupDocumentV3,
+  checkedGroupDocumentV3,
+  type ZlozGroupDocumentV3,
+} from './group-document-v3';
 import { historyValueEqual } from './history';
 import { ownPortableData } from './portable-data';
 import type { EditorPolicy, JsonObject, JsonValue } from './types';
@@ -167,7 +171,7 @@ export function captureGroupEditorSourceV3(
   return Object.freeze({
     sessionId: editor.sessionId,
     revision: editor.revision,
-    document: captureGroupDocumentV3(editor.document),
+    document: checkedGroupDocumentV3(editor.document),
   });
 }
 function freshness(
@@ -193,8 +197,8 @@ function freshness(
     metadata.sessionId !== editor.sessionId ||
     metadata.revision !== editor.revision ||
     !historyValueEqual(
-      captureGroupDocumentV3(fields.document?.value),
-      captureGroupDocumentV3(editor.document),
+      checkedGroupDocumentV3(fields.document?.value),
+      checkedGroupDocumentV3(editor.document),
     )
   )
     return blocked(
@@ -219,7 +223,7 @@ function prepare(
   try {
     const reason = freshness(editor, source);
     if (reason) return reason;
-    return captureGroupDocumentV3(document);
+    return checkedGroupDocumentV3(document);
   } catch (error) {
     if (error instanceof ZlozError) return blocked(editor, 'invalid-document', error.message);
     throw error;
@@ -231,7 +235,7 @@ function policyReason(
   operation: ZlozGroupEditorCommitV3['operation'],
   policy: ZlozGroupEditorPolicyV3,
 ): string | null {
-  const source = captureGroupDocumentV3(editor.document);
+  const source = checkedGroupDocumentV3(editor.document);
   const changes = graphChanges(source.graph, target.graph);
   for (const change of changes)
     if (

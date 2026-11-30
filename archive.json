@@ -10569,6 +10569,70 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "packages/astro-effect-ui",
+    "selected": 11,
+    "budgetSkipped": 5,
+    "failed": false,
+    "run": 46496398233,
+    "attempt": 1,
+    "commit": "56adf6ed9a4e2e67fd33b55c38384e9e38a1d9b3",
+    "startedAt": "2026-11-30T19:32:50Z",
+    "reportSha256": "4836a010acbb61a95497d8000bf36590f198a8b7e45e5bea9068fda68b880a38",
+    "entries": [
+      {
+        "id": "f47461635a4f7608d1426155",
+        "file": "src/client.ts",
+        "fn": "activate.report",
+        "genre": "FnValue",
+        "line": 66,
+        "outcome": "caught"
+      },
+      {
+        "id": "bdfa89db9f21a7f25fd58648",
+        "file": "src/client.ts",
+        "fn": "activate.componentFailed",
+        "genre": "FnValue",
+        "line": 88,
+        "outcome": "caught"
+      },
+      {
+        "id": "0f1967a814d31dcb7ccb8b80",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "3e311a119a953114815522bd",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "ce6574100bab84071bd6b758",
+        "file": "src/client.ts",
+        "fn": "activate.fallback",
+        "genre": "FnValue",
+        "line": 97,
+        "outcome": "caught"
+      },
+      {
+        "id": "016ec9168b6e0f7bf39d2b14",
+        "file": "src/client.ts",
+        "fn": "activate.start",
+        "genre": "EffectSucceed",
+        "line": 105,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/effect-three-troika",
     "selected": 3,
     "budgetSkipped": 0,

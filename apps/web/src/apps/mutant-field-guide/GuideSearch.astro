@@ -1,0 +1,18 @@
+---
+interface Props {
+  path: string;
+  label: string;
+  hint: string;
+  query: string;
+}
+const { path, label, hint, query } = Astro.props;
+---
+
+<form action={path} role="search" class="search">
+  <label for="guide-query">{label}</label>
+  <div>
+    <input id="guide-query" name="q" type="search" value={query} placeholder={hint} />
+    <button type="submit">Search</button>
+    {query && <a href={path}>Clear</a>}
+  </div>
+</form>

@@ -9499,7 +9499,10 @@
         "outcome": "caught",
         "description": "replace typed -> Value with 0"
       }
-    ]
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   },
   {
     "workspace": "packages/dataset-explorer",

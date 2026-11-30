@@ -26,7 +26,7 @@ import {
 } from '@opsydyn/foldkit-zloz-alchemy/relationship-decision';
 import type { DiagramFrame, DiagramReply } from '@opsydyn/foldkit-zloz-alchemy/session';
 import type { Auth as BetterAuth } from 'better-auth';
-import { Data, Schema } from 'effect';
+import { Data, Schema, type Tracer } from 'effect';
 
 import type { authOptions } from './auth-options';
 import { ClefReference, type ClefAdvice } from './clef-contract';
@@ -35,6 +35,7 @@ import { BodyRejected, bodyText } from './http-body';
 import type { DiagramPeer } from './presence';
 import { BoardRename, type BoardTitle } from './team-contract';
 import { usableNodeIcon } from './team-icons';
+import { requestParent } from './trace';
 
 const Identifier = Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Za-z0-9_-]{1,128}$/)));
 const Creation = Schema.Struct({
@@ -76,6 +77,8 @@ export interface DiagramService {
     actor: DiagramActor,
     target: DiagramTarget,
     request: AssessmentRequest,
+    /** The caller's span, when the request named one. */
+    parent: Tracer.ExternalSpan | undefined,
   ) => Promise<AssessmentReply>;
   readonly defer: (work: Promise<void>) => void;
   readonly checkpoint: (
@@ -330,7 +333,7 @@ export async function handleDiagramRequest(
     }
     if (request.method === 'POST' && action === 'assessments') {
       const input = await readInput(request, parseAssessmentRequest, 65_536);
-      return json(await service.saveAssessment(actor, target, input));
+      return json(await service.saveAssessment(actor, target, input, requestParent(request)));
     }
     if (request.method === 'POST' && action === 'operations') {
       const input = await readInput(request, parseOperationRequest, 1_048_576);

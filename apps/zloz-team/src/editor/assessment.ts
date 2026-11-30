@@ -17,6 +17,7 @@ import {
 import { Effect, Option, Schema } from 'effect';
 
 import { pathFor } from './protocol';
+import { traceHeaders } from './trace';
 
 type Return<State, Event> = Readonly<{
   model: State;
@@ -211,22 +212,25 @@ const SubmitAssessmentSave = Command.make(
     },
   },
   ({ room, request }) =>
-    Effect.tryPromise(async (signal) => {
-      const response = await fetch(`${pathFor(room)}/assessments`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(request),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-      });
-      const reply = response.ok
-        ? Schema.decodeUnknownSync(AssessmentReplySchema)(await response.json())
-        : null;
-      return Message.SettledSave({
-        operationId: request.operationId,
-        reply,
-        status: response.status,
-      });
-    }).pipe(
+    Effect.flatMap(traceHeaders, (trace) =>
+      Effect.tryPromise(async (signal) => {
+        const response = await fetch(`${pathFor(room)}/assessments`, {
+          method: 'POST',
+          // The save names its trace, so the server's write can join it.
+          headers: { 'content-type': 'application/json', ...trace },
+          body: JSON.stringify(request),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        });
+        const reply = response.ok
+          ? Schema.decodeUnknownSync(AssessmentReplySchema)(await response.json())
+          : null;
+        return Message.SettledSave({
+          operationId: request.operationId,
+          reply,
+          status: response.status,
+        });
+      }),
+    ).pipe(
       Effect.orElseSucceed(() =>
         Message.SettledSave({ operationId: request.operationId, reply: null, status: 0 }),
       ),

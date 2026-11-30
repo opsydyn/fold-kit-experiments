@@ -67,6 +67,19 @@ that a second, unrelated action sends a different one. It changes one request he
 no stored data. It was not built here: it touches the save path of the most used app,
 and is worth doing once it is known where the spans will go.
 
+## What was built
+
+The first step, later the same day:
+
+- The save builds its `traceparent` header from the span its Command runs in.
+- The Worker reads the header and runs the write in a span whose parent it names. A
+  header that is missing or malformed gives no parent, and the write starts its own
+  trace. The header grants nothing: it only names a trace.
+- In a browser against the real stack, two saves by two users each sent a valid header,
+  with different trace IDs, and both saves were accepted.
+
+Neither decision above is made, so the spans still go nowhere.
+
 ## Limits
 
 - The probe ran on the test host, not in a browser, and not against Teams' own

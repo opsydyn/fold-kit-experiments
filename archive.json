@@ -6562,5 +6562,82 @@
     "startedAt": "2026-11-29T23:55:49Z",
     "reportSha256": "f17ce39f12eb385b9cb08e86047c8bfbc00e441797d7b91ec71648e13f814993",
     "entries": []
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 8,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46394571471,
+    "attempt": 1,
+    "commit": "87550c5201c90f12b37877374acb27415e41eccb",
+    "startedAt": "2026-11-30T09:51:59Z",
+    "reportSha256": "36b53092421d0d5261b7205838de657181c507d4b0dcad315876a750916021b3",
+    "entries": [
+      {
+        "id": "a2f7687d7e14ffe0e846e415",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "paginate",
+        "genre": "FnValue",
+        "line": 5,
+        "outcome": "untested"
+      },
+      {
+        "id": "18b797c34ac6bf9a91ba2692",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "pageLink",
+        "genre": "FnValue",
+        "line": 11,
+        "outcome": "untested"
+      },
+      {
+        "id": "5e2440c4030b7a7c0636c2ce",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "pageLink",
+        "genre": "FnValue",
+        "line": 11,
+        "outcome": "untested"
+      },
+      {
+        "id": "a346d98459b84afcf33585f0",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "pageLink",
+        "genre": "FnValue",
+        "line": 11,
+        "outcome": "untested"
+      },
+      {
+        "id": "db3e8e6b2e787d13f783f136",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "pageLink",
+        "genre": "FnValue",
+        "line": 11,
+        "outcome": "untested"
+      },
+      {
+        "id": "13dd1bf445d83355438117b7",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "verdict",
+        "genre": "FnValue",
+        "line": 18,
+        "outcome": "untested"
+      },
+      {
+        "id": "809eecdc61fd2da7c3b49571",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "verdict",
+        "genre": "FnValue",
+        "line": 18,
+        "outcome": "untested"
+      },
+      {
+        "id": "8a2fe5b1e5f615e8ad79c8cd",
+        "file": "src/apps/mutant-field-guide/navigation.ts",
+        "fn": "verdict",
+        "genre": "FnValue",
+        "line": 18,
+        "outcome": "untested"
+      }
+    ]
   }
 ]

@@ -178,9 +178,9 @@
   cursor: crosshair;
 }
 .zloz-ui-surface[data-flow-gesture='pan']:is(
-  [data-flow-space-to-pan='true'],
-  [data-flow-middle-button-pan='true']
-) {
+    [data-flow-space-to-pan='true'],
+    [data-flow-middle-button-pan='true']
+  ) {
   cursor: grabbing;
 }
 .zloz-ui-marquee {

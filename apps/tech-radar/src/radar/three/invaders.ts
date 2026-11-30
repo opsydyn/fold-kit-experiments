@@ -53,8 +53,8 @@ const lit: ReadonlySet<string> = new Set(['X']);
 
 /** The lit pixels of one row of a pose. */
 const pixelsInRow = (row: string, y: number): ReadonlyArray<Pixel> =>
-  [...row].flatMap(
-    (cell, x): ReadonlyArray<Pixel> => [[x, y] as const].filter(() => lit.has(cell)),
+  [...row].flatMap((cell, x): ReadonlyArray<Pixel> =>
+    [[x, y] as const].filter(() => lit.has(cell)),
   );
 
 /** The lit pixels of a pose. */

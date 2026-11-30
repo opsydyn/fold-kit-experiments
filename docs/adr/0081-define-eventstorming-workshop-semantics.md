@@ -13,7 +13,7 @@ Extend the existing event-storming node family with three distinct meanings:
 - `external-system`: ordinary causal participant, authored as outside the workshop's
   modelled control. This is neither a network resource nor an inferred C4 system.
 - `hotspot`: ordinary portless annotation, with required authored `status: open |
-resolved`. Label/description hold the concern; resolution is a workshop fact,
+  resolved`. Label/description hold the concern; resolution is a workshop fact,
   not evidence of software correctness or an executable workflow.
 - `lane`: portless `kind: group` organizational frame. Existing parentId membership,
   world coordinates, nested groups and group movement/resize rules apply. A lane

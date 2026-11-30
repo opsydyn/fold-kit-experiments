@@ -84,7 +84,7 @@ replaces the rows (binning), so a fill can name an output field such as `count`.
 - A new `rect` mark spans `x1` to `x2` and `y1` to `y2` on continuous axes. A
   missing `y1` (or `x1`) starts at the axis baseline, as bars do.
 - A `bin` transform on `rect` marks: `{ type: 'bin', thresholds?, domain?,
-reduce? }`, with thresholds a count or explicit breaks (`math/bin`), and
+  reduce? }`, with thresholds a count or explicit breaks (`math/bin`), and
   reduce `'count'` (default) or `'proportion'`.
   - With `x` alone, rows become one per bin with `x1`, `x2` and the reduced
     value as `y2`: a histogram from raw rows. Series (`z`, or the `fill` field)

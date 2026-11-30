@@ -97,10 +97,10 @@ export const categoryPage = (
     );
     const cards = placed.map(({ entry, ring }, at): CategoryCard => {
       const history = historyOf(dataset, editions, entry);
-      const status = Option.getOrElse(
-        statusAt(history, index),
-        (): Status => ({ _tag: 'Steady', since: edition }),
-      );
+      const status = Option.getOrElse(statusAt(history, index), (): Status => ({
+        _tag: 'Steady',
+        since: edition,
+      }));
       return {
         entry,
         number: at + 1,
@@ -117,25 +117,21 @@ export const categoryPage = (
     const onNow = new Set(placed.map(({ entry }) => entry.id));
     const left = (index > 0 ? inCategory(dataset, index - 1, category) : [])
       .filter(({ entry }) => !onNow.has(entry.id))
-      .map(
-        ({ entry, ring }): CategoryChange => ({
-          name: entry.name,
-          href: entryHref(dataset, entry.id, index - 1),
-          glyph: '✕',
-          text: `Left the radar from ${ringLabels[ring]}`,
-        }),
-      );
+      .map(({ entry, ring }): CategoryChange => ({
+        name: entry.name,
+        href: entryHref(dataset, entry.id, index - 1),
+        glyph: '✕',
+        text: `Left the radar from ${ringLabels[ring]}`,
+      }));
     const changes = [
       ...cards
         .filter(({ changed }) => changed)
-        .map(
-          (card): CategoryChange => ({
-            name: card.entry.name,
-            href: card.href,
-            glyph: card.glyph,
-            text: changeText(card.status, card.ring),
-          }),
-        ),
+        .map((card): CategoryChange => ({
+          name: card.entry.name,
+          href: card.href,
+          glyph: card.glyph,
+          text: changeText(card.status, card.ring),
+        })),
       ...left,
     ];
     const composition = editions.map((shown) => {

@@ -64,13 +64,10 @@ export const linkPreview = (
     });
     return { title: named(label), description: found.description };
   });
-  const ofCluster = Option.map(
-    cluster,
-    (category): Preview => ({
-      title: named(categoryLabels[category]),
-      description: `${categoryLabels[category]} on the radar, ${(shown?.label ?? '').toLowerCase()}.`,
-    }),
-  );
+  const ofCluster = Option.map(cluster, (category): Preview => ({
+    title: named(categoryLabels[category]),
+    description: `${categoryLabels[category]} on the radar, ${(shown?.label ?? '').toLowerCase()}.`,
+  }));
   return Option.getOrElse(
     Option.orElse(ofEntry, () => ofCluster),
     () => radar,

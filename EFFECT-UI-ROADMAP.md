@@ -2,13 +2,13 @@
 
 Last assessed 30 November 2026.
 
-The snapshot assessed on 30 November is now the baseline in the monorepo. The published packages were built on the one before it, until the next train.
+The snapshot assessed on 30 November is now the baseline, in the monorepo and in the published packages.
 
 Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz and Three packages. Use the [product roadmap](docs/roadmap.md) for product sequencing and the [migration assessment](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for cutover and publishing evidence.
 
 ## Release baseline
 
-- The maintained monorepo has moved to Effect UI. Main pins UI, Kit and DevTools to `6679263`, with Effect and its companion packages at `4.1.6`. Maintained apps consume published Opsydyn `1.0.0-next.3` artifacts through the Bun catalog, which were built on `1b89db4`. The standalone Astro renderer owns Astro integration and declares Effect UI as a peer. Evaluate Effect `4.1.7` as a separate dependency change. [Catalog](package.json) · [Snapshot commit](https://github.com/Effect-TS/ui/commit/6679263b0b1ee6560c71656d39a2ae559b06a27c) · [Effect 4.1.7](https://github.com/Effect-TS/effect/releases/tag/effect%404.1.7)
+- The maintained monorepo has moved to Effect UI. Main pins UI, Kit and DevTools to `6679263`, with Effect and its companion packages at `4.1.6`. Maintained apps consume published Opsydyn `1.0.0-next.4` artifacts through the Bun catalog, built on the same snapshot. The standalone Astro renderer owns Astro integration and declares Effect UI as a peer. Evaluate Effect `4.1.7` as a separate dependency change. [Catalog](package.json) · [Snapshot commit](https://github.com/Effect-TS/ui/commit/6679263b0b1ee6560c71656d39a2ae559b06a27c) · [Effect 4.1.7](https://github.com/Effect-TS/effect/releases/tag/effect%404.1.7)
 - Earlier baselines: `1b89db4` with `1.0.0-next.3` artifacts, and before it `77dcd92` with `1.0.0-next.1`. [Assessed catalog](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/package.json)
 
 ## Next `next` release
@@ -22,7 +22,7 @@ Qualify one commit-pinned set of UI, Kit and DevTools packages in a worktree. St
 - [ ] **Run the train's `prepare` step before a train depends on it.** Only the `publish` workflow runs `.github/scripts/effect-ui-next.mjs`, so a change to a staged manifest is first tested at dispatch. [#236](https://github.com/opsydyn/fold-kit-experiments/pull/236) made Effect UI a peer of the renderer, and the next train stopped in `prepare` until [#242](https://github.com/opsydyn/fold-kit-experiments/pull/242). Run `prepare` without publishing in CI when the renderer, its staging tool or the script changes.
 - [ ] **Make main CI dependable enough to gate a train.** The train refuses a product commit whose push CI is not green, so an intermittent failure on main delays a release. Three were seen on 29 November and each cost a re-run: the `foldkit-zloz-force` integration test's `tsc` killed at its 120-second limit (17 seconds locally), the Teams stack taking longer than 60 seconds to start, and Teams seeding failing with `D1_ERROR: database is locked: SQLITE_BUSY`. Find each cause or record why it is accepted. A registry outage, such as the missing `rollup` 4.69.0 archive the same day, is outside this repository: re-run once it clears.
 - [x] **Move to snapshot `6679263`.** Done in the monorepo on 30 November: see the record below. [Typed ARIA #650](https://github.com/Effect-TS/ui/pull/650) · [Server render failures #693](https://github.com/Effect-TS/ui/pull/693)
-- [ ] **Publish on `6679263`.** `foldkit-zloz`, `foldkit-zloz-mermaid`, `foldkit-viz` and the renderer changed source in the move, and the apps still install the archives built on `1b89db4`. Run the train at the next version, then adopt it.
+- [x] **Publish on `6679263`.** `1.0.0-next.4` was published on 30 November from product commit `5f9c0d4f`. Registry readback: all eleven packages have `next` at `1.0.0-next.4`, and the renderer's `latest` moved with it. The apps install those archives. [Train run](https://github.com/opsydyn/fold-kit-experiments/actions/runs/46435453725)
 
 ### 29 November qualification
 

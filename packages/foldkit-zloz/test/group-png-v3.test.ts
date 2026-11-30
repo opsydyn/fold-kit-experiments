@@ -209,7 +209,10 @@ test('native PNG settings and blocked vector findings retain their meaning and r
 test('native deferred layout, options, renderer records and font bytes are detached from caller mutation', () => {
   const edge = document.graph.edges[0]!;
   const points = [edge.source, edge.target].map((e) =>
-    portPosition(document.graph.nodes.find((n) => n.id === e.node)!, e.port),
+    portPosition(
+      document.graph.nodes.find((n) => n.id === e.node)!,
+      e.port,
+    ),
   );
   const layout = captureGroupSvgLayoutV3(document, [{ id: edge.id, points }], 'native-png');
   const font = new Uint8Array(fontBytes);

@@ -1106,13 +1106,12 @@ function markGraphics(p: Prepared, context: Context): ReadonlyArray<Graphic> {
       const glyphs =
         mark.symbol === undefined
           ? undefined
-          : read(rows, mark.symbol, `${path}.symbol`).map(
-              (v): SymbolType =>
-                isConstant(mark.symbol)
-                  ? isSymbol(v)
-                    ? v
-                    : 'circle'
-                  : (context.symbol?.symbolOf(v) ?? 'circle'),
+          : read(rows, mark.symbol, `${path}.symbol`).map((v): SymbolType =>
+              isConstant(mark.symbol)
+                ? isSymbol(v)
+                  ? v
+                  : 'circle'
+                : (context.symbol?.symbolOf(v) ?? 'circle'),
             );
       return rows.flatMap((_, i): ReadonlyArray<Graphic> => {
         const cx = x.place(xs[i] ?? null),

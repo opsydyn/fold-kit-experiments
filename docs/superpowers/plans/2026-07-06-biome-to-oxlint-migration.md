@@ -167,8 +167,8 @@ git commit -m "chore: reformat codebase with oxfmt"
 - [ ] **Step 1: Create `oxlint.config.ts`**
 
 ```typescript
-import { defineConfig } from 'oxlint';
 import { recommended } from '@opsydyn/oxlint-effect';
+import { defineConfig } from 'oxlint';
 
 export default defineConfig({
   plugins: ['typescript'],

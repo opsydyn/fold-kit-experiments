@@ -29,6 +29,7 @@ one exact version, so both import paths run the same code.
 
 | `@opsydyn/astro-foldkit` | Renders   | Renderer it depends on                        |
 | ------------------------ | --------- | --------------------------------------------- |
+| `1.2.3`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.4`       |
 | `1.2.2`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.3`       |
 | `1.2.1`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.2`       |
 | `1.2.0`, `1.1.1`         | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.1`       |
@@ -65,9 +66,9 @@ each in full.
 | `EffectUiOptions`    | `EffectUiOptions` from `@opsydyn/astro-effect-ui` |
 
 ```ts
+import effectUi from '@opsydyn/astro-foldkit';
 // astro.config.ts
 import { defineConfig } from 'astro/config';
-import effectUi from '@opsydyn/astro-foldkit';
 
 export default defineConfig({ integrations: [effectUi()] });
 ```

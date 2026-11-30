@@ -108,7 +108,7 @@ evidence only, never a runtime/test dependency.
 - `contract.ts` exports schemas/types `Service`, `Wire`, `Scenario`, `Filter`,
   `RunRequest = { readonly runId: string; readonly scenario: Scenario }`, and
   `NavigationValue = { readonly phase: 'coldLoad' | 'entered' | 'exited' | 'stayed';
-readonly path: string; readonly previousPath: string | null }`, plus
+  readonly path: string; readonly previousPath: string | null }`, plus
   `THREAD_ID = 'agent-analysis'`.
 - `model.ts` exports `Session`, `Model`, `initModel: Model`,
   `activeRun(model: Model): RunRequest | null` and
@@ -195,15 +195,15 @@ active states with RouteExit; completed exit and stayed produce no request.
 
 - Consumes Task 1's domain contract, not its Model/update or browser modules.
 - `FixtureInput = { readonly runId: string; readonly threadId: string;
-readonly scenario: Scenario }`; `TimedEvent = { readonly delayMs: number;
-readonly event: BaseEvent }` in `fixtures.ts`.
+  readonly scenario: Scenario }`; `TimedEvent = { readonly delayMs: number;
+  readonly event: BaseEvent }` in `fixtures.ts`.
 - `fixtureEvents(input: FixtureInput): ReadonlyArray<TimedEvent>` and
   `initialWire: Wire`. Fixtures contain API/Core/1200/60, Search/Core/800/110,
   Queue/Platform/1700/90; added Events/Platform/2100/170, with stable lower-case IDs.
 - `ResponseObservation`: Emitted `{ eventType: BaseEvent['type'] }` or Disposed
   `{ cause: 'Completed' | 'Aborted' | 'Cancelled' }`; `ResponseObserver` is its callback.
 - `createFixtureResponse(input: FixtureInput, signal: AbortSignal,
-observe?: ResponseObserver): Response` and
+  observe?: ResponseObserver): Response` and
   `serveAgentAnalysis(request: Request, observe?: ResponseObserver): Effect.Effect<Response>`
   in `response.ts`. All expected input errors become HTTP responses.
 - HTTP test helper exports `startAgentTestServer(): Promise<AgentTestServer>`;

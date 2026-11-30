@@ -49,9 +49,9 @@ Node 22 or later.
 Register the integration:
 
 ```ts
+import effectUi from '@opsydyn/astro-effect-ui';
 // astro.config.ts
 import { defineConfig } from 'astro/config';
-import effectUi from '@opsydyn/astro-effect-ui';
 
 export default defineConfig({ integrations: [effectUi()] });
 ```

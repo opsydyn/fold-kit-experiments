@@ -84,8 +84,8 @@ const description = scene({
 ## Run it
 
 ```ts
-import { Effect, Layer } from 'effect';
 import { FrameSource, ResourceRegistry, SceneRuntime } from '@opsydyn/effect-three';
+import { Effect, Layer } from 'effect';
 
 const program = Effect.gen(function* () {
   const handle = yield* SceneRuntime.make({ scene: description, renderer, viewport });

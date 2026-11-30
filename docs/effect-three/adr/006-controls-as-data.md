@@ -63,7 +63,7 @@ and tests would no longer see where the camera is.
   sample.
 - Since added (2026-10-19): box select, the same way. three's `SelectionBox` walks the
   scene for meshes inside a frustum; here `boxSelect(camera, size, from, to,
-selectable)` takes the candidates from the Model and returns their keys, matching
+  selectable)` takes the candidates from the Model and returns their keys, matching
   three's side planes (and keeping to the camera's near and far, where three's box does
   not). A `GestureEnd` scene event ends a gesture that moved, so a drag on nothing can
   finish what it drew. The adapter's `BoxSelect` submodel claims shift-drags, reports
@@ -102,7 +102,7 @@ selectable)` takes the candidates from the Model and returns their keys, matchin
   `2π / 60 * autoRotateSpeed` a second, only while no gesture is in progress). The
   rendered camera turns round its target in scene time, holding still while a gesture is
   pressed. Before a gesture on a camera that has turned, the scene reports `AutoRotated
-{ view?, position }`; `autoRotated(camera, detail)` keeps it, so the gesture goes on
+  { view?, position }`; `autoRotated(camera, detail)` keeps it, so the gesture goes on
   from where the camera was shown, as gliding reports `XrMoved`. A new position or
   `lookAt` turns on from there; a lens change keeps the turn. A turning camera's pose
   depends on how long it has gone undescribed, so the convergence property describes

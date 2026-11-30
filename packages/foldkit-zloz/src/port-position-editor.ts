@@ -39,10 +39,8 @@ export function updatePortPositionDraft(
   change: ZlozPortPositionDraftChange,
 ): ZlozPortPositionDraft {
   return Match.value(change).pipe(
-    Match.when(
-      { type: 'side' },
-      (change): ZlozPortPositionDraft =>
-        draft.side === change.side ? draft : { ...draft, side: change.side },
+    Match.when({ type: 'side' }, (change): ZlozPortPositionDraft =>
+      draft.side === change.side ? draft : { ...draft, side: change.side },
     ),
     Match.when({ type: 'mode' }, (change): ZlozPortPositionDraft => {
       if (draft.mode === change.mode) return draft;

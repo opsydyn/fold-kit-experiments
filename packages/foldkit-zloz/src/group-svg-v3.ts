@@ -77,7 +77,10 @@ function ownedRoutes(
   for (const route of owned) {
     const edge = document.graph.edges.find((e) => e.id === route.id)!;
     const anchors = [edge.source, edge.target].map((endpoint) =>
-      portPosition(document.graph.nodes.find((n) => n.id === endpoint.node)!, endpoint.port),
+      portPosition(
+        document.graph.nodes.find((n) => n.id === endpoint.node)!,
+        endpoint.port,
+      ),
     );
     const first = route.points[0]!,
       last = route.points.at(-1)!,

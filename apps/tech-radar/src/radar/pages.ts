@@ -166,13 +166,11 @@ export const statusAt = (history: ReadonlyArray<Standing>, index: number): Optio
       const fromRing = (held: Ring): Status =>
         Match.value(held === ring).pipe(
           Match.when(true, () => steady),
-          Match.orElse(
-            (): Status => ({
-              _tag: 'Moved',
-              from: held,
-              direction: ringIds.indexOf(ring) < ringIds.indexOf(held) ? 'in' : 'out',
-            }),
-          ),
+          Match.orElse((): Status => ({
+            _tag: 'Moved',
+            from: held,
+            direction: ringIds.indexOf(ring) < ringIds.indexOf(held) ? 'in' : 'out',
+          })),
         );
       const previous = Option.flatMap(Option.fromNullishOr(before.at(-1)), ({ ring }) => ring);
       return Option.match(previous, { onNone: fromAbsence, onSome: fromRing });
@@ -257,10 +255,10 @@ export const entryPage = (
     const find = (other: string) =>
       Option.fromNullishOr(dataset.entries.find((candidate) => candidate.id === other));
     const history = historyOf(dataset, editions, entry);
-    const status = Option.getOrElse(
-      statusAt(history, index),
-      (): Status => ({ _tag: 'Steady', since: edition }),
-    );
+    const status = Option.getOrElse(statusAt(history, index), (): Status => ({
+      _tag: 'Steady',
+      since: edition,
+    }));
     const relations = relationsOf(dataset.relationships ?? [], id).map((relation) => {
       const other = find(relation.other);
       const name = Option.match(other, {

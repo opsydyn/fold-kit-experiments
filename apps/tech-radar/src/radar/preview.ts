@@ -128,23 +128,21 @@ export const previewsOf = (
       focus: none,
     };
   });
-  const tagCards = tags.map(
-    ({ tag, ids }): Preview => ({
-      path: `tag/${tag}`,
-      eyebrow: plural(ids.length, 'entry', 'entries'),
-      title: `#${tag}`,
-      badge: Option.none(),
-      body: dataset.entries
-        .filter(({ id }) => ids.includes(id))
-        .map(({ name }) => name)
-        .join(' · '),
-      footer,
-      category: Option.none(),
-      edition: index,
-      lit: ids,
-      focus: none,
-    }),
-  );
+  const tagCards = tags.map(({ tag, ids }): Preview => ({
+    path: `tag/${tag}`,
+    eyebrow: plural(ids.length, 'entry', 'entries'),
+    title: `#${tag}`,
+    badge: Option.none(),
+    body: dataset.entries
+      .filter(({ id }) => ids.includes(id))
+      .map(({ name }) => name)
+      .join(' · '),
+    footer,
+    category: Option.none(),
+    edition: index,
+    lit: ids,
+    focus: none,
+  }));
   const editionCards = editions.map((edition): Preview => {
     const changes = changesAt(dataset, edition.index);
     return {

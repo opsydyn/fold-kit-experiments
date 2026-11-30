@@ -211,55 +211,34 @@ function toGeoLine(positions: ReadonlyArray<ReadonlyArray<number>>): ReadonlyArr
 
 function toGeoGeometry(geometry: Exclude<TopoGeometry, null>): GeoGeometry {
   return Match.value(geometry).pipe(
-    Match.when(
-      { type: 'Point' },
-      ({ coordinates }): GeoGeometry => ({
-        type: 'Point',
-        coordinates: toGeoCoord(coordinates),
-      }),
-    ),
-    Match.when(
-      { type: 'MultiPoint' },
-      ({ coordinates }): GeoGeometry => ({
-        type: 'MultiPoint',
-        coordinates: coordinates.map(toGeoCoord),
-      }),
-    ),
-    Match.when(
-      { type: 'LineString' },
-      ({ coordinates }): GeoGeometry => ({
-        type: 'LineString',
-        coordinates: toGeoLine(coordinates),
-      }),
-    ),
-    Match.when(
-      { type: 'MultiLineString' },
-      ({ coordinates }): GeoGeometry => ({
-        type: 'MultiLineString',
-        coordinates: coordinates.map(toGeoLine),
-      }),
-    ),
-    Match.when(
-      { type: 'Polygon' },
-      ({ coordinates }): GeoGeometry => ({
-        type: 'Polygon',
-        coordinates: coordinates.map(toGeoLine),
-      }),
-    ),
-    Match.when(
-      { type: 'MultiPolygon' },
-      ({ coordinates }): GeoGeometry => ({
-        type: 'MultiPolygon',
-        coordinates: coordinates.map((polygon) => polygon.map(toGeoLine)),
-      }),
-    ),
-    Match.when(
-      { type: 'GeometryCollection' },
-      ({ geometries }): GeoGeometry => ({
-        type: 'GeometryCollection',
-        geometries: geometries.map(toGeoGeometry),
-      }),
-    ),
+    Match.when({ type: 'Point' }, ({ coordinates }): GeoGeometry => ({
+      type: 'Point',
+      coordinates: toGeoCoord(coordinates),
+    })),
+    Match.when({ type: 'MultiPoint' }, ({ coordinates }): GeoGeometry => ({
+      type: 'MultiPoint',
+      coordinates: coordinates.map(toGeoCoord),
+    })),
+    Match.when({ type: 'LineString' }, ({ coordinates }): GeoGeometry => ({
+      type: 'LineString',
+      coordinates: toGeoLine(coordinates),
+    })),
+    Match.when({ type: 'MultiLineString' }, ({ coordinates }): GeoGeometry => ({
+      type: 'MultiLineString',
+      coordinates: coordinates.map(toGeoLine),
+    })),
+    Match.when({ type: 'Polygon' }, ({ coordinates }): GeoGeometry => ({
+      type: 'Polygon',
+      coordinates: coordinates.map(toGeoLine),
+    })),
+    Match.when({ type: 'MultiPolygon' }, ({ coordinates }): GeoGeometry => ({
+      type: 'MultiPolygon',
+      coordinates: coordinates.map((polygon) => polygon.map(toGeoLine)),
+    })),
+    Match.when({ type: 'GeometryCollection' }, ({ geometries }): GeoGeometry => ({
+      type: 'GeometryCollection',
+      geometries: geometries.map(toGeoGeometry),
+    })),
     Match.exhaustive,
   );
 }
@@ -282,13 +261,11 @@ function buildFeatures(): GeoFeatureCollection {
 
   return {
     type: 'FeatureCollection',
-    features: fc.features.map(
-      (f): GeoFeature => ({
-        type: 'Feature',
-        geometry: toGeoFeatureGeometry(f.geometry),
-        properties: { id: String(f.id ?? '') },
-      }),
-    ),
+    features: fc.features.map((f): GeoFeature => ({
+      type: 'Feature',
+      geometry: toGeoFeatureGeometry(f.geometry),
+      properties: { id: String(f.id ?? '') },
+    })),
   };
 }
 

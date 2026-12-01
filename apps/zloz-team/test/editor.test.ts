@@ -543,6 +543,7 @@ test('failed presence refresh clears unverified peers without disabling graph ed
           seenAt: 1,
         },
       ],
+      boardTitle: null,
     }),
   ).model;
   expect(known.peers).toHaveLength(1);

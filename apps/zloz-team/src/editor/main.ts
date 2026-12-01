@@ -50,7 +50,7 @@ import { Effect, Option, Schema, Stream } from 'effect';
 
 import { teamCanvasTheme } from '../appearance/canvas';
 import { teamIcon } from '../appearance/icons';
-import { publishTitle, titleChanges } from '../board-settings/channel';
+import { ahead, SharedBoardTitle } from '../board-title';
 import * as DiagramImport from '../likec4/board';
 import { requestLimit } from '../likec4/review';
 import * as Assessment from './assessment';
@@ -268,7 +268,11 @@ export const Message = UiSchema.TaggedEnum({
   },
   ObservedTick: { room: Room },
   ObservedBoardTitle: { title: BoardTitle },
-  SucceededPresence: { room: Room, peers: Schema.Array(Peer) },
+  SucceededPresence: {
+    room: Room,
+    peers: Schema.Array(Peer),
+    boardTitle: Schema.NullOr(BoardTitle),
+  },
   FailedPresence: { room: Room, status: Schema.Number },
   ObservedEditorInput: { event: Schema.Unknown },
   ChangedLabel: { text: Schema.String },
@@ -705,8 +709,12 @@ const SendDiagramPresence = Command.make(
       const presence = Schema.decodeUnknownSync(
         Schema.Struct({ peers: Schema.Array(Peer), boardTitle: Schema.optional(BoardTitle) }),
       )(await response.json());
-      if (presence.boardTitle) publishTitle(presence.boardTitle);
-      return Message.SucceededPresence({ room, peers: presence.peers });
+      return Message.SucceededPresence({
+        room,
+        peers: presence.peers,
+        // A rename a peer made. The component shares it with the page's other island.
+        boardTitle: presence.boardTitle ?? null,
+      });
     }).pipe(Effect.orElseSucceed(() => Message.FailedPresence({ room, status: 0 }))),
 );
 
@@ -3822,10 +3830,6 @@ function liveFeed(model: Model, slot: typeof SocketSlot.Type) {
     },
   );
 }
-const boardTitleChanges = Subscription.make(
-  'board-title',
-  titleChanges((title) => Message.ObservedBoardTitle({ title })),
-);
 const boardWidthChanges = Subscription.make(
   'board-width',
   boardWidths().pipe(Stream.map((compact) => Message.ChangedBoardWidth({ compact }))),
@@ -3858,7 +3862,6 @@ const unsavedChanges = Subscription.make(
 export const subscriptions = ({ model }: { readonly model: Model }) => {
   const cursor = historyReview(model)?.cursor;
   return [
-    boardTitleChanges,
     boardWidthChanges,
     historyMotionChanges,
     historyVisibilityChanges,
@@ -3911,6 +3914,14 @@ export const TeamsBoard = Html.component({
   model: Model,
   message: Message,
   props: Props,
+  // The shell's settings are another island. What either learns of the title reaches the
+  // other here.
+  reads: {
+    title: {
+      owner: SharedBoardTitle,
+      onChange: (title) => (title ? Message.ObservedBoardTitle({ title }) : undefined),
+    },
+  },
 }).make({
   init: ({ props, set }) => {
     const step = init(props);
@@ -3918,7 +3929,14 @@ export const TeamsBoard = Html.component({
   },
   update: ($, event) => {
     const step = update(boardModel($.model), event);
-    return $.set(step.model).run(...(step.commands ?? []));
+    const next = $.set(step.model).run(...(step.commands ?? []));
+    // A presence reply can carry a rename a peer made; otherwise this is the title the
+    // board holds. Either is shared once it is ahead of what the page shares.
+    const known =
+      event._tag === 'SucceededPresence' && event.boardTitle
+        ? event.boardTitle
+        : { name: step.model.name, nameRevision: step.model.nameRevision };
+    return ahead(known, $.reads.title) ? next.run(SharedBoardTitle.set(known)) : next;
   },
   subscriptions: ({ model }) => subscriptions({ model: boardModel(model) }),
   view: (h, model) => view(boardModel(model), h).body,

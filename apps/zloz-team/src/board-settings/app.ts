@@ -1,5 +1,4 @@
-import { astroComponent } from '@opsydyn/astro-effect-ui/component';
-
+import { islands } from '../islands';
 import { BoardSettings } from './main';
 
-export default astroComponent(BoardSettings);
+export default islands.astroComponent(BoardSettings);

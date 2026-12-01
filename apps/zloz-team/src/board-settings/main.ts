@@ -1,10 +1,10 @@
-import { Command, Component, Subscription, UiSchema } from '@effect/ui';
+import { Command, Component, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { BoardTitle, Role } from '@opsydyn/zloz-server/src/team-contract';
 import { Effect, Schema } from 'effect';
 
+import { ahead, SharedBoardTitle } from '../board-title';
 import { pathFor } from '../editor/protocol';
-import { publishTitle, titleChanges } from './channel';
 
 const Props = Schema.Struct({
   teamId: Schema.String,
@@ -65,7 +65,6 @@ const RenameSharedBoard = Command.make(
       if (!response.ok && response.status !== 409)
         return Message.FailedRename({ status: response.status });
       const title = Schema.decodeUnknownSync(BoardTitle)(await response.json());
-      publishTitle(title);
       return Message.ReceivedRename({ title, conflict: response.status === 409 });
     }).pipe(Effect.orElseSucceed(() => Message.FailedRename({ status: 0 }))),
 );
@@ -215,6 +214,13 @@ export const BoardSettings = Html.component({
   model: Model,
   message: Message,
   props: Props,
+  // The canvas is another island. What either learns of the title reaches the other here.
+  reads: {
+    title: {
+      owner: SharedBoardTitle,
+      onChange: (title) => (title ? Message.ObservedTitle({ title }) : undefined),
+    },
+  },
 }).make({
   init: ($) => {
     const initial = init($.props);
@@ -223,15 +229,14 @@ export const BoardSettings = Html.component({
   update: ($, message) => {
     const result = update($.model, message);
     const step = $.set(result.model).run(...(result.commands ?? []));
-    return result.model.confirmed.name === $.model.confirmed.name
-      ? step
-      : step.run(ReflectBoardTitle.make({ name: result.model.confirmed.name }));
+    const reflected =
+      result.model.confirmed.name === $.model.confirmed.name
+        ? step
+        : step.run(ReflectBoardTitle.make({ name: result.model.confirmed.name }));
+    // Share a title this island confirmed, once it is ahead of what the page shares.
+    return ahead(result.model.confirmed, $.reads.title)
+      ? reflected.run(SharedBoardTitle.set(result.model.confirmed))
+      : reflected;
   },
-  subscriptions: () => [
-    Subscription.make(
-      'TeamsBoardTitle',
-      titleChanges((title) => Message.ObservedTitle({ title })),
-    ),
-  ],
   view,
 });

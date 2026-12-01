@@ -1,9 +1,8 @@
 # ADR 0135 — Share state between islands with Atoms
 
-Accepted on 2026-11-30 for the Astro apps, on Effect UI snapshot `6679263`. No app uses
-an Atom yet: the first use, Teams' board title, is the next step. Review when that
-change lands, when `UiAtom` leaves experimental upstream, or when a second kind of
-shared state turns up that this does not fit.
+Accepted on 2026-11-30 for the Astro apps, on Effect UI snapshot `6679263`. Teams' board
+title was the first use, on 1 December. Review when `UiAtom` leaves experimental
+upstream, or when a second kind of shared state turns up that this does not fit.
 
 ## Context
 
@@ -69,6 +68,22 @@ drives islands through the renderer's server and client entries, with
 The [review](../assessments/2026-11-30-uiatom-integration.md) has the reading of
 upstream's API and tests. The [per-node spike](../spikes/per-node-atoms.md) is the
 measurement behind the seventh decision.
+
+## First use
+
+Teams' board title moved on 1 December. What it showed:
+
+- **A reader is told of a change through `onChange`.** Both islands keep the title in
+  their Model, because their updates compare revisions. Each lists the shared title in
+  `reads` with an `onChange` that sends the message its DOM subscription used to send,
+  so neither update changed.
+- **The write sits in the component, beside `$`.** An island shares a title once its own
+  is ahead of the shared one. The commands that used to dispatch an event as a side
+  effect now only return what they learned.
+- **The Atom starts empty and is filled in the browser.** Each island shares the title
+  from its props on its first update, so the other has it whichever hydrates first.
+- **What went:** the event name, the publisher, the decoder and a subscription in each
+  island. The canvas's presence reply now carries a peer's rename in its message.
 
 ## Consequences
 

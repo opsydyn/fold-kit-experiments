@@ -85,6 +85,15 @@ Teams' board title moved on 1 December. What it showed:
 - **What went:** the event name, the publisher, the decoder and a subscription in each
   island. The canvas's presence reply now carries a peer's rename in its message.
 
+The motion preference followed the same day, between the appearance menu and the
+canvas. It added one thing: the canvas needs the system's setting as well as the
+preference, and reading that is an effect. So `onChange` sends a message, and the
+update answers it with a Command that reads the media query. The mapper stays pure.
+
+Both of the board page's DOM events are now gone. The canvas still reads the menu's
+`data-motion-preference` attribute when an animation starts, which is a read of another
+island's markup and not a signal between them.
+
 ## Consequences
 
 - The board title and the motion preference can each become one key, a `reads` entry in

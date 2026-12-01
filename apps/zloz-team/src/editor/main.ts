@@ -50,6 +50,8 @@ import { Effect, Option, Schema, Stream } from 'effect';
 
 import { teamCanvasTheme } from '../appearance/canvas';
 import { teamIcon } from '../appearance/icons';
+import { MotionPreference, motionQuery } from '../appearance/preferences';
+import { SharedBoardMotion } from '../board-motion';
 import { ahead, SharedBoardTitle } from '../board-title';
 import * as DiagramImport from '../likec4/board';
 import { requestLimit } from '../likec4/review';
@@ -323,6 +325,7 @@ export const Message = UiSchema.TaggedEnum({
   ChangedHistoryBaseline: { run: Schema.Number, id: Schema.String },
   NavigatedHistory: { run: Schema.Number, event: Schema.Unknown },
   AdvancedHistoryPlayback: { run: Schema.Number, milliseconds: Schema.Number },
+  ObservedBoardMotion: { value: MotionPreference },
   ChangedHistoryMotion: { reducedMotion: Schema.Boolean },
   ChangedHistoryVisibility: { visible: Schema.Boolean },
   ChangedBoardWidth: { compact: Schema.Boolean },
@@ -423,6 +426,17 @@ const FocusAssessmentInspector = Command.make('FocusAssessmentInspector', { args
       return Message.CompletedInspectorFocus();
     }),
   ),
+);
+/** Motion is reduced when the board's preference says so, or the system's does. */
+const ReadHistoryMotion = Command.make(
+  'ReadHistoryMotion',
+  { args: { value: MotionPreference } },
+  ({ value }) =>
+    Effect.sync(() =>
+      Message.ChangedHistoryMotion({
+        reducedMotion: value === 'reduce' || window.matchMedia(motionQuery).matches,
+      }),
+    ),
 );
 const FocusBoardControl = Command.make(
   'FocusBoardControl',
@@ -1602,6 +1616,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
         },
       };
     },
+    ObservedBoardMotion: ({ value }) => ({ model, commands: [ReadHistoryMotion.make({ value })] }),
     ChangedHistoryMotion: ({ reducedMotion }) => {
       if (model.historyReducedMotion === reducedMotion) return { model };
       const review = historyReview(model);
@@ -3920,6 +3935,11 @@ export const TeamsBoard = Html.component({
     title: {
       owner: SharedBoardTitle,
       onChange: (title) => (title ? Message.ObservedBoardTitle({ title }) : undefined),
+    },
+    // The appearance menu is a third island. The canvas follows the motion it sets.
+    motion: {
+      owner: SharedBoardMotion,
+      onChange: (value) => (value ? Message.ObservedBoardMotion({ value }) : undefined),
     },
   },
 }).make({

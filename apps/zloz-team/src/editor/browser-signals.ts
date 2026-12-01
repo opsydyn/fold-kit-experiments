@@ -1,6 +1,6 @@
 import { Effect, Queue, Stream } from 'effect';
 
-import { motionChangeEvent, motionQuery, prefersReducedMotion } from '../appearance/preferences';
+import { motionQuery, prefersReducedMotion } from '../appearance/preferences';
 
 export function boardWidths() {
   return Stream.callback<boolean>((queue) => {
@@ -15,24 +15,15 @@ export function boardWidths() {
   });
 }
 
+/** The system's reduced-motion setting, as it stands and as it changes. */
 export function historyMotion() {
   return Stream.callback<boolean>((queue) => {
     const watch = Effect.sync(() => {
       const media = window.matchMedia(motionQuery);
-      const page = document;
-      const changedSystemMotion = () => Queue.offerUnsafe(queue, prefersReducedMotion());
-      const changedBoardMotion = (event: Event) =>
-        Queue.offerUnsafe(
-          queue,
-          (event instanceof CustomEvent && event.detail === 'reduce') || media.matches,
-        );
-      media.addEventListener('change', changedSystemMotion);
-      page.addEventListener(motionChangeEvent, changedBoardMotion);
-      changedSystemMotion();
-      return () => {
-        media.removeEventListener('change', changedSystemMotion);
-        page.removeEventListener(motionChangeEvent, changedBoardMotion);
-      };
+      const changed = () => Queue.offerUnsafe(queue, prefersReducedMotion());
+      media.addEventListener('change', changed);
+      changed();
+      return () => media.removeEventListener('change', changed);
     });
     return Effect.acquireRelease(watch, Effect.sync);
   });

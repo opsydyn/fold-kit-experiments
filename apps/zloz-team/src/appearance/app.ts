@@ -1,5 +1,4 @@
-import { astroComponent } from '@opsydyn/astro-effect-ui/component';
-
+import { islands } from '../islands';
 import { Appearance } from './main';
 
-export default astroComponent(Appearance);
+export default islands.astroComponent(Appearance);

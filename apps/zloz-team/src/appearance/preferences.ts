@@ -17,7 +17,6 @@ export function toolLabelsPreference(value: string | undefined): ToolLabels {
 export const MotionPreference = Schema.Literals(['system', 'reduce']);
 export type MotionPreference = typeof MotionPreference.Type;
 export const motionCookie = 'zloz-team-motion';
-export const motionChangeEvent = 'zloz:motion-preference';
 export const motionQuery = '(prefers-reduced-motion: reduce)';
 export function motionPreference(value: string | undefined): MotionPreference {
   return value === 'reduce' ? 'reduce' : 'system';

@@ -2,10 +2,10 @@ import { Command, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Data, Effect, Schema } from 'effect';
 
+import { SharedBoardMotion } from '../board-motion';
 import {
   MotionPreference,
   motionCookie,
-  motionChangeEvent,
   ThemePreference,
   ToolLabels,
   themeCookie,
@@ -51,7 +51,6 @@ function writePreferenceCookie(
 
 const SaveMotion = Command.make('SaveMotion', { args: { value: MotionPreference } }, ({ value }) =>
   Effect.try(() => {
-    document.dispatchEvent(new CustomEvent(motionChangeEvent, { detail: value }));
     writePreferenceCookie(motionCookie, value);
   }).pipe(
     Effect.match({
@@ -219,11 +218,16 @@ export const Appearance = Html.component({
   model: Model,
   message: Message,
   props: Props,
+  // The canvas is another island, and follows the motion this menu sets.
+  reads: { motion: SharedBoardMotion },
 }).make({
   init: ({ props }) => init(props).model,
   update: ($, message) => {
     const result = update($.model, message);
-    return $.set(result.model).run(...(result.commands ?? []));
+    const step = $.set(result.model).run(...(result.commands ?? []));
+    return result.model.motion === $.reads.motion
+      ? step
+      : step.run(SharedBoardMotion.set(result.model.motion));
   },
   view,
 });

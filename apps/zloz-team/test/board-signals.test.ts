@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { Effect, Stream } from 'effect';
 
-import { motionChangeEvent, motionQuery } from '../src/appearance/preferences';
+import { motionQuery } from '../src/appearance/preferences';
 import { boardWidths, historyMotion, historyVisibility } from '../src/editor/browser-signals';
 
 class WatchedTarget extends EventTarget {
@@ -56,7 +56,9 @@ test('browser signals read their initial state, report changes, and release thei
 
     compact.matches = true;
     compact.dispatchEvent(new Event('change'));
-    page.dispatchEvent(new CustomEvent(motionChangeEvent, { detail: 'reduce' }));
+    // The board's own preference reaches the canvas as a shared Atom, not through here.
+    systemMotion.matches = true;
+    systemMotion.dispatchEvent(new Event('change'));
     page.visibilityState = 'hidden';
     page.dispatchEvent(new Event('visibilitychange'));
 

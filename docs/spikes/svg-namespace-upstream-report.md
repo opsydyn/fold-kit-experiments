@@ -10,6 +10,11 @@ Post the text below the line as the issue, with this title:
 The code it quotes was checked against upstream's main branch at `d4a95d4` the same day,
 and reads the same there as at `6679263`.
 
+On 1 December Effect UI moved into the [Effect repository](https://github.com/Effect-TS/effect)
+as `effect/ui`, so the issue belongs there now. The two files are
+`packages/effect/src/ui/html/internal/elements.ts` and `dom.ts`, and at `ef7b55e` they
+still read as quoted. Change the paths and the version line in the text before posting.
+
 ---
 
 **Version:** `@effect/ui` at `6679263` (pkg.pr.new snapshot); the same code is on main at `d4a95d4`

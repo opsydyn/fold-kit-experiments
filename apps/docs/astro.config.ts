@@ -58,6 +58,7 @@ export default defineConfig({
             'spikes/zloz-drag-frame',
             'spikes/teams-save-trace',
             'spikes/svg-namespace-upstream-report',
+            'spikes/effect-monorepo-snapshot',
             'effect-three/spike-results',
             'examples/ag-ui-spike',
           ],

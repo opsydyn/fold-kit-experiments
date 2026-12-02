@@ -117,3 +117,22 @@ hand. The fault it patches is therefore still present upstream.
 2. Settle what the catalog-key sites should write, and the renderer's staged peer.
 3. Redo the one failed hunk of the SVG patch against `effect`.
 4. Publish the packages on `effect/ui` before any app moves, on a release line of their own.
+
+## 2 December: the same worktree on Effect 4.2.0
+
+Effect `4.2.0` was released the next day with `effect/ui` in it. The worktree's pins were
+moved from the `ef7b55e` snapshot to `4.2.0` and the surveys repeated.
+
+- It installs. The typecheck leaves the same 13 errors, with the same two causes. The 43
+  commits to the UI between the snapshot and the tag broke no source file here.
+- The tag includes an upstream fix for the SVG namespace fault,
+  [#11257](https://github.com/Effect-TS/effect/pull/11257). With no patch applied,
+  `apps/web/e2e/svg-namespace.spec.ts` passed its three cases in Chromium. Firefox and
+  WebKit could not be installed in this environment.
+
+So step 3 above falls away if the other two engines agree: the patch is deleted, not
+ported. The migration pins `4.2.0` exactly and no longer needs a snapshot.
+
+One caution for whoever repeats this. Run the typecheck after the linked packages are
+built, not beside their builds. A Viz build clears its `dist` first, and two projects
+reported unresolved Viz modules in a run that raced it. They passed when run alone.

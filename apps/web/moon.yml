@@ -20,8 +20,20 @@ tasks:
   integration:
     script: 'tsc --noEmit -p test/integration && bun test test/integration'
     # The suite builds Web through the app script, which no longer builds the packages
-    # the app links, so they are built first.
-    deps: ['^:build']
+    # the app links, so they are built first. They are named one by one: `^:build` would
+    # also build the Zloz demo, whose typecheck reads package outputs that the other
+    # integration suites are rebuilding.
+    deps:
+      - 'astro-effect-ui:build'
+      - 'dataset-explorer:build'
+      - 'effect-three:build'
+      - 'effect-three-foldkit:build'
+      - 'effect-three-rapier:build'
+      - 'effect-three-samples:build'
+      - 'effect-three-troika:build'
+      - 'foldkit-viz:build'
+      - 'foldkit-zloz:build'
+      - 'foldkit-zloz-elk:build'
     inputs: ['/packages/**/*', '/apps/web/**/*']
     options:
       mutex: 'rebuilds-packages'

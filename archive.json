@@ -12801,6 +12801,21 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "apps/web",
+    "selected": 0,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46979124814,
+    "attempt": 1,
+    "commit": "d42810f4c9708fe0279b01c5ee087707e8e228c3",
+    "startedAt": "2026-12-02T21:52:58Z",
+    "reportSha256": "90fbb4fcf55d13fcc91d1be0575cda89954b285bcfdeb226760db7970a7d2c49",
+    "entries": [],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/foldkit-dash",
     "selected": 7,
     "budgetSkipped": 0,

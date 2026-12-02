@@ -110,8 +110,8 @@ What it means here:
 - **The patch and its report go away with the migration.** Until then, `main` and the published packages stay on `6679263` with the patch.
 - **`effect-three` has an upstream counterpart in review.** The proposal takes the same position as ours on the things that matter most: a typed, closed catalogue, a headless test host, and disposal of only what the host constructed. It peers on `three` `>=0.187.0`, and the catalog here pins `0.186.1`. It has no frame loop, pointer events, Commands or canvas yet, which are its later stages and what `effect-three` already has.
 
-- [ ] **Compare `effect-three` with the proposed `@effect/ui-three`.** Read [#11219](https://github.com/Effect-TS/effect/pull/11219) against the core's ADRs and write down, per capability, whether ours matches, differs or is ahead. Decide what would move onto the upstream host if it merges, and what stays ours: Rapier, troika, the samples and the tech radar. Until then, add nothing generic to the effect-three core. [effect-three roadmap](docs/effect-three/ROADMAP.md)
-- [ ] **Run the SVG check in Firefox and WebKit on `4.2.0`.** It rides on the migration's first CI run. If all three engines pass, delete the patch and `patchedDependencies` in that same change.
+- [ ] **Compare `effect-three` with `@effect/ui-three`, once it lands in Effect.** Deferred on 2 December: not to be revisited while [#11219](https://github.com/Effect-TS/effect/pull/11219) is an open proposal. When it is merged, read it against the core's ADRs and write down, per capability, whether ours matches, differs or is ahead, and decide what would move onto the upstream host. `effect-three` work carries on as planned in the meantime. [effect-three roadmap](docs/effect-three/ROADMAP.md)
+- [x] **Run the SVG check in Firefox and WebKit on `4.2.0`.** Passed on 2 December in CI's browser job, in Chromium, Firefox and WebKit, with the patch deleted, on [#301](https://github.com/opsydyn/fold-kit-experiments/pull/301) and again on `main`.
 
 ## Independent experiments
 

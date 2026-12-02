@@ -11667,6 +11667,21 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "apps/zloz-demo",
+    "selected": 10,
+    "budgetSkipped": 8,
+    "failed": true,
+    "run": 46904778715,
+    "attempt": 1,
+    "commit": "8ec28bd87cf5ec671f99b802248388b7c20052fe",
+    "startedAt": "2026-12-02T14:37:36Z",
+    "reportSha256": "83659dec7507c1d982763cbcefe3d427e95da8022549b9b6ed369f4e7809c0dc",
+    "entries": [],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/foldkit-dash",
     "selected": 7,
     "budgetSkipped": 0,

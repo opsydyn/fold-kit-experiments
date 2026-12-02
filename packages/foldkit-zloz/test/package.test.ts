@@ -37,20 +37,13 @@ async function checkNativeGroupPackage(
   const work = path.join(directory, 'native-group');
   await mkdir(work);
   const native = { ...options, cwd: work };
-  const installedUi = path.dirname(fileURLToPath(import.meta.resolve('effect/ui/package.json')));
-  const packed = await exec(
-    'npm',
-    ['pack', '--ignore-scripts', '--pack-destination', work, installedUi],
-    native,
-  );
-  const ui = path.join(work, packed.stdout.trim());
   await writeFile(
     path.join(work, 'package.json'),
     JSON.stringify({ private: true, type: 'module' }),
   );
   await exec(
     'npm',
-    ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, elk, ui, 'effect@4.2.0'],
+    ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, elk, 'effect@4.2.0'],
     native,
   );
   expect(existsSync(path.join(work, 'node_modules', 'foldkit'))).toBe(false);

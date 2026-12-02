@@ -114,7 +114,7 @@ console.log('portable-ok');`,
         '--no-fund',
         '@alchemy.run/domain@2.0.0-beta.85',
         'alchemy@2.0.0-beta.85',
-        'effect@4.1.0',
+        'effect@4.2.0',
       ],
       { cwd: dir, maxBuffer: 5e6 },
     );

@@ -279,25 +279,9 @@ it('renders with the packed Effect UI adapters and excludes the legacy exports',
       JSON.stringify({ private: true, type: 'module' }),
     );
     const tarball = await npmPack(fixture.tempDir);
-    const effectUi = path.dirname(fileURLToPath(import.meta.resolve('effect/ui/package.json')));
-    const { stdout } = await execFileAsync(
-      'npm',
-      ['pack', '--ignore-scripts', '--json', '--pack-destination', fixture.tempDir, effectUi],
-      { cwd: packageDir, maxBuffer },
-    );
-    // SAFETY: npm pack emits one tarball record for the directory passed above.
-    const [{ filename }] = JSON.parse(stdout) as [{ filename: string }];
     await execFileAsync(
       'npm',
-      [
-        'install',
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        tarball,
-        path.join(fixture.tempDir, filename),
-        'effect@4.2.0',
-      ],
+      ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball, 'effect@4.2.0'],
       { cwd: consumerDir, maxBuffer },
     );
     const lockfile = await readFile(path.join(consumerDir, 'package-lock.json'), 'utf8');

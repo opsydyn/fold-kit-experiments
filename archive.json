@@ -12674,6 +12674,54 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "apps/web",
+    "selected": 4,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 46905974228,
+    "attempt": 1,
+    "commit": "b027ef7e8277e53844024d86fdba8a677ad40ddf",
+    "startedAt": "2026-12-02T14:43:43Z",
+    "reportSha256": "f6b5db56f0abefc7058b174b96c700aaed9723265733a0d3ca2753c4cead31b3",
+    "entries": [
+      {
+        "id": "83c0f80d05505edf5ae0bbbf",
+        "file": "src/apps/duckdb/view.ts",
+        "fn": "readyStatus",
+        "genre": "FnValue",
+        "line": 40,
+        "outcome": "missed"
+      },
+      {
+        "id": "903d50b2074fe1f5b9f4264b",
+        "file": "src/apps/duckdb/view.ts",
+        "fn": "readyStatus",
+        "genre": "FnValue",
+        "line": 40,
+        "outcome": "missed"
+      },
+      {
+        "id": "37aed2b3c2ea7838e0ae3e66",
+        "file": "src/apps/duckdb/view.ts",
+        "fn": "status",
+        "genre": "FnValue",
+        "line": 47,
+        "outcome": "missed"
+      },
+      {
+        "id": "f8948a97bc187d3f666c560e",
+        "file": "src/apps/duckdb/view.ts",
+        "fn": "status",
+        "genre": "FnValue",
+        "line": 47,
+        "outcome": "missed"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/foldkit-dash",
     "selected": 7,
     "budgetSkipped": 0,

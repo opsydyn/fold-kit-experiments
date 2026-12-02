@@ -19,7 +19,9 @@ tasks:
     deps: ['^:build']
   integration:
     script: 'tsc --noEmit -p test/integration && bun test test/integration'
-    # The suite builds Web and its package dependencies through the app script.
+    # The suite builds Web through the app script, which no longer builds the packages
+    # the app links, so they are built first.
+    deps: ['^:build']
     inputs: ['/packages/**/*', '/apps/web/**/*']
     options:
       mutex: 'rebuilds-packages'

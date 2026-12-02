@@ -126,7 +126,7 @@ jobs:
           git merge-base --is-ancestor "$PRODUCT_SHA" "$GITHUB_SHA"
           while IFS= read -r path; do
             case "$path" in
-              .github/workflows/publish.yml|.github/scripts/effect-ui-next.mjs|.github/scripts/zloz-release-train.mjs|docs/assessments/2026-11-26-effect-ui-1.0-migration.md) ;;
+              .github/workflows/publish.yml|.github/scripts/effect-ui-next.mjs|.github/scripts/zloz-release-train.mjs|docs/assessments/2026-11-26-effect-ui-1.0-migration.md|EFFECT-UI-ROADMAP.md) ;;
               *) echo "::error::Controller has modified product inputs: $path"; exit 1 ;;
             esac
           done < <(git diff --name-only "$PRODUCT_SHA" "$GITHUB_SHA")

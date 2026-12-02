@@ -73,8 +73,6 @@ jobs:
           package-manager-cache: false
       - name: Install frozen dependencies
         run: bun install --frozen-lockfile
-      - name: Build the workspace packages the apps link
-        run: bun run build:packages
       - name: Check Teams types and focused behavior
         run: |
           bun run --filter @opsydyn/zloz-team typecheck

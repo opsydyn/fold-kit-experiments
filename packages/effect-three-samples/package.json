@@ -38,11 +38,11 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic-compat": "catalog:",
-    "@opsydyn/effect-three": "workspace:*",
-    "@opsydyn/effect-three-foldkit": "workspace:*",
-    "@opsydyn/effect-three-rapier": "workspace:*",
-    "@opsydyn/effect-three-troika": "workspace:*",
-    "@opsydyn/foldkit-viz": "workspace:*",
+    "@opsydyn/effect-three": "catalog:published",
+    "@opsydyn/effect-three-foldkit": "catalog:published",
+    "@opsydyn/effect-three-rapier": "catalog:published",
+    "@opsydyn/effect-three-troika": "catalog:published",
+    "@opsydyn/foldkit-viz": "catalog:published",
     "effect": "catalog:",
     "three": "catalog:"
   },

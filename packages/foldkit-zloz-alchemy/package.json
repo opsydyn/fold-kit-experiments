@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@alchemy.run/domain": "catalog:infra",
-    "@opsydyn/foldkit-zloz": "workspace:*",
+    "@opsydyn/foldkit-zloz": "catalog:published",
     "@types/node": "catalog:",
     "alchemy": "catalog:infra",
     "bun-types": "catalog:",
@@ -74,7 +74,7 @@
   },
   "peerDependencies": {
     "@alchemy.run/domain": "2.0.0-beta.85",
-    "@opsydyn/foldkit-zloz": "0.11.2",
+    "@opsydyn/foldkit-zloz": "1.0.0-next.5",
     "alchemy": "2.0.0-beta.85",
     "effect": "^4.1.0"
   },

@@ -1,4 +1,4 @@
-import { Component } from '@effect/ui';
+import { Component } from 'effect/ui';
 import { expect, it } from 'vitest';
 
 import agentAnalysis from '../agent-analysis/app';

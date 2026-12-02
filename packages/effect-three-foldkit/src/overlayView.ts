@@ -1,7 +1,8 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import type { Overlay, SceneDescription } from '@opsydyn/effect-three';
 import { overlayData } from '@opsydyn/effect-three/browser';
+import { Array as Arr } from 'effect';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 /** HTML shown at a point in the scene. */
 export type OverlayView<Message> = {
@@ -14,17 +15,22 @@ export const withOverlays = <Message>(
   scene: SceneDescription,
   overlays: ReadonlyArray<OverlayView<Message>>,
 ): SceneDescription =>
-  overlays.length === 0
-    ? scene
-    : { ...scene, overlays: [...scene.overlays, ...overlays.map(({ overlay }) => overlay)] };
+  Arr.match(overlays, {
+    onEmpty: () => scene,
+    onNonEmpty: (shown) => ({
+      ...scene,
+      overlays: [...scene.overlays, ...shown.map(({ overlay }) => overlay)],
+    }),
+  });
 
 export const overlayLayer = <Message>(
   h: Html.H<Message>,
   overlays: ReadonlyArray<OverlayView<Message>>,
 ) =>
-  overlays.length === 0
-    ? null
-    : h.div
+  Arr.match(overlays, {
+    onEmpty: () => null,
+    onNonEmpty: (shown) =>
+      h.div
         .style({
           position: 'absolute',
           inset: '0',
@@ -33,7 +39,7 @@ export const overlayLayer = <Message>(
           isolation: 'isolate',
         })
         .children(
-          ...overlays.map(({ overlay, content, pointerEvents = 'auto' }) =>
+          ...shown.map(({ overlay, content, pointerEvents = 'auto' }) =>
             h.div
               .key(overlay.key)
               .attr(overlayData.attribute, overlay.key)
@@ -47,4 +53,5 @@ export const overlayLayer = <Message>(
               })
               .children(content),
           ),
-        );
+        ),
+  });

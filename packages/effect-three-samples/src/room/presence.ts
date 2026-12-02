@@ -1,12 +1,3 @@
-/**
- * Seeing the other players (ADR-020): while presenting, the room reports where the
- * player's head and hands are (`xr({ poses })`) and says it to every other room page,
- * over a `BroadcastChannel` between tabs of one browser or through the relay between
- * machines (`?relay=ws://host:port/room`, `bun run relay`), the transport the editor and
- * the tabletop use. Poses are latest-wins, so they go straight out rather than through a
- * lockstep session's turns: no one waits for them, and a lost one is replaced by the next.
- */
-import { Command, Subscription } from '@effect/ui';
 import {
   Cause,
   Context,
@@ -19,6 +10,15 @@ import {
   Schema,
   Stream,
 } from 'effect';
+/**
+ * Seeing the other players (ADR-020): while presenting, the room reports where the
+ * player's head and hands are (`xr({ poses })`) and says it to every other room page,
+ * over a `BroadcastChannel` between tabs of one browser or through the relay between
+ * machines (`?relay=ws://host:port/room`, `bun run relay`), the transport the editor and
+ * the tabletop use. Poses are latest-wins, so they go straight out rather than through a
+ * lockstep session's turns: no one waits for them, and a lost one is replaced by the next.
+ */
+import { Command, Subscription } from 'effect/ui';
 
 import { waitForRelayOpen } from '../relay-connection';
 import { Message } from './message';

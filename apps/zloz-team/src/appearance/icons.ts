@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { preparePhosphorIcon, type PhosphorElement } from '@opsydyn/foldkit-phosphor';
+import type { View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { icons } from './icon-data';
 

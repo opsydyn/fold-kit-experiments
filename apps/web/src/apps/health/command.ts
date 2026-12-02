@@ -1,6 +1,6 @@
-import { Command } from '@effect/ui';
 import { Effect } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientResponse } from 'effect/http';
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 import { HealthData } from './model';

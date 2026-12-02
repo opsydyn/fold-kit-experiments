@@ -1,7 +1,7 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { overlay } from '@opsydyn/effect-three';
 import { Option } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { type SceneOverlay, sceneOverlayLayer, withSceneOverlays } from '../effect-ui-overlays';
 import { EffectThreeStage, unlabelledSceneMount } from '../effect-ui-scene';

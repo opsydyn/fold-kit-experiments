@@ -1,5 +1,3 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import {
   categoryIds,
   categoryLabels,
@@ -9,6 +7,8 @@ import {
   type RadarDataset,
   type RadarEntry,
 } from '@opsydyn/effect-three-samples/radar/data';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { svgMarkerActivation } from '../../ui/shared/svg-scene-input';
 import {

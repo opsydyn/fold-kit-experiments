@@ -1,7 +1,7 @@
 import { lineGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { lightTheme, resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import { chartFrame, lineSeries } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 const data = [
   { id: 'jan', month: 1, value: 12 },

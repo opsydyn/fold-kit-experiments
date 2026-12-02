@@ -1,6 +1,6 @@
-import type { Command } from '@effect/ui';
 import { Lockstep, Timeline, type Vec3 } from '@opsydyn/effect-three';
 import { Match, Option } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { nextPaint, type Paint } from '../palette';
 import type { Message } from './message';

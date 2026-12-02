@@ -57,7 +57,7 @@ for (const example of ['line', 'histogram', 'scatter', 'datasets'] as const) {
             : example === 'line'
               ? lineFiles(template, { curve: 'step', yMax: 150, values: [10, 20, 30, 40, 50] })
               : template;
-      expect(template['package.json']).toContain('"@effect/ui"');
+      expect(template['package.json']).not.toContain('"@effect/ui"');
       expect(template['package.json']).not.toContain('"foldkit"');
       expect(template['src/entry.ts']).toContain('BrowserHost');
       for (const [name, contents] of Object.entries(files)) {

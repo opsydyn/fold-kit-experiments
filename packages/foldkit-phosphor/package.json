@@ -35,7 +35,6 @@
     "sax": "catalog:"
   },
   "devDependencies": {
-    "@effect/ui": "catalog:",
     "@phosphor-icons/core": "catalog:",
     "@types/sax": "catalog:",
     "bun-types": "catalog:",
@@ -45,10 +44,10 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@effect/ui": "0.0.0"
+    "effect": "~4.2.0"
   },
   "peerDependenciesMeta": {
-    "@effect/ui": {
+    "effect": {
       "optional": true
     }
   }

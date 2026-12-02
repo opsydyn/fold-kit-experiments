@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import {

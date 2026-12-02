@@ -1,6 +1,6 @@
-/** The editor's work outside the Model: writing a scene file, and reading one. */
-import { Command } from '@effect/ui';
 import { Effect, Schema } from 'effect';
+/** The editor's work outside the Model: writing a scene file, and reading one. */
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 

@@ -1,10 +1,10 @@
-import { Command } from '@effect/ui';
 import { SourceLine } from '@opsydyn/dataset-explorer/source-line-core';
 import { focusSourceLine, highlightSource } from '@opsydyn/dataset-explorer/source-ui';
 // Browser delivery is an imperative boundary, entirely inside Command Effects.
 /* oxlint-disable linteffect/no-if-statement, linteffect/no-magic-domain-string */
 import sdk from '@stackblitz/sdk';
 import { Data, Effect, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { Settings } from '../../../../web/src/apps/comparison/settings';
 import { Message } from './message';

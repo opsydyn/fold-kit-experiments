@@ -1,5 +1,5 @@
-import { HtmlServer } from '@effect/ui/html';
 import { Effect } from 'effect';
+import { HtmlServer } from 'effect/ui/html';
 import { expect, test } from 'vitest';
 
 import { AnimatedBar } from './main';

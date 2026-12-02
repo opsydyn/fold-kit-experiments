@@ -5,18 +5,15 @@ import { dirname, join, resolve } from 'node:path';
 
 async function main() {
   const root = resolve(import.meta.dir, '..');
-  // The workspace's own snapshot. This once pinned a newer one than the catalog had, to
-  // try the inspector ahead of a move; the catalog has since passed it.
+  // The workspace's own Effect, which Effect UI and its DevTools are released with. This
+  // once re-pinned a UI snapshot ahead of the catalog; there is no separate one now.
   const pinned: { workspaces: { catalog: Record<string, string> } } = await Bun.file(
     join(root, 'package.json'),
   ).json();
-  const snapshot = /@([a-f0-9]{7,40})$/.exec(pinned.workspaces.catalog['@effect/ui'] ?? '')?.[1];
-  if (!snapshot) throw new Error('The catalog does not pin an Effect UI snapshot.');
+  const release = pinned.workspaces.catalog['effect'];
+  if (!release) throw new Error('The catalog does not pin Effect.');
   const verify = process.argv.includes('--verify');
   const scratch = mkdtempSync(join(tmpdir(), 'questmancer-inspector-'));
-  const packageUrl = (name: string) =>
-    `https://pkg.pr.new/Effect-TS/ui/@effect/${name}@${snapshot}`;
-
   let stopChild: (() => void) | undefined;
   let stopped = false;
   const interrupt = () => {
@@ -66,46 +63,18 @@ async function main() {
       cpSync(source, destination, { verbatimSymlinks: true });
     }
 
-    const manifestPath = join(scratch, 'package.json');
-    const manifest = await Bun.file(manifestPath).json();
-    const catalog = manifest.workspaces.catalog;
-    const previousRuntime = catalog['@effect/ui'];
-    for (const name of ['ui', 'ui-kit', 'ui-devtools'])
-      catalog['@effect/' + name] = packageUrl(name);
-    manifest.overrides = { ...manifest.overrides, '@effect/ui': packageUrl('ui') };
-    await Bun.write(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-
-    for (const path of paths.filter(
-      (path) => path !== 'package.json' && path.endsWith('/package.json'),
-    )) {
-      const file = Bun.file(join(scratch, path));
-      if (!(await file.exists())) continue;
-      const json = await file.text();
-      if (json.includes(previousRuntime))
-        await Bun.write(file, json.replaceAll(previousRuntime, packageUrl('ui')));
-    }
-
     const lock = Bun.file(join(scratch, 'bun.lock'));
-    console.log('Preparing the Questmancer inspector with Effect UI snapshot ' + snapshot);
+    console.log('Preparing the Questmancer inspector with Effect ' + release);
     await run(['install']);
     if (!stopped) {
-      // Bun can retain the renderer's archived transitive pin on the first install.
-      const cached = (await lock.text()).split('\n');
-      const retained = cached.filter(
-        (line) => !/^    "[^"]+\/@effect\/ui": \[/.test(line) || !line.includes(previousRuntime),
-      );
-      if (retained.length !== cached.length) {
-        await Bun.write(lock, retained.join('\n'));
-        await run(['install']);
-      }
       // SAFETY: Bun just generated this lockfile and serializes resolved packages as tuples.
       const installed = Bun.JSONC.parse(await lock.text()) as {
         packages: Record<string, [string, ...unknown[]]>;
       };
       const runtimes = Object.values(installed.packages)
         .map(([resolution]) => resolution)
-        .filter((resolution) => resolution.startsWith('@effect/ui@'));
-      if (!stopped && (runtimes.length !== 1 || runtimes[0] !== '@effect/ui@' + packageUrl('ui'))) {
+        .filter((resolution) => resolution.startsWith('effect@'));
+      if (runtimes.length !== 1 || runtimes[0] !== 'effect@' + release) {
         throw new Error('Expected one inspector runtime. Resolved ' + runtimes.join(', '));
       }
     }

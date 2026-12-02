@@ -1,6 +1,6 @@
-import type { Command } from '@effect/ui';
 import { type Gesture, glided, orbit, orbitOptions, type Vec3 } from '@opsydyn/effect-three';
 import { Match, Option, Struct } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { CheckVr, EnterVr, ExitVr } from './command';
 import type { Message } from './message';

@@ -1,5 +1,9 @@
 # Each task is the package script of the same name without its dependency
 # builds, which moon runs first from `deps`. tools/ci-parity.test.ts checks this.
+# Workspace packages this project reaches through another one. moon reads only direct
+# `workspace:` entries, and these have to be built before this project is checked.
+dependsOn: ['effect-three']
+
 tasks:
   build:
     # No build of its own: dependents compile its source. This task builds what

@@ -1,7 +1,7 @@
-/* oxlint-disable linteffect/no-try-catch -- Tests dispatch Astro unmount in finally to release island scopes. */
-import { Head, Subscription } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Schema, Stream } from 'effect';
+/* oxlint-disable linteffect/no-try-catch -- Tests dispatch Astro unmount in finally to release island scopes. */
+import { Head, Subscription } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import { expect, test, vi } from 'vitest';
 
 import renderer from '../src/client';

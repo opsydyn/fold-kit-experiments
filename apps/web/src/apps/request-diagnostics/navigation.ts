@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Result, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 export const NavigationValue = Schema.Struct({
   phase: Schema.Literals(['coldLoad', 'entered', 'exited', 'stayed']),

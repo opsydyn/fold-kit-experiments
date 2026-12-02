@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { Window, type HTMLButtonElement, type HTMLDivElement, type HTMLElement } from 'happy-dom';
 
 import { createEditor, updateEditor } from '../src/editor';

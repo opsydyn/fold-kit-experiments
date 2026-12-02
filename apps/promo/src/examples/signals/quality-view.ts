@@ -1,8 +1,8 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import { lineSeries, pointSeries } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { line } from '@opsydyn/foldkit-viz/shape/line';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { exampleTheme } from '#example/frame';
 

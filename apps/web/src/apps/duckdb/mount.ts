@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui';
 import { Effect, Schema, Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { arrowQuery, run } from './engine';
 import { Message } from './message';

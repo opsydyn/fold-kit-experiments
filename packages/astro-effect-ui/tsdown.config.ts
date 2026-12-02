@@ -14,5 +14,5 @@ export default defineConfig({
   outDir: 'dist',
   clean: true,
   target: 'es2022',
-  deps: { neverBundle: ['astro', 'effect', '@effect/ui', '@effect/ui/html'] },
+  deps: { neverBundle: ['astro', /^effect(?:\/|$)/] },
 });

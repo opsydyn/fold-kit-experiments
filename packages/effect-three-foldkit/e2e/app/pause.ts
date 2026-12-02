@@ -1,7 +1,7 @@
-/** Exercises the public mount when the component pauses and resumes scene input. */
-import { UiSchema } from '@effect/ui';
-import { BrowserHost, Html } from '@effect/ui/html';
 import { Effect, Layer, Schema } from 'effect';
+/** Exercises the public mount when the component pauses and resumes scene input. */
+import { UiSchema } from 'effect/ui';
+import { BrowserHost, Html } from 'effect/ui/html';
 
 import { makeEnvironment, makeSceneMount, SceneLifecycle, view } from '../../src/index.ts';
 import { sceneFor } from './scene.ts';

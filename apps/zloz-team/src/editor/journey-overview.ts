@@ -1,6 +1,6 @@
-import type { Html } from '@effect/ui/html';
 import { layoutStateFlow, type StateFlowEdge } from '@opsydyn/foldkit-viz/stateflow';
 import type { ZlozNode } from '@opsydyn/foldkit-zloz';
+import type { Html } from 'effect/ui/html';
 
 type Link = Readonly<{ id: string; label: string; target: ZlozNode }>;
 type Outgoing = (node: ZlozNode) => readonly Link[];

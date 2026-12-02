@@ -1,7 +1,7 @@
-/** Adopt the page markup only when it was built with this exact classic script. */
-import type { Renderer } from '@effect/ui';
-import { HtmlHydrate } from '@effect/ui/html';
 import { Effect, Exit, Schema, Scope } from 'effect';
+/** Adopt the page markup only when it was built with this exact classic script. */
+import type { Renderer } from 'effect/ui';
+import { HtmlHydrate } from 'effect/ui/html';
 
 import { Dash, Flags } from './app';
 

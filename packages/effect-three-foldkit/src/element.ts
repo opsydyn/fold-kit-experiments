@@ -1,8 +1,8 @@
-/** The typed scene element and its mount outcome. */
-import { UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { sceneEventSchemas } from '@opsydyn/effect-three/browser';
 import { Schema } from 'effect';
+/** The typed scene element and its mount outcome. */
+import { UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 export {
   domEventName,

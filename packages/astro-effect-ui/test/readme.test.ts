@@ -8,10 +8,10 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 /** The package's entry points, as `tools/stage-package.ts` exports them. */
 const entryPoints = ['../src/index.ts', '../src/component.ts', '../src/runtime.ts'];
 
-/** The part of the root manifest that names the pinned Effect UI snapshot, as its text. */
+/** The part of the root manifest that pins Effect, which Effect UI is part of, as its text. */
 const Manifest = Schema.fromJsonString(
   Schema.Struct({
-    workspaces: Schema.Struct({ catalog: Schema.Struct({ '@effect/ui': Schema.String }) }),
+    workspaces: Schema.Struct({ catalog: Schema.Struct({ effect: Schema.String }) }),
   }),
 );
 
@@ -56,10 +56,9 @@ test('the README names each option, field, event, attribute and span', () => {
   expect(named.filter((name) => !readme.includes(name))).toEqual([]);
 });
 
-test('the README installs the Effect UI snapshot the workspace pins', () => {
-  const pin = Schema.decodeUnknownSync(Manifest)(read('../../../package.json')).workspaces.catalog[
-    '@effect/ui'
-  ];
-  expect(pin).toMatch(/^https:\/\/pkg\.pr\.new\/Effect-TS\/ui\/@effect\/ui@[a-f0-9]+$/);
-  expect(read('../README.md')).toContain(pin);
+test('the README installs the Effect release the workspace pins', () => {
+  const pin = Schema.decodeUnknownSync(Manifest)(read('../../../package.json')).workspaces.catalog
+    .effect;
+  expect(pin).toMatch(/^4\.2\.\d+$/);
+  expect(read('../README.md')).toContain(`effect@${pin}`);
 });

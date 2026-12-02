@@ -1,6 +1,6 @@
-import { Command, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Data, Effect, Schema } from 'effect';
+import { Command, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { SharedBoardMotion } from '../board-motion';
 import {

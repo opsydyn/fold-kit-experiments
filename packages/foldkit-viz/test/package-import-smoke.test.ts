@@ -279,25 +279,9 @@ it('renders with the packed Effect UI adapters and excludes the legacy exports',
       JSON.stringify({ private: true, type: 'module' }),
     );
     const tarball = await npmPack(fixture.tempDir);
-    const effectUi = path.dirname(fileURLToPath(import.meta.resolve('@effect/ui/package.json')));
-    const { stdout } = await execFileAsync(
-      'npm',
-      ['pack', '--ignore-scripts', '--json', '--pack-destination', fixture.tempDir, effectUi],
-      { cwd: packageDir, maxBuffer },
-    );
-    // SAFETY: npm pack emits one tarball record for the directory passed above.
-    const [{ filename }] = JSON.parse(stdout) as [{ filename: string }];
     await execFileAsync(
       'npm',
-      [
-        'install',
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        tarball,
-        path.join(fixture.tempDir, filename),
-        'effect@4.1.6',
-      ],
+      ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball, 'effect@4.2.0'],
       { cwd: consumerDir, maxBuffer },
     );
     const lockfile = await readFile(path.join(consumerDir, 'package-lock.json'), 'utf8');
@@ -316,11 +300,11 @@ it('renders with the packed Effect UI adapters and excludes the legacy exports',
     const documentationConsumer = path.join(consumerDir, 'readme-consumer.ts');
     await writeFile(
       documentationConsumer,
-      "import type { Html } from '@effect/ui/html';\ndeclare const h: Html.H<never>;\n" +
+      "import type { Html } from 'effect/ui/html';\ndeclare const h: Html.H<never>;\n" +
         snippet +
         `
 import { dotPattern, hatchPattern, linearGradient, radialGradient } from '@opsydyn/foldkit-viz/effect-ui/paint';
-import { Mount, UiSchema } from '@effect/ui';
+import { Mount, UiSchema } from 'effect/ui';
 import { Effect, Schema } from 'effect';
 import type { ChartFrameOptions } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 const ConsumerMessage = UiSchema.TaggedEnum({ Recorded: { width: Schema.Number } });
@@ -352,7 +336,7 @@ void [mountedFrame, paints];
     );
     const script = `import assert from 'node:assert/strict';
 import { Effect, Schema } from 'effect';
-import { Html, HtmlServer } from '@effect/ui/html';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { scatterGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { darkTheme } from '@opsydyn/foldkit-viz/chart/theme';
 import { chartFrame, pointSeries } from '@opsydyn/foldkit-viz/effect-ui/cartesian';

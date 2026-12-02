@@ -1,8 +1,8 @@
-import { Command, Subscription, UiSchema } from '@effect/ui';
-import { Html, HtmlCommand } from '@effect/ui/html';
 import { updateEditor, type EditorState } from '@opsydyn/foldkit-zloz';
 import { BrowserInput } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Effect, Schedule, Schema, Stream } from 'effect';
+import { Command, Subscription, UiSchema } from 'effect/ui';
+import { Html, HtmlCommand } from 'effect/ui/html';
 
 import { boardView } from './board';
 import { boardEditor, fit, graphFor } from './board-state';

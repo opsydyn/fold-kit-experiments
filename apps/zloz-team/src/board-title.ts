@@ -1,7 +1,7 @@
-import { UiAtom } from '@effect/ui';
 import { BoardTitle } from '@opsydyn/zloz-server/src/team-contract';
 import { Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
+import { UiAtom } from 'effect/ui';
 
 /**
  * A board's name as the page last knew it, shared by the islands that show it.

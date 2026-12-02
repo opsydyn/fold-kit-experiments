@@ -1,8 +1,8 @@
+import { Effect } from 'effect';
 // A node drag on the qualification route's own component, which uses the group
 // workbench: its planner runs on every pointer move and again on every render.
 // Run from the repository root: COUNT=1000 FRAMES=2 bun experiments/zloz-node-memo/group-workbench.ts
-import { TestHost } from '@effect/ui/testing';
-import { Effect } from 'effect';
+import { TestHost } from 'effect/ui/testing';
 
 import Qualification from '../../apps/zloz-demo/src/qualification/main';
 

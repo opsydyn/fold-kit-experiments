@@ -1,7 +1,7 @@
-import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
 import { Schema } from 'effect';
+import type { View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { inspectChart } from '../ui/inspect-chart/component';
 

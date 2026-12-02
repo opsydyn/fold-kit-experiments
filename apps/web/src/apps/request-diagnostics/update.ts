@@ -1,5 +1,5 @@
-import { Command } from '@effect/ui';
 import { Match, Option } from 'effect';
+import { Command } from 'effect/ui';
 
 import * as PlotPanel from '../../ui/plot-panel/core';
 import { CancelMetrics, FetchMetrics, ReportToObservatory } from './command';

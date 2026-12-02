@@ -1,4 +1,4 @@
-import type { Command } from '@effect/ui';
+import type { Command } from 'effect/ui';
 
 import { MeasureWords } from './command';
 import { initialSettings } from './domain';

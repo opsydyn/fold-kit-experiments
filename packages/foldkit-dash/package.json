@@ -36,9 +36,8 @@
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
-    "@effect/ui": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",
-    "@opsydyn/foldkit-viz": "catalog:published",
+    "@opsydyn/foldkit-viz": "workspace:*",
     "effect": "catalog:",
     "parse5": "8.0.1"
   },

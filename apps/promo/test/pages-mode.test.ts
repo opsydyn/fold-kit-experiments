@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { HtmlServer } from '@effect/ui/html';
 import { Effect } from 'effect';
+import { HtmlServer } from 'effect/ui/html';
 
 import { DatasetLauncher } from '../src/examples/datasets/launcher/main';
 import { Line } from '../src/examples/line/main';

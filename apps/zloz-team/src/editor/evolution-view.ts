@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import { lineGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import {
   lightTheme,
@@ -15,6 +14,7 @@ import {
   pointSeries,
 } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { symbolPath } from '@opsydyn/foldkit-viz/shape/symbol';
+import type { Html } from 'effect/ui/html';
 
 import { windowSize, type History, type Sample, type SeriesKey } from './evolution';
 

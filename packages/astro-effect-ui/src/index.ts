@@ -57,13 +57,13 @@ const directiveTypes = `declare namespace Astro {
 `;
 
 /**
- * Effect and Effect UI are prebundled up front, so the dev server does not find them on
+ * Effect and its UI entries are prebundled up front, so the dev server does not find them on
  * the first island and reload the page, and are resolved once, so the renderer and the
- * app's components share one copy of each.
+ * app's components share one copy.
  */
 const vite = {
-  optimizeDeps: { include: ['effect', '@effect/ui', '@effect/ui/html'] },
-  resolve: { dedupe: ['effect', '@effect/ui'] },
+  optimizeDeps: { include: ['effect', 'effect/ui', 'effect/ui/html'] },
+  resolve: { dedupe: ['effect'] },
 };
 
 export default function effectUi({

@@ -1,6 +1,6 @@
-import { Mount, type View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { Effect, Queue, Stream } from 'effect';
+import { Mount, type View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { bindPlacementInput } from './bind-placement-input';
 import type { ZlozDiagnostics } from './diagnostics';

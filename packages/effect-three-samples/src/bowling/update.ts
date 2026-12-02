@@ -1,6 +1,6 @@
-import type { Command } from '@effect/ui';
 import { type BodyCollision, type Gesture, orbit, orbitOptions } from '@opsydyn/effect-three';
 import { Match, Option, Struct } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { RackRest, ReadFragment, SettleAfter } from './command';
 import { Message } from './message';

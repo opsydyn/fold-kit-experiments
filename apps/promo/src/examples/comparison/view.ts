@@ -1,8 +1,8 @@
 import '@opsydyn/dataset-explorer/highlighting.css';
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { highlightedCode, sourceLineChanges } from '@opsydyn/dataset-explorer/source-ui';
 import { Stream } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { workbenchView } from '../../../../web/src/apps/comparison/workbench-view';
 import { Message } from './message';

@@ -1,6 +1,6 @@
-import { Command } from '@effect/ui';
 import { Effect, Schema } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientResponse } from 'effect/http';
+import { Command } from 'effect/ui';
 
 import { postLive } from '../stateflow/live';
 import { CancellationOutcome, Message } from './message';

@@ -1,8 +1,8 @@
-import { Html } from '@effect/ui/html';
 import { astroComponent } from '@opsydyn/astro-effect-ui/component';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { compilePlot } from '@opsydyn/foldkit-viz/plot';
 import { Schema } from 'effect';
+import { Html } from 'effect/ui/html';
 
 import { displaySpec, examples } from './specs';
 

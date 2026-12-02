@@ -1,4 +1,4 @@
-import type { Command } from '@effect/ui';
+import type { Command } from 'effect/ui';
 
 import { SaveUsername } from './command';
 import { Message } from './message';

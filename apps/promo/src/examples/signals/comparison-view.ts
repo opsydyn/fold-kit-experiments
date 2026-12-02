@@ -1,9 +1,9 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import type { CartesianLayout } from '@opsydyn/foldkit-viz/chart/cartesian';
 import type { ErrorBarSegment } from '@opsydyn/foldkit-viz/chart/errorBars';
 import { resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import { pointSeries } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { exampleTheme } from '#example/frame';
 

@@ -1,4 +1,3 @@
-import { Html } from '@effect/ui/html';
 import {
   architectureNodePresets,
   // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Shared SDK outline geometry.
@@ -6,6 +5,7 @@ import {
   type ZlozHistoryChange,
   type ZlozNode,
 } from '@opsydyn/foldkit-zloz';
+import { Html } from 'effect/ui/html';
 
 import { hotspotStatus } from './workshop';
 

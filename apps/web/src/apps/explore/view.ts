@@ -1,6 +1,6 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { plotCanvas, plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { histogram, scatter, scatterKey } from './charts';
 import { POINT_COUNT, requests } from './data';

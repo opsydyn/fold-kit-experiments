@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Optic, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 export const HealthData = Schema.Struct({
   status: Schema.String,

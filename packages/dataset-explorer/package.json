@@ -23,8 +23,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@effect/ui": "catalog:",
-    "@opsydyn/foldkit-viz": "catalog:published",
+    "@opsydyn/foldkit-viz": "workspace:*",
     "@wooorm/starry-night": "^3.11.0",
     "effect": "catalog:",
     "vscode-oniguruma": "catalog:"

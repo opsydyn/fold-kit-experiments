@@ -1,4 +1,3 @@
-import { UiSchema } from '@effect/ui';
 import {
   applyPreviewLayout,
   createEditor,
@@ -9,6 +8,7 @@ import {
   type ZlozOperationDocument,
 } from '@opsydyn/foldkit-zloz';
 import { Match, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 export class SelectionLayoutError extends Error {}
 export const Direction = Schema.Literals(['RIGHT', 'DOWN']);

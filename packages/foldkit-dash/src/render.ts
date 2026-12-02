@@ -6,8 +6,8 @@
  */
 import { join } from 'node:path';
 
-import { HtmlServer } from '@effect/ui/html';
 import { Effect } from 'effect';
+import { HtmlServer } from 'effect/ui/html';
 
 import { Dash, type Flags } from './app';
 

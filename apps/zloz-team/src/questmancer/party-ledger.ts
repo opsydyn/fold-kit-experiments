@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 import { baseArt } from './client-paths';
 import type { PartyLedgerEntry } from './contracts';

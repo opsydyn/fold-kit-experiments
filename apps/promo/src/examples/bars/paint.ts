@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 export const paintDefinitions = <Message>(h: Html.H<Message>, index: number, colour: string) => [
   h

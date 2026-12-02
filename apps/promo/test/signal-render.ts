@@ -1,5 +1,5 @@
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import { Message } from '../src/examples/signals/message';
 import { Model } from '../src/examples/signals/model';

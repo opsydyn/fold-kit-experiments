@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import type { ZlozConnectionGeometryPolicy, ZlozConnectionPreview } from './connection-preview';
 import type { ZlozContextMapRelationship } from './context-map';
@@ -85,6 +85,7 @@ export function connectionStroke<M>(
   preview: ZlozConnectionPreview | undefined,
   options: NativeEdgePresentation<M>,
 ) {
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (!preview) return null;
   const context = connectionRenderContext(preview);
   const artwork = options.renderConnection?.(context, h);

@@ -1,9 +1,9 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { interpolateRgbBasis } from '@opsydyn/foldkit-viz/math/color';
 import { linear } from '@opsydyn/foldkit-viz/math/scale';
 import { geoGraticule } from '@opsydyn/foldkit-viz/shape/geo';
 import { clipGlobeLine, projectGlobePoint, type GlobeView } from '@opsydyn/foldkit-viz/shape/globe';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { svgMarkerActivation } from '../../ui/shared/svg-scene-input';
 import type { DecodedSnapshot, Earthquake } from './data';

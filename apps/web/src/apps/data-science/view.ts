@@ -1,5 +1,3 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { lineGeometry, scatterGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import type { CartesianLayout, ScatterGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { darkTheme, resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
@@ -23,6 +21,8 @@ import {
 } from '@opsydyn/foldkit-viz/math/regression';
 import { viridis } from '@opsydyn/foldkit-viz/math/schemes';
 import { line } from '@opsydyn/foldkit-viz/shape/line';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { cloud, observations, users, walk } from './model';

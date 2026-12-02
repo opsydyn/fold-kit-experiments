@@ -1,5 +1,3 @@
-import { UiSchema } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import {
   easeBackOut,
   easeBounceOut,
@@ -9,6 +7,8 @@ import {
   easeSinOut,
 } from '@opsydyn/foldkit-viz/math/ease';
 import { Option, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { svgRoot } from '../shared';
 

@@ -1,7 +1,7 @@
-import type { Html } from '@effect/ui/html';
 import { scatterGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { lightTheme, resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import { axis, chartFrame, grid, pointSeries } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
+import type { Html } from 'effect/ui/html';
 
 import { Filter, Scenario } from './contract';
 import type { Service } from './contract';

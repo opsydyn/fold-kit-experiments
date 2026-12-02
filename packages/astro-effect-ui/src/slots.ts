@@ -1,6 +1,6 @@
-import { Component, Mount, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Component, Mount, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { IslandRendererError, type IslandComponent, type IslandProps } from './component';
 import type { IslandFallback } from './runtime';

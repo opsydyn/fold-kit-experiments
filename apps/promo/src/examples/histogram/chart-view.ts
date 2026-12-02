@@ -1,5 +1,5 @@
-import type { Html } from '@effect/ui/html';
 import { axis, chartFrame, grid } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
+import type { Html } from 'effect/ui/html';
 
 import { chartTheme, type histogramGeometry, seriesStyle } from './chart';
 

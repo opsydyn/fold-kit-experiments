@@ -1,8 +1,8 @@
-import type { Html } from '@effect/ui/html';
 import { orbitGeometry } from '@opsydyn/foldkit-viz/chart/orbit';
 import { dataTable } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { orbitChart } from '@opsydyn/foldkit-viz/effect-ui/orbit';
 import { radialGradient } from '@opsydyn/foldkit-viz/effect-ui/paint';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { riskTier, summarise } from './model';

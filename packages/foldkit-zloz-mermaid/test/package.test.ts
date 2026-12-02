@@ -70,7 +70,10 @@ test('packed adapter installs in a clean npm consumer and runs in Node and Bun',
       path.join(directory, 'node_modules/@opsydyn/foldkit-zloz-mermaid/dist/effect-ui.d.mts'),
       'utf8',
     );
-    expect(viewTypes).toMatch(/from ["']@effect\/ui\/html["']/);
+    // The view's types come from the consumer's Effect. A build that bundles them
+    // compiles here and fails in every consumer, whose `Html.H` is then another type.
+    expect(viewTypes).toMatch(/from ["']effect\/ui\/html["']/);
+    expect(viewTypes).not.toMatch(/declare class \w*Element/);
 
     const source = `import { createEditor, createModelEditorV2 } from '@opsydyn/foldkit-zloz';
 import { createReviewPacketV2, parseReviewPacketV2, openReviewPacketV2, createReviewReader, updateReviewReader, resolveReviewReader, parseReviewPacket, type ZlozReviewPacketParseResult, resolveReviewPacketControls, resolveReviewPacketRequest, createReviewPacket, type ZlozReviewPacketResult, exportConnectionMermaid, type MermaidExportResultV2, exportMermaid, type MermaidExportResult } from '@opsydyn/foldkit-zloz-mermaid';
@@ -181,15 +184,14 @@ console.log('mermaid-consumer-ok');
         '--ignore-scripts',
         '--no-audit',
         '--no-fund',
-        '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263',
-        'effect@4.1.6',
+        'effect@4.2.0',
       ],
       { ...options, cwd: directory },
     );
     expect(existsSync(path.join(directory, 'node_modules/foldkit'))).toBe(false);
     const viewSource = `import { groupMermaidReviewV3, reviewReader, reviewPacket, reviewPacketConsent, reviewPacketDownload } from '@opsydyn/foldkit-zloz-mermaid/effect-ui';
 import { Effect, Schema } from 'effect';
-import { Html, HtmlServer } from '@effect/ui/html';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { captureGroupDocumentV3 } from '@opsydyn/foldkit-zloz';
 import { createGroupMermaidReviewV3, resolveGroupMermaidReviewV3 } from '@opsydyn/foldkit-zloz-mermaid';
 if ([reviewReader, reviewPacket, reviewPacketConsent, reviewPacketDownload].some(value => typeof value !== 'function')) throw new Error('Missing packed view contract');

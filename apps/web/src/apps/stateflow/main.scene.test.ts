@@ -1,4 +1,4 @@
-import { Component } from '@effect/ui';
+import { Component } from 'effect/ui';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { samplePoints } from '../request-diagnostics/model';

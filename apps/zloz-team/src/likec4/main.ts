@@ -1,6 +1,6 @@
-import { Command } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Command } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { readFile } from './effects';
 import { initialState, Message, Model, Props, ReadFileArgs, transition } from './state';

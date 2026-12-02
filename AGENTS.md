@@ -18,7 +18,7 @@ Common entry points:
 | `@opsydyn/promo`            | `apps/promo/`                | Static Astro promo site for Viz         |
 | `@opsydyn/foldkit-viz-py`   | `packages/foldkit-viz-py/`   | Python anywidget for plot specs (uv)    |
 
-**Stack:** Pinned Effect UI snapshot · Effect 4.1.6 · Astro 7.4.11 · TypeScript · bun · oxlint · oxfmt
+**Stack:** Effect UI (`effect/ui`) · Effect 4.2.0 · Astro 7.4.11 · TypeScript · bun · oxlint · oxfmt
 
 **Python:** `packages/foldkit-viz-py` is a Python package as well as a workspace.
 Its `test` script runs pytest through `uv run --frozen`, so `ci:check` and the

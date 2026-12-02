@@ -1,5 +1,3 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import type { EditorEvent } from '@opsydyn/foldkit-zloz';
 import {
   toolbarControl,
@@ -9,6 +7,8 @@ import {
   type ZlozConnectionsContext,
 } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Effect, Schema, Stream } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { architectureNativePanel } from './native-panel';

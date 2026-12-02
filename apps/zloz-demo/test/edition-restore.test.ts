@@ -1,6 +1,6 @@
-import { Command } from '@effect/ui';
 import { captureEdition, serializeEditions, updateEditor } from '@opsydyn/foldkit-zloz';
 import { Effect, Exit, Fiber } from 'effect';
+import { Command } from 'effect/ui';
 import { expect, test } from 'vitest';
 
 import { ImportZlozEditions, ImportZlozModel } from '../src/editor/command';

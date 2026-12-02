@@ -1,6 +1,6 @@
-import { Mount, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Match, Option, Queue, Stream } from 'effect';
+import { Mount, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { bodyLabels, bodyOf } from './bodies';
 import { comparedWith, movesOf } from './compare';

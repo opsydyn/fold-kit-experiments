@@ -1,6 +1,6 @@
-import type { Html } from '@effect/ui/html';
 import type { FieldPath, FieldValue, InspectedField } from '@opsydyn/effect-three';
 import { Match, Schema } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 /** Maps a field edit to an application message. */
 export type OnEdit<Message> = (path: FieldPath, value: FieldValue) => Message;

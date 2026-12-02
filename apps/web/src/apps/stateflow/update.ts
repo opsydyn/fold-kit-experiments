@@ -1,6 +1,6 @@
-import type { Command } from '@effect/ui';
 import { settleHighlighting, sourceMatches } from '@opsydyn/dataset-explorer/highlighting-core';
 import { Match, Option, Schema, Struct } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { CopySessionLink, CopyTest, HighlightSource, ReportTransition } from './command';
 import { Message } from './message';

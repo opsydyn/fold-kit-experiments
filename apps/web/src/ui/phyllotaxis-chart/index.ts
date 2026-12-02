@@ -1,5 +1,3 @@
-import { Mount, UiSchema } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { interpolateRgbBasis } from '@opsydyn/foldkit-viz/math/color';
 import { linear } from '@opsydyn/foldkit-viz/math/scale';
 import {
@@ -13,6 +11,8 @@ import {
 } from '@opsydyn/foldkit-viz/math/zoom';
 import { pointerToPlot } from '@opsydyn/foldkit-viz/plot';
 import { Option, Schema, Stream } from 'effect';
+import { Mount, UiSchema } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { svgRoot } from '../shared';
 

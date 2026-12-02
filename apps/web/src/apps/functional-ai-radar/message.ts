@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import { categoryIds, Ring } from '@opsydyn/effect-three-samples/radar/data';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 export const Message = UiSchema.TaggedEnum({
   ChangedQuery: { query: Schema.String },

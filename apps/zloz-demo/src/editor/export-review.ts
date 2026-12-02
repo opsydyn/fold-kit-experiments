@@ -1,7 +1,7 @@
-import type { Html } from '@effect/ui/html';
 import { type ZlozPngReviewControls, type ZlozSvgReviewControls } from '@opsydyn/foldkit-zloz';
 import { pngReview, svgReview } from '@opsydyn/foldkit-zloz/effect-ui';
 import type { ZlozDiagnostics } from '@opsydyn/foldkit-zloz/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 import { historyAllowsMessage } from './history';
 import { Message as WorkbenchMessage } from './message';

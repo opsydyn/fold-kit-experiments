@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import {
   captureEdition,
   resolveHistoryChangeNavigator,
@@ -22,6 +21,7 @@ import {
   type ZlozEventStormingDddConversion,
 } from '@opsydyn/foldkit-zloz';
 import { Match, Option } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import { ReadConversionReceipt } from './command';
 import { editionArchiveByteLimit } from './history';

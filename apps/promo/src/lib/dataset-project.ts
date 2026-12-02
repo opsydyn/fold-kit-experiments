@@ -39,7 +39,6 @@ export function datasetProject(
         },
         dependencies: {
           '@opsydyn/foldkit-viz': 'file:./vendor/foldkit-viz',
-          '@effect/ui': workspace.workspaces.catalog['@effect/ui'],
           effect: workspace.workspaces.catalog.effect,
           '@wooorm/starry-night': '3.11.0',
           'vscode-oniguruma': '2.0.1',

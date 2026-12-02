@@ -1,7 +1,7 @@
-/* oxlint-disable linteffect/no-manual-effect-channels, linteffect/no-effect-type-alias -- A runtime description is public API: its Layer and hook are typed by the app's services. */
-import type { Component } from '@effect/ui';
-import type { BrowserHost, Html } from '@effect/ui/html';
 import type { Duration, Effect, Layer } from 'effect';
+/* oxlint-disable linteffect/no-manual-effect-channels, linteffect/no-effect-type-alias -- A runtime description is public API: its Layer and hook are typed by the app's services. */
+import type { Component } from 'effect/ui';
+import type { BrowserHost, Html } from 'effect/ui/html';
 
 import { toAstro, type Accepted, type AstroComponent } from './component';
 

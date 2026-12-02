@@ -1,6 +1,6 @@
-/** Waiting for the pins to settle before counting them. */
-import { Command } from '@effect/ui';
 import { Duration, Effect, Schema } from 'effect';
+/** Waiting for the pins to settle before counting them. */
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 

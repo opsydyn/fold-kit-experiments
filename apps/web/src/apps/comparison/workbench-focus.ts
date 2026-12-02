@@ -1,6 +1,6 @@
-import { Command, Component, Renderer } from '@effect/ui';
-import { Html, HtmlCommand } from '@effect/ui/html';
 import { Effect, Option, Stream } from 'effect';
+import { Command, Component, Renderer } from 'effect/ui';
+import { Html, HtmlCommand } from 'effect/ui/html';
 
 import { Message, Move, type update } from './workbench-state';
 

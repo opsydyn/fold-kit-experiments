@@ -1,5 +1,5 @@
-import { Command } from '@effect/ui';
 import { Effect, Newtype, Random, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import {
   HUE_JITTER,

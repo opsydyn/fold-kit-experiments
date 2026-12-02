@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 /** Which chart a pointer event landed on, by the wrapper's data-explore attribute. */
 export const Surface = Schema.Literals(['scatter', 'histogram', 'outside']);

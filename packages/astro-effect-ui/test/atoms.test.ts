@@ -1,7 +1,7 @@
-import { UiAtom, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
 import { Atom, AtomRegistry } from 'effect/reactivity';
+import { UiAtom, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import { expect, test, vi } from 'vitest';
 
 import { makeClientRenderer } from '../src/client';

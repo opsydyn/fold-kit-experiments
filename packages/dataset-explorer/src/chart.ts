@@ -1,10 +1,10 @@
-import type { Html } from '@effect/ui/html';
 import { lineGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import type { ChartFrame } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { darkTheme, resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import type { ChartTheme } from '@opsydyn/foldkit-viz/chart/theme';
 import { axis, chartFrame, grid } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { symbolPath } from '@opsydyn/foldkit-viz/shape/symbol';
+import type { Html } from 'effect/ui/html';
 
 import { datasets } from './data';
 import type { Snapshot } from './data';

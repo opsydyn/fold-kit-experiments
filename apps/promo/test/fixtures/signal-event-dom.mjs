@@ -2,8 +2,8 @@
 // Run the native DOM host in an isolated process so the SSR tests retain their own globals.
 import assert from 'node:assert/strict';
 
-import { BrowserHost, Html } from '@effect/ui/html';
 import { Effect, Exit, Scope } from 'effect';
+import { BrowserHost, Html } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import { deriveSignalChart } from '../../src/examples/signals/derive.ts';

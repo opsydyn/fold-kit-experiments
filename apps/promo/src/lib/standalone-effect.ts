@@ -12,8 +12,8 @@ export function effectUiEntry(
   const sourceList = sources
     .map(({ name }, index) => `{ name: '${name}', content: source${index} }`)
     .join(',\n');
-  return `import { Renderer } from '@effect/ui';
-import { BrowserHost, Html } from '@effect/ui/html';
+  return `import { Renderer } from 'effect/ui';
+import { BrowserHost, Html } from 'effect/ui/html';
 import { Effect, Fiber } from 'effect';
 import { ${component} } from '${source.module}';
 ${source.stylesheet === undefined ? '' : `import './${source.stylesheet}';\n`}import './standalone.css';

@@ -1,8 +1,8 @@
-import { Mount } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { chartCommandOf } from '@opsydyn/foldkit-viz/interaction/keyboard';
 import { Effect, Schema } from 'effect';
+import { Mount } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { Message } from './core';
 import {

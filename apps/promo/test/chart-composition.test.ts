@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import { histogramGeometry } from '../src/examples/histogram/chart';
 import * as Histogram from '../src/examples/histogram/main';

@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 import { workbenchMappingReview } from './mapping-review';
 import { Message } from './message';

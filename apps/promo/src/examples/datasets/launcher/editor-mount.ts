@@ -1,6 +1,6 @@
-import { Mount } from '@effect/ui';
 import sdk from '@stackblitz/sdk';
 import { Data, Effect, Schema } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { Message } from './message';
 

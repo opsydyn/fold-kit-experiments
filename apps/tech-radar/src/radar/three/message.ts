@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import { SceneSchema } from '@opsydyn/effect-three';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { CategoryFilter, IconControl, PointerInput } from './controls-schema';
 import { Category, Ring } from './data';

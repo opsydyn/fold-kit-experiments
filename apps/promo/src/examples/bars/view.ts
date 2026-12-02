@@ -1,6 +1,6 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { barGeometry } from '@opsydyn/foldkit-viz/chart/bars';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { widthChanges } from '../shared/measurement';
 import { barAccessors } from './data';

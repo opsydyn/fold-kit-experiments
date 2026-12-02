@@ -1,5 +1,5 @@
-import type { Html } from '@effect/ui/html';
 import { Newtype } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import {
   ALPHA_EPSILON,

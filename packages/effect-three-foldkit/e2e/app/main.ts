@@ -1,7 +1,7 @@
-import { Command, UiSchema } from '@effect/ui';
-import { BrowserHost, Html } from '@effect/ui/html';
 import { orbit, overlay, type RendererFactory, SceneSchema } from '@opsydyn/effect-three';
 import { Array as Arr, Effect, Layer, Option, Schema, Struct } from 'effect';
+import { Command, UiSchema } from 'effect/ui';
+import { BrowserHost, Html } from 'effect/ui/html';
 
 import * as EffectThreeUi from '../../src/index.ts';
 /** A minimal Effect UI app exercising the adapter end to end (application boundary). */

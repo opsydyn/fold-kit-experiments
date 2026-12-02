@@ -1,5 +1,5 @@
-import { BrowserHost, Html } from '@effect/ui/html';
 import { Effect, Exit, Schema, Scope } from 'effect';
+import { BrowserHost, Html } from 'effect/ui/html';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
 import { RequestDiagnostics } from '../../apps/request-diagnostics/main';

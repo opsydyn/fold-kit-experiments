@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import type {
   ZlozDddRelationshipControlsContext,
@@ -98,6 +98,7 @@ export function dddUpstreamRole<M>(
 
 export function dddDownstreamRoleSelect<M>(h: Html.H<M>, context: Context, onRequest: Send<M>) {
   const { edge, revision, downstream } = context;
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (downstream === null) return null;
   return h.select
     .attr('aria-label', downstream.label)

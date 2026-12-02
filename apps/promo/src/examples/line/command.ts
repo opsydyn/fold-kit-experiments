@@ -1,8 +1,8 @@
-import { Command } from '@effect/ui';
 import { SourceLine } from '@opsydyn/dataset-explorer/source-line-core';
 import { focusSourceLine, highlightSource } from '@opsydyn/dataset-explorer/source-ui';
 import sdk from '@stackblitz/sdk';
 import { Data, Effect, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 import { Panel, Settings } from './model';

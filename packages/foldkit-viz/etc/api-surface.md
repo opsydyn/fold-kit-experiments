@@ -2286,7 +2286,7 @@ function dotPattern<M>(h: Html.H<M>, {
   radius
 }: PatternOptions & Readonly<{
   radius?: number;
-}>): _$_effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
+}>): _$effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
 type GradientOptions = Readonly<{
   id: string;
   stops: ReadonlyArray<GradientStop>;
@@ -2305,13 +2305,13 @@ function hatchPattern<M>(h: Html.H<M>, {
 }: PatternOptions & Readonly<{
   strokeWidth?: number;
   angle?: number;
-}>): _$_effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
+}>): _$effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
 function linearGradient<M>(h: Html.H<M>, options: GradientOptions & Readonly<{
   x1?: string;
   y1?: string;
   x2?: string;
   y2?: string;
-}>): _$_effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
+}>): _$effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
 type PatternOptions = Readonly<{
   id: string;
   colour: string;
@@ -2321,7 +2321,7 @@ function radialGradient<M>(h: Html.H<M>, options: GradientOptions & Readonly<{
   cx?: string;
   cy?: string;
   radius?: string;
-}>): _$_effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
+}>): _$effect_ui_View0.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
 ```
 
 ## ./effect-ui/plot

@@ -1,6 +1,6 @@
-import { Mount, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Match } from 'effect';
+import { Mount, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { resolveZlozDiagnostics, visuallyHidden, type ZlozDiagnosticOptions } from './diagnostics';
 import { surfaceInput } from './effect-ui-input';

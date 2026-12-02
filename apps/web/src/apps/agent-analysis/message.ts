@@ -1,6 +1,6 @@
 import { EventSchemas } from '@ag-ui/core/schemas';
-import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { Filter, NavigationValue, Scenario } from './contract';
 

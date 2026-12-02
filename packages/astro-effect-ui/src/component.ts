@@ -1,6 +1,6 @@
-import { Component } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { Data } from 'effect';
+import { Component } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 export class IslandRendererError extends Data.TaggedError('IslandRendererError')<{
   readonly message: string;

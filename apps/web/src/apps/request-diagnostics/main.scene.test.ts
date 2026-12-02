@@ -1,6 +1,6 @@
-import { Component } from '@effect/ui';
-import { BrowserHost } from '@effect/ui/html';
 import { Effect, Exit, Scope } from 'effect';
+import { Component } from 'effect/ui';
+import { BrowserHost } from 'effect/ui/html';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import app from './app';

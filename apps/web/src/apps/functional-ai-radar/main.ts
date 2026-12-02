@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html';
 import { loadDemoRadar } from '@opsydyn/effect-three-samples/radar/data';
+import { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { initModel, State } from './model';

@@ -1,10 +1,10 @@
-import type { Html } from '@effect/ui/html';
 import {
   captureEdition,
   compareEditions,
   resolveEditionRestore,
   resolveHistoryComparisonControls,
 } from '@opsydyn/foldkit-zloz';
+import type { Html } from 'effect/ui/html';
 
 import { editionRestorePolicy, historyAllowsMessage } from './history';
 import { historyChangeNavigatorContext, workbenchHistoryComparison } from './history-navigation';

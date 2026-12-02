@@ -1,6 +1,6 @@
-import { Command } from '@effect/ui';
 import { parseEditionsV2, parseModelDocumentV2, ZlozError } from '@opsydyn/foldkit-zloz';
 import { Effect, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 export const byteLimit = 5 * 1024 * 1024;

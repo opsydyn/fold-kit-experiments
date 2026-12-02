@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { HtmlServer } from '@effect/ui/html';
+import { HtmlServer } from 'effect/ui/html';
 import { Effect } from 'effect';
 
 import { Counter } from './main';

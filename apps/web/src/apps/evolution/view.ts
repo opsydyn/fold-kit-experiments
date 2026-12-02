@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import { lineGeometry } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { darkTheme, resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import type { ChartTheme, SeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
@@ -10,6 +9,7 @@ import {
   lineSeries,
   pointSeries,
 } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { clock, eventLabel, evolutionRows, SERIES } from './model';

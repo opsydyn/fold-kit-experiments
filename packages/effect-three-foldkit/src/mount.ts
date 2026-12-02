@@ -1,8 +1,8 @@
-/** Connects an Effect UI mount scope and arguments to the browser scene host. */
-import { Mount } from '@effect/ui';
 import { SceneSchema, type SceneDescription } from '@opsydyn/effect-three';
 import { mountSceneHost, type Environment } from '@opsydyn/effect-three/browser';
 import { Effect, Schema, type Scope, Stream } from 'effect';
+/** Connects an Effect UI mount scope and arguments to the browser scene host. */
+import { Mount } from 'effect/ui';
 
 import { SceneLifecycle } from './element.ts';
 

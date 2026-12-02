@@ -123,7 +123,7 @@ for (const engine of [chromium, firefox, webkit]) {
         expect(strFromU8(settings)).toContain('"group": "b"');
         expect(strFromU8(settings)).toContain('"xMax": 110');
         expect(strFromU8(settings)).toContain('"selectedPoint": "b-03"');
-        expect(strFromU8(manifest)).toContain('"@effect/ui"');
+        expect(strFromU8(manifest)).not.toContain('"@effect/ui"');
         expect(strFromU8(manifest)).not.toContain('"foldkit"');
         expect(await domain.inputValue()).toBe('100');
         expect(errors).toEqual([]);

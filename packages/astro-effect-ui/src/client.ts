@@ -1,6 +1,6 @@
-import type { Component, Renderer } from '@effect/ui';
-import { BrowserHost, type Html, HtmlHydrate } from '@effect/ui/html';
 import { Cause, Effect, Exit, ManagedRuntime, Scope } from 'effect';
+import type { Component, Renderer } from 'effect/ui';
+import { BrowserHost, type Html, HtmlHydrate } from 'effect/ui/html';
 
 import { asIslandComponent, IslandRendererError, type IslandProps } from './component';
 import type { AnyClientRuntime, ClientRuntime, IslandFailure, IslandFallback } from './runtime';

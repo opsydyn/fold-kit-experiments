@@ -1,3 +1,17 @@
+import {
+  Cause,
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Match,
+  Option,
+  Queue,
+  Ref,
+  Schema,
+  Stream,
+} from 'effect';
 /**
  * Editing together: the core's `Lockstep` over a `BroadcastChannel` between tabs of one
  * browser, or over a relay between machines (`?relay=ws://host:port/room`, served by
@@ -15,21 +29,7 @@
  *   names a relay it has not lost, and a tab that loses it carries on alone until the
  *   person reconnects, as a newcomer with a new name.
  */
-import { Command, Subscription } from '@effect/ui';
-import {
-  Cause,
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Match,
-  Option,
-  Queue,
-  Ref,
-  Schema,
-  Stream,
-} from 'effect';
+import { Command, Subscription } from 'effect/ui';
 
 import { waitForRelayOpen } from '../relay-connection';
 import { Message } from './message';

@@ -16,7 +16,6 @@
     "size:write": "bun tools/size-budget.ts --write"
   },
   "dependencies": {
-    "@effect/ui": "catalog:",
     "astro": "catalog:",
     "effect": "catalog:"
   },

@@ -1,9 +1,9 @@
-import { HtmlServer } from '@effect/ui/html';
-import { HtmlScene } from '@effect/ui/html/testing';
-import { Locator } from '@effect/ui/testing';
 import { compilePlot } from '@opsydyn/foldkit-viz/plot';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
 import { Effect } from 'effect';
+import { HtmlServer } from 'effect/ui/html';
+import { HtmlScene } from 'effect/ui/html/testing';
+import { Locator } from 'effect/ui/testing';
 import { describe, expect, it } from 'vitest';
 
 import { ForwardInspectPointer, InspectChartElement, inspectChart } from './component';

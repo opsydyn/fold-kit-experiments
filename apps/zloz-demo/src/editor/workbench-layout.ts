@@ -1,8 +1,8 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { type EditorState } from '@opsydyn/foldkit-zloz';
 import { historyMinimap, viewportControlActions } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { alchemyReviewCanvas } from './alchemy-review';
 import { Message } from './message';

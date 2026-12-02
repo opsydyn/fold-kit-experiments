@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { EffectThreeStage, unlabelledSceneMount } from '../effect-ui-scene';
 import { type Paint, paintCss, paints } from '../palette';

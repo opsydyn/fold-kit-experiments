@@ -4,8 +4,8 @@
  * the pinned Effect UI snapshot and Effect installed. Clicks select crates; drags, the wheel and
  * pinches orbit a camera the Model keeps.
  */
-import { Mount, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import { Mount, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import {
   type Gesture,
   orbit,

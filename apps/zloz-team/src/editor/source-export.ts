@@ -1,8 +1,8 @@
-import { UiSchema } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { serializeGraph, upgradeGroupDocumentV3, type ZlozGraph } from '@opsydyn/foldkit-zloz';
 import { exportMermaid } from '@opsydyn/foldkit-zloz-mermaid';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 export const Kind = Schema.Literals(['mermaid', 'likec4']);
 export type Kind = typeof Kind.Type;

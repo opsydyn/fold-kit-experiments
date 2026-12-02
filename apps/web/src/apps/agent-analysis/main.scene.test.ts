@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { EventType } from '@ag-ui/core';
-import { BrowserHost, Html } from '@effect/ui/html';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { Effect, Exit, Scope } from 'effect';
+import { BrowserHost, Html } from 'effect/ui/html';
 import { afterAll, expect, it, onTestFinished, vi } from 'vitest';
 
 import { initialWire } from '../../server/agent-analysis/fixtures';

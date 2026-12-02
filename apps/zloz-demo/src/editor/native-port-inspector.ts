@@ -1,5 +1,3 @@
-import { Component, Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import {
   portAdditionContext,
   portInspectorContext,
@@ -11,6 +9,8 @@ import {
   type ZlozPortPositionDraft,
 } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Effect, Option, Schema } from 'effect';
+import { Component, Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { workbenchPolicy } from './editor-policy';
 import { Message } from './message';

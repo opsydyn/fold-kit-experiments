@@ -1,5 +1,5 @@
-import { Subscription } from '@effect/ui';
 import { Stream } from 'effect';
+import { Subscription } from 'effect/ui';
 
 import { animationFrames } from '../../ui/shared/animation-frames';
 import { Message } from './message';

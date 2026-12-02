@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui';
 import { Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { svgSceneInput } from '../../ui/shared/svg-scene-input';
 import { Message } from './message';

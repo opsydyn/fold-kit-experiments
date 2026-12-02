@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui';
 import { Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { widthChanges } from '#example/measurement';
 

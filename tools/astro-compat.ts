@@ -77,7 +77,6 @@ function qualify() {
               astro: major === '7' ? catalog.astro : `^${major}.0.0`,
               '@opsydyn/astro-foldkit': adapterArchive,
               '@opsydyn/astro-effect-ui': rendererArchive,
-              '@effect/ui': catalog['@effect/ui'],
               effect: catalog.effect,
             },
           }),

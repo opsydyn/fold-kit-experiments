@@ -16,7 +16,7 @@ The previous runtime and its APIs remain in the published 0.x releases.
 ## Mount a component
 
 1. Register the default integration from `@opsydyn/astro-effect-ui` in Astro.
-2. Define the component with `Html.component` from `@effect/ui/html` and give its
+2. Define the component with `Html.component` from `effect/ui/html` and give its
    public props an Effect schema.
 3. Export `astroComponent(Component)` from a TypeScript module using
    `@opsydyn/astro-effect-ui/component`.

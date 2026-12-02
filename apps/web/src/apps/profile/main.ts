@@ -1,6 +1,6 @@
-import { Subscription } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Stream } from 'effect';
+import { Subscription } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { usernameAtom } from '../../stores/username';
 import { Message } from './message';

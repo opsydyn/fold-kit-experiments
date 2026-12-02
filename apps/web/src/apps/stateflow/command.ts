@@ -1,6 +1,6 @@
-import { Command } from '@effect/ui';
 import { highlightSource } from '@opsydyn/dataset-explorer/source-ui';
 import { Effect, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 import { TransitionRecorded, transitionTelemetryName } from './ports';

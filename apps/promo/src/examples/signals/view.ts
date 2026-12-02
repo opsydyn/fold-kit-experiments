@@ -1,8 +1,8 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import { axis, chartFrame, grid, pointSeries } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { selectionContainsValue } from '@opsydyn/foldkit-viz/interaction/selection';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { exampleTheme } from '#example/frame';
 

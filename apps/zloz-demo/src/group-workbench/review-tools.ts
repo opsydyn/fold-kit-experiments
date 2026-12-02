@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 /* oxlint-disable linteffect/no-return-in-arrow -- Pure host review composition over public versioned package APIs. */
 import {
   applyModellingPatchV3,
@@ -35,6 +34,7 @@ import {
 } from '@opsydyn/foldkit-zloz-mermaid';
 import { modellingPatchReview } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Match, Schema } from 'effect';
+import type { Html } from 'effect/ui/html';
 type Source = Readonly<{ document: ZlozModelDocumentV3; sessionId: string; revision: number }>;
 type Proposal =
   | Readonly<{ kind: 'patch'; patch: ZlozModellingPatchV3 }>

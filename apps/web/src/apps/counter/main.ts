@@ -1,6 +1,6 @@
-import { Command, Component } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Command, Component } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { _count, init, Model } from './model';

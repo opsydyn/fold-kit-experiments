@@ -30,7 +30,7 @@
   "dependencies": {
     "@alchemy.run/domain": "2.0.0-beta.85",
     "alchemy": "2.0.0-beta.85",
-    "effect": "4.1.0"
+    "effect": "4.2.0"
   },
   "devDependencies": {
     "@opsydyn/foldkit-zloz": "file:../../packages/foldkit-zloz/dist/pack/opsydyn-foldkit-zloz-0.3.0.tgz",

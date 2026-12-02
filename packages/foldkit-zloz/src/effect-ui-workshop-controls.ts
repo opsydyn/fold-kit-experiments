@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import type { ZlozWorkshopControlsContext, ZlozWorkshopRequest } from './workshop-controls';
 
@@ -29,6 +29,7 @@ export function workshopSelect<M>(
   onRequest: Send<M>,
 ) {
   const control = context[part];
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (!control) return null;
   const { scope } = context;
   return h.select
@@ -67,6 +68,7 @@ export function workshopStatusButton<M>(
 ) {
   const { scope, status } = context;
   const choice = status?.choices.find((entry) => entry.key === value);
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (!scope || !status || !choice) return null;
   const reason = context.reason ?? status.reason ?? choice.reason;
   return h.button

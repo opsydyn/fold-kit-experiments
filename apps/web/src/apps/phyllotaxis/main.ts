@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html';
+import { Html } from 'effect/ui/html';
 
 import { init, Message, Model, update, view } from '../../ui/phyllotaxis-chart';
 

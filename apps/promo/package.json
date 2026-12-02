@@ -16,11 +16,10 @@
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "catalog:",
-    "@effect/ui": "catalog:",
     "@fontsource-variable/inter": "catalog:",
-    "@opsydyn/astro-effect-ui": "catalog:published",
+    "@opsydyn/astro-effect-ui": "workspace:*",
     "@opsydyn/dataset-explorer": "workspace:*",
-    "@opsydyn/foldkit-viz": "catalog:published",
+    "@opsydyn/foldkit-viz": "workspace:*",
     "@stackblitz/sdk": "1.11.0",
     "@vanilla-extract/css": "catalog:",
     "astro": "catalog:",

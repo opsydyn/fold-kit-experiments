@@ -86,7 +86,7 @@ for (const engine of [chromium, firefox]) {
         const settings = strFromU8(exported ?? new Uint8Array());
         expect(settings.indexOf('"id": 2')).toBeLessThan(settings.indexOf('"id": 1'));
         expect(settings).toContain('"nextPanelId": 3');
-        expect(strFromU8(files['package.json'] ?? new Uint8Array())).toContain('"@effect/ui"');
+        expect(strFromU8(files['package.json'] ?? new Uint8Array())).not.toContain('"@effect/ui"');
         expect(errors).toEqual([]);
       } finally {
         scripts.resolve();

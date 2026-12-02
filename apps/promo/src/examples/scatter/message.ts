@@ -1,7 +1,7 @@
-import { UiSchema } from '@effect/ui';
 import { HighlightedSource } from '@opsydyn/dataset-explorer/highlighting-core';
 import { SourceLine } from '@opsydyn/dataset-explorer/source-line-core';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { Action, Axis, Group, SourceName } from './model';
 

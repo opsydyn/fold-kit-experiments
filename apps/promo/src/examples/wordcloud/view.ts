@@ -1,8 +1,8 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { dataTable } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { wordCloud } from '@opsydyn/foldkit-viz/layout/wordcloud';
 import { Stream } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { widthChanges } from '../shared/measurement';
 import { fontFamily, Font, Spiral, type Metric } from './domain';

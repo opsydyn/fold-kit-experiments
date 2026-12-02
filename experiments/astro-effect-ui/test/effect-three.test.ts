@@ -1,9 +1,9 @@
 /* oxlint-disable linteffect/no-try-catch -- Restore the DOM globals and release test resources in finally. */
 import { expect, test } from 'bun:test';
 
-import { Mount, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
+import { Mount, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import { Window as TestWindow } from 'happy-dom';
 
 import renderer from '../../../packages/astro-effect-ui/src/client.ts';

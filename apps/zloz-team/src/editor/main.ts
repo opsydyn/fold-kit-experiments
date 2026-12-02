@@ -1,5 +1,3 @@
-import { Command, Subscription, UiSchema, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import {
   createEditor,
   decideOperation,
@@ -47,6 +45,8 @@ import {
 } from '@opsydyn/foldkit-zloz/effect-ui';
 import { BoardTitle } from '@opsydyn/zloz-server/src/team-contract';
 import { Effect, Option, Schema, Stream } from 'effect';
+import { Command, Subscription, UiSchema, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { teamCanvasTheme } from '../appearance/canvas';
 import { teamIcon } from '../appearance/icons';

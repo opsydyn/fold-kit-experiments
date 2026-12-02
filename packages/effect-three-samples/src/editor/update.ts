@@ -1,4 +1,3 @@
-import type { Command } from '@effect/ui';
 import {
   describeScene,
   type FieldPath,
@@ -19,6 +18,7 @@ import {
 } from '@opsydyn/effect-three';
 import { BoxSelect, TransformGizmo, ViewportGizmo } from '@opsydyn/effect-three/browser';
 import { Array as Arr, Match, Option, Result } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { DownloadFile, ReadText } from './command';
 import { nodeKeyOf, placed, placementOf, selectableOf } from './document';

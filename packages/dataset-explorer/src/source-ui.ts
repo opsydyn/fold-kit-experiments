@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { Effect, Match, Option, Queue, Result, Stream } from 'effect';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 import type { RootContent } from 'hast';
 
 import {

@@ -1,6 +1,6 @@
-import { Mount } from '@effect/ui';
 import { pointerToPlot } from '@opsydyn/foldkit-viz/plot';
 import { Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { HISTOGRAM } from './charts';
 import { Message, type Surface } from './message';

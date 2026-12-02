@@ -1,8 +1,9 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { compilePlot } from '@opsydyn/foldkit-viz/plot';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
+import { Match } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { BIN_CHOICES, KINDS, ROWS } from './engine';
 import { Message } from './message';
@@ -36,20 +37,24 @@ const binsSent = (ran: Ran): number =>
     return sum + (Array.isArray(data) ? data.length : 0);
   }, 0);
 
-const status = (model: Model): string => {
-  switch (model.engine) {
-    case 'off':
-      return `DuckDB has not been loaded. It runs in a Web Worker in this page; its WebAssembly loads from cdn.jsdelivr.net.`;
-    case 'starting':
-      return `Loading DuckDB and making ${thousands(ROWS)} rows…`;
-    case 'failed':
-      return `DuckDB could not start: ${model.failure}`;
-    case 'ready':
-      if (model.failure !== '') return `The query failed: ${model.failure}`;
-      if (model.ran === null || model.querying) return 'Binning in DuckDB…';
-      return `Binned ${thousands(ROWS)} rows in DuckDB in ${Math.round(model.ran.ms)} ms; it sent back ${thousands(binsSent(model.ran))} bins and cells, not the rows.`;
-  }
+const readyStatus = (model: Model): string => {
+  if (model.failure !== '') return `The query failed: ${model.failure}`;
+  if (model.ran === null || model.querying) return 'Binning in DuckDB…';
+  return `Binned ${thousands(ROWS)} rows in DuckDB in ${Math.round(model.ran.ms)} ms; it sent back ${thousands(binsSent(model.ran))} bins and cells, not the rows.`;
 };
+
+const status = (model: Model): string =>
+  Match.value(model.engine).pipe(
+    Match.when(
+      'off',
+      () =>
+        `DuckDB has not been loaded. It runs in a Web Worker in this page; its WebAssembly loads from cdn.jsdelivr.net.`,
+    ),
+    Match.when('starting', () => `Loading DuckDB and making ${thousands(ROWS)} rows…`),
+    Match.when('failed', () => `DuckDB could not start: ${model.failure}`),
+    Match.when('ready', () => readyStatus(model)),
+    Match.exhaustive,
+  );
 
 export const view = (h: Html.H<Message>, model: Model) => {
   const ready = model.engine === 'ready';

@@ -18,8 +18,8 @@
  * @module
  */
 
-import { UiSchema } from '@effect/ui';
 import { PivotControls as Controller } from '@opsydyn/effect-three/browser';
+import { UiSchema } from 'effect/ui';
 
 export const { Model, init, handleOf, held, nodes } = Controller;
 export type Model = Controller.Model;

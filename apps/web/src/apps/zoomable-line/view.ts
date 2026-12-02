@@ -1,6 +1,6 @@
-import type { Html } from '@effect/ui/html';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { compilePlot } from '@opsydyn/foldkit-viz/plot';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import type { Model } from './model';

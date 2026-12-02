@@ -1,7 +1,7 @@
-import { Command } from '@effect/ui';
 import { parseGraph, serializeGraph } from '@opsydyn/foldkit-zloz';
 import { createElkLayout } from '@opsydyn/foldkit-zloz-elk';
 import { Effect, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 

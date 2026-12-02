@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html';
 import { Data, Schema } from 'effect';
+import { Html } from 'effect/ui/html';
 
 import { teamIcon, type TeamIcon } from '../appearance/icons';
 

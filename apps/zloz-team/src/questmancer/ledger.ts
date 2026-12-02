@@ -1,6 +1,6 @@
-import { UiSchema, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
+import { UiSchema, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { baseArt } from './client-paths';
 import {

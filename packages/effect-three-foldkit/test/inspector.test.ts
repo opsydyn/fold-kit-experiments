@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import type { InspectedField } from '@opsydyn/effect-three';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import { inspectorView } from '../src/index.ts';
 

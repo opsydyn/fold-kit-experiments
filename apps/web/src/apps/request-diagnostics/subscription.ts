@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui';
 import { Effect, Queue, Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { reportDiagnostics } from './command';
 import { Message } from './message';

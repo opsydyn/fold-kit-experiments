@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import { targetAfter } from '@opsydyn/foldkit-viz/interaction/keyboard';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 /**
  * A chart a reader can inspect, mark by mark: pointing at a titled mark, or

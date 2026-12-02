@@ -1,6 +1,6 @@
-import { Command, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Data, Effect, Layer, Schema } from 'effect';
+import { Command, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import { expect, test, vi } from 'vitest';
 
 import { makeClientRenderer } from '../src/client';

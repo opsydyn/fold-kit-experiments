@@ -1,5 +1,5 @@
-import { Command } from '@effect/ui';
 import { Data, Effect, Option, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { fontFamily, Settings, Word } from './domain';
 import { Message } from './message';

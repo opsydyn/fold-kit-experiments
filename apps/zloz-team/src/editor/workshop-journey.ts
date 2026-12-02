@@ -1,10 +1,10 @@
-import type { Html } from '@effect/ui/html';
 import {
   eventStormingParticipantRole,
   resolveEventStormingRelationship,
   type ZlozGraph,
   type ZlozNode,
 } from '@opsydyn/foldkit-zloz';
+import type { Html } from 'effect/ui/html';
 
 import { journeyOverview } from './journey-overview';
 

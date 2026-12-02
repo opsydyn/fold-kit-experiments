@@ -1,7 +1,7 @@
-import { UiSchema } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { interpolateHsl, interpolateLab, interpolateRgb } from '@opsydyn/foldkit-viz/math/color';
 import { Option, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { svgRoot } from '../shared';
 

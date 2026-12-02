@@ -1,6 +1,6 @@
-import { UiAtom } from '@effect/ui';
 import { Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
+import { UiAtom } from 'effect/ui';
 
 import { MotionPreference } from './appearance/preferences';
 

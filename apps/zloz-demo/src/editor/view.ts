@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import {
   resolveConnectionCreation,
   resolveEdgeReconnection,
@@ -15,6 +14,7 @@ import {
   resolveZlozDiagnostics,
   resolveConnectionList,
 } from '@opsydyn/foldkit-zloz/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 import { alchemyReviewPanel } from './alchemy-review';
 import { workbenchPolicy } from './editor-policy';

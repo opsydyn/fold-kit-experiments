@@ -18,13 +18,11 @@
       "@dimforge/rapier3d-deterministic-compat": "0.21.0",
       "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
       "@effect/language-service": "^0.86.2",
-      "@effect/platform-browser": "4.1.6",
-      "@effect/platform-bun": "4.1.6",
-      "@effect/platform-node": "4.1.6",
-      "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
-      "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@6679263",
-      "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@6679263",
-      "@effect/vitest": "4.1.6",
+      "@effect/platform-browser": "4.2.0",
+      "@effect/platform-bun": "4.2.0",
+      "@effect/platform-node": "4.2.0",
+      "@effect/ui-devtools": "4.2.0",
+      "@effect/vitest": "4.2.0",
       "@modelcontextprotocol/sdk": "1.29.0",
       "@fontsource-variable/inter": "^5.3.0",
       "@fontsource/b612": "5.3.0",
@@ -44,7 +42,7 @@
       "apache-arrow": "17.0.0",
       "astro": "7.4.11",
       "bun-types": "^1.3.14",
-      "effect": "4.1.6",
+      "effect": "4.2.0",
       "fast-check": "^4.8.0",
       "likec4": "1.61.0",
       "happy-dom": "^21.0.4",
@@ -74,18 +72,6 @@
       "sax": "1.6.1"
     },
     "catalogs": {
-      "published": {
-        "@opsydyn/astro-effect-ui": "https://registry.npmjs.org/@opsydyn/astro-effect-ui/-/astro-effect-ui-1.0.0-next.4.tgz",
-        "@opsydyn/effect-three": "https://registry.npmjs.org/@opsydyn/effect-three/-/effect-three-1.0.0-next.4.tgz",
-        "@opsydyn/effect-three-foldkit": "https://registry.npmjs.org/@opsydyn/effect-three-foldkit/-/effect-three-foldkit-1.0.0-next.4.tgz",
-        "@opsydyn/effect-three-rapier": "https://registry.npmjs.org/@opsydyn/effect-three-rapier/-/effect-three-rapier-1.0.0-next.4.tgz",
-        "@opsydyn/effect-three-troika": "https://registry.npmjs.org/@opsydyn/effect-three-troika/-/effect-three-troika-1.0.0-next.4.tgz",
-        "@opsydyn/foldkit-viz": "https://registry.npmjs.org/@opsydyn/foldkit-viz/-/foldkit-viz-1.0.0-next.4.tgz",
-        "@opsydyn/foldkit-zloz": "https://registry.npmjs.org/@opsydyn/foldkit-zloz/-/foldkit-zloz-0.11.2.tgz",
-        "@opsydyn/foldkit-zloz-elk": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-elk/-/foldkit-zloz-elk-0.11.2.tgz",
-        "@opsydyn/foldkit-zloz-force": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-force/-/foldkit-zloz-force-0.11.2.tgz",
-        "@opsydyn/foldkit-zloz-mermaid": "https://registry.npmjs.org/@opsydyn/foldkit-zloz-mermaid/-/foldkit-zloz-mermaid-0.11.2.tgz"
-      },
       "strict": {
         "oxlint": "1.88.0",
         "typescript": "7.0.2"
@@ -104,7 +90,8 @@
   "scripts": {
     "dev": "cd apps/web && bun run dev",
     "dev:promo": "bun run --filter @opsydyn/promo dev",
-    "build": "bun run --filter @opsydyn/web build && bun run --filter @opsydyn/promo build && bun run --filter @opsydyn/three-promo build && bun run --filter @opsydyn/zloz-promo build",
+    "build:packages": "moon run effect-three:build effect-three-foldkit:build effect-three-rapier:build effect-three-troika:build foldkit-viz:build foldkit-zloz:build foldkit-zloz-elk:build foldkit-zloz-force:build foldkit-zloz-mermaid:build astro-effect-ui:build astro-foldkit:build",
+    "build": "bun run build:packages && bun run --filter @opsydyn/web build && bun run --filter @opsydyn/promo build && bun run --filter @opsydyn/three-promo build && bun run --filter @opsydyn/zloz-promo build",
     "test": "moon run :test && moon run :integration",
     "test:p0": "bun run ci:p0",
     "test:vitest": "moon run '#foldkit-vitest:prepare-vitest' && vitest",
@@ -139,11 +126,9 @@
     "@astrojs/compiler-rs": "catalog:",
     "@effect/language-service": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@effect/ui": "catalog:",
     "@effect/ui-devtools": "catalog:",
-    "@effect/ui-kit": "catalog:",
     "@moonrepo/cli": "2.6.6",
-    "@opsydyn/effect-three": "catalog:published",
+    "@opsydyn/effect-three": "workspace:*",
     "@opsydyn/oxlint-effect": "catalog:",
     "@oxlint/plugins": "1.79.0",
     "@typescript-eslint/utils": "^8.63.0",
@@ -155,8 +140,5 @@
   "engines": {
     "node": ">=22.22.0"
   },
-  "packageManager": "bun@1.4.4",
-  "patchedDependencies": {
-    "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263": "patches/@effect%2Fui@https%3A%2F%2Fpkg.pr.new%2FEffect-TS%2Fui%2F@effect%2Fui@6679263.patch"
-  }
+  "packageManager": "bun@1.4.4"
 }

@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { Html } from '@effect/ui/html';
-import { HtmlPlay } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
 import { Effect, Layer, Schema } from 'effect';
 import { AtomRegistry } from 'effect/reactivity';
+import { Html } from 'effect/ui/html';
+import { HtmlPlay } from 'effect/ui/html/testing';
+import { Locator, TestHost } from 'effect/ui/testing';
 
 import { Appearance } from '../src/appearance/main';
 import { SharedBoardMotion } from '../src/board-motion';

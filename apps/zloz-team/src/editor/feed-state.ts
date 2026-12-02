@@ -1,7 +1,7 @@
-import { UiSchema } from '@effect/ui';
 import type { DiagramFeed } from '@opsydyn/foldkit-zloz-alchemy/delta';
 import type { DiagramRoom, DiagramSession } from '@opsydyn/foldkit-zloz-alchemy/session';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 export const ReconnectDelay = Schema.Literals([0, 1000]);
 export const SocketSlot = Schema.Literals(['a', 'b']);

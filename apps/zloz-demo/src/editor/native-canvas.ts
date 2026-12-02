@@ -1,4 +1,3 @@
-import { Html } from '@effect/ui/html';
 import type {
   EditorEvent,
   EditorPolicy,
@@ -18,6 +17,7 @@ import {
   type ZlozResizeReadoutContext,
   type ZlozPortAnchorGuideContext,
 } from '@opsydyn/foldkit-zloz/effect-ui';
+import { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import type { Model } from './model';

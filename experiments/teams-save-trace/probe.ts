@@ -1,11 +1,11 @@
-// What a Command run knows about its trace, with Effect's default tracer and no exporter.
-// Run from the repository root: bun experiments/teams-save-trace/probe.ts
-import { Command, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
-import { HtmlPlay } from '@effect/ui/html/testing';
-import { TestHost } from '@effect/ui/testing';
 import { Effect, Schema } from 'effect';
 import { HttpTraceContext } from 'effect/http';
+// What a Command run knows about its trace, with Effect's default tracer and no exporter.
+// Run from the repository root: bun experiments/teams-save-trace/probe.ts
+import { Command, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
+import { HtmlPlay } from 'effect/ui/html/testing';
+import { TestHost } from 'effect/ui/testing';
 
 const Span = Schema.Struct({ traceId: Schema.String, spanId: Schema.String });
 const Message = UiSchema.TaggedEnum({

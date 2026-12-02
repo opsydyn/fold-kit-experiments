@@ -1,6 +1,6 @@
-import { Html } from '@effect/ui/html';
 import { compileChecked, decodePlot } from '@opsydyn/foldkit-viz/effect/plot';
 import { Result, Schema } from 'effect';
+import { Html } from 'effect/ui/html';
 
 /** The fixture exercises the wire boundary and the circle renderer. */
 export const VizDotPlot = Html.component({

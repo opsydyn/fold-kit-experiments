@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import {
   applyPreviewLayout,
   startGroupHeaderMeasurement,
@@ -15,6 +14,7 @@ import {
   type LayoutResult,
 } from '@opsydyn/foldkit-zloz';
 import { Match, Result } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import { alchemyGroupHeader, alchemyGroupHeaderSpec } from './alchemy-group-header';
 import { alchemyPreviewLabelSize } from './alchemy-labels';

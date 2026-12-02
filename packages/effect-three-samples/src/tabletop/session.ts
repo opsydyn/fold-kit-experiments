@@ -1,3 +1,17 @@
+import {
+  Cause,
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Match,
+  Option,
+  Queue,
+  Ref,
+  Schema,
+  Stream,
+} from 'effect';
 /**
  * Playing together: the core's `Lockstep` over a `BroadcastChannel` between tabs of one
  * browser, or over a relay between machines (`?relay=ws://host:port/room`, served by
@@ -13,21 +27,7 @@
  *   would slow every world: a hidden peer with others steps out, and back in (replaying)
  *   when shown again.
  */
-import { Command, Subscription } from '@effect/ui';
-import {
-  Cause,
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Match,
-  Option,
-  Queue,
-  Ref,
-  Schema,
-  Stream,
-} from 'effect';
+import { Command, Subscription } from 'effect/ui';
 
 import { waitForRelayOpen } from '../relay-connection';
 import { Message } from './message';

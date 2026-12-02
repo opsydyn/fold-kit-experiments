@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import type { View } from '@effect/ui';
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import type { View } from 'effect/ui';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import { compilePhosphorIcon } from '../src/compile';

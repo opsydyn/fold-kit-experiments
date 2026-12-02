@@ -1,4 +1,4 @@
-import { Command } from '@effect/ui';
+import { Command } from 'effect/ui';
 
 import { readFile } from './effects';
 import { initialState, Message, ReadFileArgs, transition, type Props, type State } from './state';

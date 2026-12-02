@@ -65,10 +65,11 @@ function verifyCandidate(manifest, component, seen) {
   }
   if (component === 'astro-effect-ui') {
     // The app writes its components with Effect UI, so it chooses the copy: the
-    // renderer declares a peer and pins nothing (docs/adr/0131). Effect UI has no npm
-    // releases yet, only snapshots installed by URL, which no range can name.
-    assert.equal(manifest.dependencies?.['@effect/ui'], undefined);
-    assert.equal(manifest.peerDependencies['@effect/ui'], '*');
+    // renderer declares a peer and pins nothing (docs/adr/0131). Effect UI is part of
+    // `effect`, so that is the one peer, held to a minor while the UI is unstable.
+    assert.equal(manifest.dependencies?.effect, undefined);
+    assert.equal(manifest.peerDependencies.effect, '~4.2.0');
+    assert.equal(manifest.peerDependencies['@effect/ui'], undefined);
     assert.equal(manifest.publishConfig.tag, undefined);
   }
   seen.add(manifest.name);
@@ -80,7 +81,6 @@ async function installConsumer(directory, candidates, catalog, local) {
     astro: catalog.astro,
     effect: catalog.effect,
     three: catalog.three,
-    '@effect/ui': catalog['@effect/ui'],
   };
   for (const { manifest, archive } of candidates) {
     dependencies[manifest.name] = local ? `file:${archive}` : version;
@@ -132,10 +132,9 @@ async function prepare(sourceSha, directory) {
   const archives = join(directory, 'archives');
   mkdirSync(archives);
   const catalog = readJson(join(source, 'package.json')).workspaces.catalog;
-  assert.match(
-    catalog['@effect/ui'],
-    /^https:\/\/pkg\.pr\.new\/Effect-TS\/ui\/@effect\/ui@[a-f0-9]{7,40}$/,
-  );
+  // Effect UI ships inside `effect`: an exact release, and no separate UI package.
+  assert.match(catalog.effect, /^4\.2\.\d+$/);
+  assert.equal(catalog['@effect/ui'], undefined);
   for (const component of components) {
     const path = join(source, 'packages', component, 'package.json');
     const manifest = readJson(path);

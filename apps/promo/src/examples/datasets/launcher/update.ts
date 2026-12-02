@@ -1,4 +1,4 @@
-import type { Command } from '@effect/ui';
+import type { Command } from 'effect/ui';
 
 import { OpenPlayground } from './command';
 import { Message } from './message';

@@ -1,6 +1,6 @@
-import { Html, HtmlServer } from '@effect/ui/html';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
 import { Effect, Option, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { describe, expect, it } from 'vitest';
 
 import { init, Message, targetsOf, update } from './core';

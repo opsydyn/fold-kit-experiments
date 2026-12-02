@@ -1,6 +1,6 @@
-import type { Html } from '@effect/ui/html';
 import type { EditorState, ZlozGraph } from '@opsydyn/foldkit-zloz';
 import { graphSurface, zlozDarkTheme, type BrowserInput } from '@opsydyn/foldkit-zloz/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 import { sceneHeight, sceneWidth } from './board-state';
 

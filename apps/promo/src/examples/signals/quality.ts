@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import type { Sample } from './data';
 import type { EventDataset } from './events';

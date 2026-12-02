@@ -1,4 +1,4 @@
-import { UiSchema } from '@effect/ui';
+import { UiSchema } from 'effect/ui';
 
 import { HueSchema, MillisecondsSchema, PixelsPerSecSchema, PixelsSchema } from './types';
 

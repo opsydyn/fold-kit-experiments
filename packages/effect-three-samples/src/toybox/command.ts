@@ -1,6 +1,6 @@
-/** Asking the browser about virtual reality, and entering and leaving it. */
-import { Command } from '@effect/ui';
 import { Effect, Layer } from 'effect';
+/** Asking the browser about virtual reality, and entering and leaving it. */
+import { Command } from 'effect/ui';
 
 import { ToyboxEnvironment, toyboxEnvironment } from './environment';
 import { Message } from './message';

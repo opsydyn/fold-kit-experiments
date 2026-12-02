@@ -1,5 +1,5 @@
-import { HtmlServer } from '@effect/ui/html';
 import { Effect } from 'effect';
+import { HtmlServer } from 'effect/ui/html';
 import { describe, expect, it, vi } from 'vitest';
 
 import { mountStateflow } from './host.test-helper';

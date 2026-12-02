@@ -1,3 +1,7 @@
+# Workspace packages this project reaches through another one. moon reads only direct
+# `workspace:` entries, and these have to be built before this project is checked.
+dependsOn: ['effect-three']
+
 tasks:
   build:
     script: 'bun tools/build.ts'

@@ -1,5 +1,5 @@
-import { Subscription } from '@effect/ui';
 import { Stream } from 'effect';
+import { Subscription } from 'effect/ui';
 
 import { pageThemeChanges } from '../pageTheme';
 import { Message } from './message';

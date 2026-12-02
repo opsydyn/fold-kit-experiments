@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import { groupInspectorV3, groupSurfaceV3 } from '../src/effect-ui';

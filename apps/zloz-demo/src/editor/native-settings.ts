@@ -1,6 +1,6 @@
-import { Component, Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { Effect, Schema, Stream } from 'effect';
+import { Component, Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import {

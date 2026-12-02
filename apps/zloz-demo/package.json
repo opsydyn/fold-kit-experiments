@@ -11,14 +11,13 @@
     "test": "tsc --noEmit -p tsconfig.test.json && vitest run"
   },
   "dependencies": {
-    "@effect/ui": "catalog:",
     "@fontsource-variable/inter": "catalog:",
-    "@opsydyn/astro-effect-ui": "catalog:published",
-    "@opsydyn/foldkit-zloz": "catalog:published",
+    "@opsydyn/astro-effect-ui": "workspace:*",
+    "@opsydyn/foldkit-zloz": "workspace:*",
     "@opsydyn/foldkit-zloz-alchemy": "workspace:*",
-    "@opsydyn/foldkit-zloz-elk": "catalog:published",
-    "@opsydyn/foldkit-zloz-force": "catalog:published",
-    "@opsydyn/foldkit-zloz-mermaid": "catalog:published",
+    "@opsydyn/foldkit-zloz-elk": "workspace:*",
+    "@opsydyn/foldkit-zloz-force": "workspace:*",
+    "@opsydyn/foldkit-zloz-mermaid": "workspace:*",
     "astro": "catalog:",
     "effect": "catalog:"
   },

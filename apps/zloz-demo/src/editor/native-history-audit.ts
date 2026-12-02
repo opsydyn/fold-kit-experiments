@@ -1,10 +1,10 @@
-import type { Html } from '@effect/ui/html';
 import {
   auditEditionSelect,
   auditFindingButton,
   auditFindingFilter,
   dddAuditFindingButton,
 } from '@opsydyn/foldkit-zloz/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 import { workbenchAuditContext } from './audit-comparison';
 import { workbenchDddAuditContext } from './ddd-audit';

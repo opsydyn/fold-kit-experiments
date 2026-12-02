@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { CancellationOutcome } from '../request-diagnostics/message';
 import { Point } from '../request-diagnostics/model';

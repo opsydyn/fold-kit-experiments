@@ -1,12 +1,12 @@
+import { Effect, Layer, Schema } from 'effect';
+import { Atom, AtomRegistry } from 'effect/reactivity';
 // Spike: one Model for a graph against one Atom per node, under Effect UI's test host.
 // Run from the repository root: bun experiments/effect-ui-atom-nodes/measure.ts
 //
 // It is a model of the question, not Złóż: 1,000 nodes, one of them dragged for 100
 // frames. See docs/spikes/2026-11-30-per-node-atoms.md for what it found.
-import { Component, UiAtom, UiSchema, type View } from '@effect/ui';
-import { Locator, TestHost } from '@effect/ui/testing';
-import { Effect, Layer, Schema } from 'effect';
-import { Atom, AtomRegistry } from 'effect/reactivity';
+import { Component, UiAtom, UiSchema, type View } from 'effect/ui';
+import { Locator, TestHost } from 'effect/ui/testing';
 
 const NODES = 1_000;
 const FRAMES = 100;

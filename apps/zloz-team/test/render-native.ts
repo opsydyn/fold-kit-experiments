@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui';
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import type { View } from 'effect/ui';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import { Message, view, type Model } from '../src/editor/main';
 

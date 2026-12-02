@@ -1,6 +1,6 @@
-import type { Command } from '@effect/ui';
 import { type Camera, type Gesture, orbit, orbitOptions, type Vec3 } from '@opsydyn/effect-three';
 import { Match, Option, Struct } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { advanceComet } from './comet';
 import {

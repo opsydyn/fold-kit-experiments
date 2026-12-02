@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 import type { ZlozPortControlContext } from './port-inspector';
 import type {

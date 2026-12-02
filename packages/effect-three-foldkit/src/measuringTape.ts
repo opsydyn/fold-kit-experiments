@@ -1,3 +1,6 @@
+import { overlay, tapeMiddle } from '@opsydyn/effect-three';
+import { MeasuringTape as Controller } from '@opsydyn/effect-three/browser';
+import { Option } from 'effect';
 /**
  * A measuring tape as a Effect UI submodel (roadmap, "Beyond parity" 5): the core's pure
  * `tape` with Messages for clicks and pointer moves on the scene, an OutMessage when a
@@ -15,11 +18,8 @@
  *
  * @module
  */
-import { UiSchema } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
-import { overlay, tapeMiddle } from '@opsydyn/effect-three';
-import { MeasuringTape as Controller } from '@opsydyn/effect-three/browser';
-import { Option } from 'effect';
+import { UiSchema } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import type { OverlayView } from './overlayView.ts';
 

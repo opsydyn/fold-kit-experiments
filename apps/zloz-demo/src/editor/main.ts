@@ -1,6 +1,6 @@
-import { Command, Subscription, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Queue, Schema, Stream } from 'effect';
+import { Command, Subscription, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { LoadThemePreference } from './command';
 import { Message as WorkbenchMessage } from './message';

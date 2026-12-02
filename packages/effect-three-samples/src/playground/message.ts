@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import { ReconciledDetail } from '@opsydyn/effect-three/browser';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { SceneStart } from '../effect-ui-scene';
 

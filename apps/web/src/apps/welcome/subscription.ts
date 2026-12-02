@@ -1,5 +1,5 @@
-import { Subscription } from '@effect/ui';
 import { Effect, Queue, Stream } from 'effect';
+import { Subscription } from 'effect/ui';
 
 import { usernameAtom } from '../../stores/username';
 import { Message } from './message';

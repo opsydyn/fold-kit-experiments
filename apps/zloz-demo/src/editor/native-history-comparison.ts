@@ -1,8 +1,8 @@
-import type { Html } from '@effect/ui/html';
 import type {
   ZlozHistoryChangeNavigatorContext,
   ZlozHistoryComparisonControlsContext,
 } from '@opsydyn/foldkit-zloz';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import type { Model } from './model';

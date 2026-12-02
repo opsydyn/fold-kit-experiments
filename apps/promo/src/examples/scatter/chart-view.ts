@@ -1,6 +1,6 @@
-import type { Html } from '@effect/ui/html';
 import { axis, chartFrame, grid } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { symbolPath } from '@opsydyn/foldkit-viz/shape/symbol';
+import type { Html } from 'effect/ui/html';
 
 import { chartTheme, type scatterGeometry, seriesStyles } from './chart';
 import { Message } from './message';

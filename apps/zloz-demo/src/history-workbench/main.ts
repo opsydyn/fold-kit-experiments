@@ -1,6 +1,6 @@
-import { Subscription } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Queue, Stream } from 'effect';
+import { Subscription } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { init, Message, Model, update } from './state';
 import { view } from './view';

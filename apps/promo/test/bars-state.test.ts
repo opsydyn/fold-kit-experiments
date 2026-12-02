@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { HtmlServer } from '@effect/ui/html';
 import { Effect } from 'effect';
+import { HtmlServer } from 'effect/ui/html';
 
 import { barData } from '../src/examples/bars/data';
 import { Bars } from '../src/examples/bars/main';

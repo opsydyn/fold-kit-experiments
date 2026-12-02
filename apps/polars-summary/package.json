@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@opsydyn/foldkit-viz": "catalog:published",
+    "@opsydyn/foldkit-viz": "workspace:*",
     "nodejs-polars": "0.26.1"
   },
   "devDependencies": {

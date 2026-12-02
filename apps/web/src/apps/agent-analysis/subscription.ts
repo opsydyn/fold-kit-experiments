@@ -1,4 +1,4 @@
-import { Subscription } from '@effect/ui';
+import { Subscription } from 'effect/ui';
 
 import { activeRun, type Model } from './model';
 import { agentStream, type AgentTransportOptions } from './transport';

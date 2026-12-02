@@ -70,8 +70,8 @@ test('prebundles Effect and Effect UI and resolves each of them once', () => {
   expect(updates).toEqual([
     {
       vite: {
-        optimizeDeps: { include: ['effect', '@effect/ui', '@effect/ui/html'] },
-        resolve: { dedupe: ['effect', '@effect/ui'] },
+        optimizeDeps: { include: ['effect', 'effect/ui', 'effect/ui/html'] },
+        resolve: { dedupe: ['effect'] },
       },
     },
   ]);

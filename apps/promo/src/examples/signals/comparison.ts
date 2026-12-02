@@ -1,8 +1,8 @@
-import { UiSchema } from '@effect/ui';
 import type { CartesianLayout } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { errorBarGeometry } from '@opsydyn/foldkit-viz/chart/errorBars';
 import type { ErrorBarMark } from '@opsydyn/foldkit-viz/chart/errorBars';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { Baseline } from './baseline';
 import type { ReadyModel, ChartRole } from './model';

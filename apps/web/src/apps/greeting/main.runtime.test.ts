@@ -1,5 +1,5 @@
-import { BrowserHost } from '@effect/ui/html';
 import { Effect, Exit, Schema, Scope } from 'effect';
+import { BrowserHost } from 'effect/ui/html';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { Greeting } from './main';

@@ -1,4 +1,3 @@
-import { UiSchema } from '@effect/ui';
 import {
   captureConnectionDocument,
   createEditorFromConnectionDocument,
@@ -9,6 +8,7 @@ import {
 } from '@opsydyn/foldkit-zloz';
 import { BrowserInput } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 export const Session = Schema.Literals(['strict', 'loose']);
 export const PortDesign = Schema.Literals(['native', 'custom']);

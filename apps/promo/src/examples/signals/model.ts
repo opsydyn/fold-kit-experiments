@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Option, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { Props, SignalRecord, SourceSnapshot, SignalThreshold, validSignalProps } from './quality';
 export { Props } from './quality';

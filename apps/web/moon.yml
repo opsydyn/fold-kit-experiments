@@ -2,6 +2,10 @@
 # builds, which moon runs first from `deps`. tools/ci-parity.test.ts checks this.
 tags: ['foldkit-vitest', 'reads-workspace-manifests']
 
+# Workspace packages this project reaches through another one. moon reads only direct
+# `workspace:` entries, and these have to be built before this project is checked.
+dependsOn: ['effect-three-foldkit']
+
 tasks:
   build:
     script: 'astro build'

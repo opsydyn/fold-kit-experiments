@@ -1,10 +1,10 @@
-import { Command, UiSchema } from '@effect/ui';
 /**
  * A checkout, written for the observatory: guards that loop a state back on itself, a card
  * charge as a Command, and a Refunded state nothing leads to, left so on purpose so the
  * coverage view has an unreachable state and a dead transition to find.
  */
 import { Effect, Schema } from 'effect';
+import { Command, UiSchema } from 'effect/ui';
 
 import { defineReplayMachine, edgeFor, type EdgeGuard } from '../machine-contract';
 import { defineSpecimen } from '../specimen';

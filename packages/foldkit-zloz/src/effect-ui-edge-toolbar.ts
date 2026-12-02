@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 import type { ZlozEdgeToolbarAction, ZlozEdgeToolbarContext } from './edge-toolbar';
 import { edgePathStyles } from './edge-toolbar-placement';

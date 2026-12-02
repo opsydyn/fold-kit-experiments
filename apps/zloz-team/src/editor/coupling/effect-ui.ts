@@ -1,8 +1,8 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { orbitGeometry } from '@opsydyn/foldkit-viz/chart/orbit';
 import { orbitChart } from '@opsydyn/foldkit-viz/effect-ui/orbit';
 import { hatchPattern } from '@opsydyn/foldkit-viz/effect-ui/paint';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import type {
   CouplingCohort,

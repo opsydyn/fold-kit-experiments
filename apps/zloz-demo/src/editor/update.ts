@@ -1,4 +1,3 @@
-import { Command } from '@effect/ui';
 import type { ZlozPngReviewRequest } from '@opsydyn/foldkit-zloz';
 import type { ZlozSvgReviewRequest } from '@opsydyn/foldkit-zloz';
 import type { ZlozPlacementInput } from '@opsydyn/foldkit-zloz';
@@ -48,6 +47,7 @@ import {
   type ZlozPortPositionDraftChange,
 } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Option } from 'effect';
+import { Command } from 'effect/ui';
 
 import { alchemyAllowsMessage, isAlchemyMessage, updateAlchemyReview } from './alchemy-review';
 import { loadAuditExample, updateWorkbenchAudit } from './audit-comparison';

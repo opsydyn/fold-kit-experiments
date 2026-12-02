@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Option, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import * as PlotPanel from '../../ui/plot-panel/core';
 import { histogramSpec, scatterSpec } from './data';

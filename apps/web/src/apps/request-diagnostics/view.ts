@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { view as plotPanel } from '../../ui/plot-panel/effect-ui';
 import { Message } from './message';

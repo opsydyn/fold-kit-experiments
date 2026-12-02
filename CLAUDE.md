@@ -72,7 +72,7 @@ it until the renderer has a stable release.
 
 The effect-three packages (core, Effect UI adapter, Rapier, troika) run a **stricter, package-local lint policy** (`oxlint.strict.ts`, `@opsydyn/oxlint-effect@2.4.0`, all rules, TypeScript 7). Read `docs/effect-three/PLAN.md` and `docs/effect-three/adr/` before changing them.
 
-**Stack:** Effect UI · Effect 4.1.6 · Astro · TypeScript · bun · oxlint · oxfmt
+**Stack:** Effect UI (`effect/ui`) · Effect 4.2.0 · Astro · TypeScript · bun · oxlint · oxfmt
 
 ## Dev commands
 
@@ -100,6 +100,11 @@ bun dev:docs                          # docs site → localhost:4327
 bun run relay                         # editor relay → ws://localhost:4325/<room>
 ```
 
+Until the packages are released on `effect/ui`, the apps link the workspace packages
+(`"workspace:*"`) and not npm archives, so they need those packages built. moon does it
+for `typecheck`, `test` and `build`. Before `bun dev` or a filtered script, run
+`bun run build:packages`.
+
 Astro 7 runs `astro dev` in the background when an agent starts it: stop it with
 `bunx astro dev stop` in the app's directory (`status` and `logs` also work). A test that
 starts a dev server should pass `--ignore-lock` to keep it in the foreground.
@@ -120,10 +125,10 @@ TypeScript 7 and oxlint). In private workspaces write `"catalog:"` (or
 `"catalog:strict"`), never a version. The npm-published packages (`astro-foldkit`,
 `foldkit-viz`, the effect-three family and the ZLOZ family) keep literal dependency
 versions equal to the catalog where they share dependencies. The catalog pins
-Effect, Effect UI and the Effect platform packages together. `bun run check`
+Effect, which includes Effect UI, and the Effect platform packages together. `bun run check`
 verifies the declarations through `tools/check-catalog.ts`.
 
-`infra/*` workspaces are separate programs (Alchemy CLIs) on the apps' Effect 4.1 from the
+`infra/*` workspaces are separate programs (Alchemy CLIs) on the apps' Effect from the
 main catalog, with the Alchemy packages from `workspaces.catalogs.infra` (`"catalog:infra"`).
 Alchemy `2.0.0-beta.85` is the first release on Effect 4.1 (see
 `docs/releases/alchemy-beta-85.md`); `packages/effect-three/scripts/check-single-effect.ts`
@@ -200,6 +205,6 @@ success, and failure. See the [shared architecture rules](AGENTS.md#effect-ui-ar
 
 ## Runtime versions
 
-The root catalog pins the Effect UI snapshot, Effect, and Astro. Keep browser
+The root catalog pins Effect, which Effect UI is part of as `effect/ui`, and Astro. Keep browser
 subscriptions in the owning app and prefer stable Effect subpaths such as
 `effect/http`. Historical FoldKit release notes remain in `docs/releases/`.

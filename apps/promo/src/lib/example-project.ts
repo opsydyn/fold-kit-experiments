@@ -61,7 +61,6 @@ export async function buildExampleTemplate(
   const files: Record<string, string> = Object.fromEntries(
     sources.map(({ name, content }) => ['src/' + name, content]),
   );
-  const runtime = { '@effect/ui': workspace.workspaces.catalog['@effect/ui'] };
   // Bundle the private shared renderer so exported examples do not require a workspace.
   if (example !== 'datasets') {
     const highlightingRoot = dirname(
@@ -96,7 +95,6 @@ export async function buildExampleTemplate(
           '@wooorm/starry-night': '3.11.0',
           'vscode-oniguruma': '2.0.1',
           '@types/hast': '3.0.5',
-          ...runtime,
           effect: workspace.workspaces.catalog.effect,
         },
       },
@@ -167,7 +165,6 @@ export async function buildExampleTemplate(
       dependencies: {
         '@opsydyn/foldkit-viz': 'file:./vendor/foldkit-viz',
         '@opsydyn/dataset-explorer': 'file:./vendor/source-highlighting',
-        ...runtime,
         effect: workspace.workspaces.catalog.effect,
         fflate: '0.8.3',
         '@stackblitz/sdk': '1.11.0',

@@ -16,8 +16,8 @@
  * @module
  */
 
-import { UiSchema } from '@effect/ui';
 import { ViewportGizmo as Controller } from '@opsydyn/effect-three/browser';
+import { UiSchema } from 'effect/ui';
 
 export const { Model, init, axisOf, nodes, hud } = Controller;
 export type Model = Controller.Model;

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import type { NativePortControl } from './effect-ui-ports';
 import { resolvePortAnchorGuides, type ZlozPortAnchorGuideContext } from './port-anchor-guides';
@@ -96,6 +96,7 @@ export function anchorGuides<M>(
   renderGuide: NativePortAnchors<M>['renderGuide'],
 ) {
   const gesture = state.gesture;
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (gesture.type !== 'port-anchor-drag') return null;
   const svg = (tag: string) => new Html.Element<M>(tag);
   const marks = resolvePortAnchorGuides(state, nodes, policy?.canEditPort).flatMap((context) => {
@@ -124,6 +125,7 @@ export function anchorGuides<M>(
         .children(custom ?? mark.attr('vector-effect', 'non-scaling-stroke').children()),
     ];
   });
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (marks.length === 0) return null;
   return svg('svg')
     .key('anchor-guides')

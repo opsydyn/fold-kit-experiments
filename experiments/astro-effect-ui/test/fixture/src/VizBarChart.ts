@@ -1,7 +1,7 @@
-import { UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { barGeometry } from '@opsydyn/foldkit-viz/chart/bars';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 const Row = Schema.Struct({ key: Schema.String, label: Schema.String, value: Schema.Finite });
 const Props = Schema.Struct({

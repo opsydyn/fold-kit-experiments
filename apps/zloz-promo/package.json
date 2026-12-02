@@ -10,12 +10,11 @@
     "test": "bun test ./test"
   },
   "dependencies": {
-    "@effect/ui": "catalog:",
     "@fontsource-variable/inter": "catalog:",
-    "@opsydyn/astro-effect-ui": "catalog:published",
+    "@opsydyn/astro-effect-ui": "workspace:*",
     "@opsydyn/dataset-explorer": "workspace:*",
-    "@opsydyn/foldkit-zloz": "catalog:published",
-    "@opsydyn/foldkit-zloz-mermaid": "catalog:published",
+    "@opsydyn/foldkit-zloz": "workspace:*",
+    "@opsydyn/foldkit-zloz-mermaid": "workspace:*",
     "astro": "catalog:",
     "effect": "catalog:",
     "hast-util-to-html": "catalog:",

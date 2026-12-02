@@ -1,5 +1,5 @@
-import { BrowserHost } from '@effect/ui/html';
 import type { Meta, StoryObj } from '@storybook/html';
+import { BrowserHost } from 'effect/ui/html';
 
 import { Chart as ChoroplethApp } from '../apps/choropleth/main';
 import { Chart as MapProjectionsApp } from '../apps/map-projections/main';

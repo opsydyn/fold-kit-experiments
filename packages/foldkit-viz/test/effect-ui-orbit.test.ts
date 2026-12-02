@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import { orbitGeometry } from '../src/chart/orbit.js';
 import { orbitChart } from '../src/effect-ui/orbit.js';

@@ -1,10 +1,10 @@
-import { Component, Mount } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { chartCommandOf } from '@opsydyn/foldkit-viz/interaction/keyboard';
 import { compilePlot, plotTable } from '@opsydyn/foldkit-viz/plot';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
 import { Effect } from 'effect';
+import { Component, Mount } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { init, Message, Model, update } from './core';
 import { emphasise, inspectablesOf, readoutOf, refKey } from './marks';

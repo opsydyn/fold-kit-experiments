@@ -1,6 +1,6 @@
-import type { Html } from '@effect/ui/html';
 import { BrowserInput, graphSurface } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import type { Model } from './model';

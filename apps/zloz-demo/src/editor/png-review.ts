@@ -1,4 +1,3 @@
-import { Command } from '@effect/ui';
 import {
   resolvePngReview,
   updatePngReview,
@@ -6,6 +5,7 @@ import {
   type ZlozPngReviewContext,
   type ZlozPngReviewRequest,
 } from '@opsydyn/foldkit-zloz';
+import { Command } from 'effect/ui';
 
 import { RenderPng, DownloadPng } from './command';
 import type { Message } from './message';

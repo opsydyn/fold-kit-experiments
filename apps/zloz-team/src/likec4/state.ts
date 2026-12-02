@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import { parseGraph } from '@opsydyn/foldkit-zloz';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { infrastructureViewId, reviewInfrastructure } from './infrastructure-review';
 import { listLikeC4Views } from './project.mjs';

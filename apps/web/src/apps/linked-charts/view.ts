@@ -1,5 +1,5 @@
-import type { Html } from '@effect/ui/html';
 import { Option } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import { targetsOf } from '../../ui/plot-panel/core';
 import { view as panel } from '../../ui/plot-panel/effect-ui';

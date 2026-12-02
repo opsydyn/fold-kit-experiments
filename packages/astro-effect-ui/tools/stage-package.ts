@@ -16,9 +16,9 @@ const distribution = {
     './component': { types: './component.d.mts', import: './component.mjs' },
     './runtime': { types: './runtime.d.mts', import: './runtime.mjs' },
   },
-  // The app authors its components with Effect UI, so it chooses the copy. Effect UI has
-  // no npm releases yet, only snapshots installed by URL, which no range can name.
-  peerDependencies: { '@effect/ui': '*', astro: '>=5.0.0 <8', effect: '~4.1.0' },
+  // The app authors its components with Effect UI, so it chooses the copy. Effect UI is
+  // part of `effect` and still unstable there, so the peer is held to one minor.
+  peerDependencies: { astro: '>=5.0.0 <8', effect: '~4.2.0' },
   engines: { node: '>=22.0.0' },
 };
 await Bun.write(

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import {
   alignmentGuideContexts,
@@ -29,6 +29,7 @@ export function nativeBackground<M>(
   id: string,
   background: NativeBackground<M>,
 ) {
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (background.type === 'none') return null;
   return h.div
     .key('background')

@@ -1,6 +1,6 @@
-import type { Html } from '@effect/ui/html';
 import type { ZlozNode } from '@opsydyn/foldkit-zloz';
 import type { NativeNodeShell } from '@opsydyn/foldkit-zloz/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 import { c4Appearance } from '../appearance/c4';
 import { nodeIcon } from './team-icons';

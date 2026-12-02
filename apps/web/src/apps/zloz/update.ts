@@ -1,4 +1,3 @@
-import type { Command } from '@effect/ui';
 import {
   applyLayout,
   createEditor,
@@ -9,6 +8,7 @@ import {
   updateEditor,
   type LayoutResult,
 } from '@opsydyn/foldkit-zloz';
+import type { Command } from 'effect/ui';
 
 import { ArrangeFlow, LoadZloz, SaveZloz } from './command';
 import { Message } from './message';

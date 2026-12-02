@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import { HighlightedSource } from '@opsydyn/dataset-explorer/highlighting-core';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { LayoutChoice } from './model';
 import { ReplayEvent } from './ports';

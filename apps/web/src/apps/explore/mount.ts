@@ -1,8 +1,8 @@
-import { Mount } from '@effect/ui';
 import { paintCanvas } from '@opsydyn/foldkit-viz/canvas/plot';
 import type { PlotGeometry } from '@opsydyn/foldkit-viz/plot';
 import { pointsLayer } from '@opsydyn/foldkit-viz/webgl/points';
 import { Effect, Schema, Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { scatter, scatterByKey } from './charts';
 import { Message } from './message';

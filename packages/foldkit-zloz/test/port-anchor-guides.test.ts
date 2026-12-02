@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { Html } from '@effect/ui/html';
+import { Html } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import type { GraphSurfaceOptions } from '../src/effect-ui';

@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const entries = ['client', 'directive-interaction'] as const;
-const external = ['astro', 'effect', '@effect/ui'].flatMap((name) => [name, `${name}/*`]);
+const external = ['astro', 'effect'].flatMap((name) => [name, `${name}/*`]);
 const fileOf = (entry: string) => fileURLToPath(new URL(`../dist/${entry}.mjs`, import.meta.url));
 const budgetFile = fileURLToPath(new URL('../etc/bundle-budget.json', import.meta.url));
 

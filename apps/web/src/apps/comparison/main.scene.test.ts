@@ -1,5 +1,5 @@
-import { BrowserHost, Html, HtmlCommand } from '@effect/ui/html';
 import { Effect, Exit, Option, Scope } from 'effect';
+import { BrowserHost, Html, HtmlCommand } from 'effect/ui/html';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 
 import * as PlotPanel from '../../ui/plot-panel/core';

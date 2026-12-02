@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import manifest from '../package.json';
-import { packReleasedCore } from './packed-core';
+import { packCore } from './packed-core';
 
 const exec = promisify(execFile);
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +42,7 @@ test('packed portable entry has no SDK/Effect runtime or type imports; SDK entry
   try {
     await scanEntry(path.join(here, 'dist'), 'index.mjs');
     await scanEntry(path.join(here, 'dist'), 'index.d.mts');
-    const core = await packReleasedCore(dir);
+    const core = await packCore(dir);
     await exec('bun', ['pm', 'pack', '--destination', dir], { cwd: here });
     expect(manifest.private).toBe(true);
     const adapter = path.join(dir, `opsydyn-foldkit-zloz-alchemy-${manifest.version}.tgz`);

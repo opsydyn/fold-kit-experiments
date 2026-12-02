@@ -1,13 +1,13 @@
+import type { SceneDescription, SceneSchema } from '@opsydyn/effect-three';
+import { Option, type Scope } from 'effect';
 /**
  * The scene view: one call from an Effect UI view renders a scene and maps its events to
  * the app's typed Messages. The scene is plain data derived from the Model.
  *
  * @module
  */
-import { Mount, type View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
-import type { SceneDescription, SceneSchema } from '@opsydyn/effect-three';
-import { Option, type Scope } from 'effect';
+import { Mount, type View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import {
   type ReconciledDetail,

@@ -1,5 +1,3 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import {
   editionPlaybackReason,
   resolveHistoryChangeNavigatorV2,
@@ -19,6 +17,8 @@ import {
   viewportControlActions,
 } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { workbenchThemes } from '../editor/theme';
 import { Side, Theme } from './message';

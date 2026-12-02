@@ -1,6 +1,6 @@
-import { Command, Component } from '@effect/ui';
 import { settleHighlighting, sourceMatches } from '@opsydyn/dataset-explorer/highlighting-core';
 import type { SourceLine } from '@opsydyn/dataset-explorer/source-line-core';
+import { Command, Component } from 'effect/ui';
 
 import { workbenchCommands } from '../../../../web/src/apps/comparison/workbench-focus';
 import * as Workbench from '../../../../web/src/apps/comparison/workbench-state';

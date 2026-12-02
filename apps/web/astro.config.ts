@@ -34,7 +34,7 @@ export default defineConfig({
     define: { __FIELD_GUIDE_WORKSPACES__: JSON.stringify(inventory) },
     plugins: [vanillaExtractPlugin()],
     // Prebundle the analysis and graph clients so discovery cannot reload the page during input.
-    // The integration adds effect and @effect/ui itself.
+    // The integration adds effect and its UI entries itself.
     optimizeDeps: {
       include: [
         '@ag-ui/client',

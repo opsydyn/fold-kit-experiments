@@ -30,17 +30,16 @@ installs the old name keeps working.
 ## Install
 
 ```sh
-npm install @opsydyn/astro-effect-ui@next effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263
+npm install @opsydyn/astro-effect-ui@next effect@4.2.0
 ```
 
-`astro`, `effect` and `@effect/ui` are peer dependencies. Your components are written
-with Effect and Effect UI, so your project chooses the copy and there is only one.
+`astro` and `effect` are peer dependencies. Effect UI is part of `effect`, as `effect/ui`.
+Your components are written with it, so your project chooses the copy and there is only one.
 
-| Peer         | Range        | Note                                                                                                                                            |
-| ------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `astro`      | `>=5.0.0 <8` | Each release is built and checked against Astro 5, 6 and 7.                                                                                     |
-| `effect`     | `~4.1.0`     |                                                                                                                                                 |
-| `@effect/ui` | `*`          | Effect UI has no npm releases yet, only snapshots installed by URL, which no range can name. `6679263` is the one this release was tested with. |
+| Peer     | Range        | Note                                                                     |
+| -------- | ------------ | ------------------------------------------------------------------------ |
+| `astro`  | `>=5.0.0 <8` | Each release is built and checked against Astro 5, 6 and 7.              |
+| `effect` | `~4.2.0`     | Effect UI is unstable within `effect`, so the peer is held to one minor. |
 
 Node 22 or later.
 
@@ -59,10 +58,10 @@ export default defineConfig({ integrations: [effectUi()] });
 Write a component with Effect UI:
 
 ```ts
-// src/counter/main.ts
-import { UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
+// src/counter/main.ts
+import { UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 const Message = UiSchema.TaggedEnum({ Incremented: {} });
 
@@ -504,9 +503,9 @@ its Model starts over. Add `transition:persist-props` to keep the island as it i
 
 ## Vite
 
-The integration prebundles `effect`, `@effect/ui` and `@effect/ui/html`, so the dev
+The integration prebundles `effect`, `effect/ui` and `effect/ui/html`, so the dev
 server does not discover them on the first island and reload the page. It also resolves
-`effect` and `@effect/ui` once, so the renderer and your components share one copy. An
+`effect` once, so the renderer and your components share one copy. An
 app needs neither setting in its own config.
 
 ## Why it works this way

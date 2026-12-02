@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@opsydyn/foldkit-zloz": "file:../../packages/foldkit-zloz/dist/pack/opsydyn-foldkit-zloz-0.1.1.tgz",
-    "effect": "4.1.0",
+    "effect": "4.2.0",
     "mermaid-ast": "0.8.2"
   },
   "devDependencies": {

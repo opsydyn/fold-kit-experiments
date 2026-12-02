@@ -19,7 +19,7 @@ builds: pin `0.11.0` to stay on FoldKit.
 ```sh
 npm install @opsydyn/foldkit-zloz
 # Only for the native view:
-npm install effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263
+npm install effect@4.2.0
 ```
 
 For workspace development, use the checked local tarball described in

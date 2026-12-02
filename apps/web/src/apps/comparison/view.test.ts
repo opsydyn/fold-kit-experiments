@@ -1,5 +1,5 @@
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Option } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { expect, it } from 'vitest';
 
 import { linkedDots } from '../../ui/plot-panel/highlights.test-helper';

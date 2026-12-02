@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 export interface ProseElement {
   readonly tag: string;

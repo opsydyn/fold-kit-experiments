@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { Component } from '@effect/ui';
 import { Schema } from 'effect';
+import { Component } from 'effect/ui';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Workbench } from '../../stories/comparison.stories';

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { BrowserHost, Html } from '@effect/ui/html';
 import { createOperationDocument, decideOperation } from '@opsydyn/foldkit-zloz';
 import { Effect, Schema } from 'effect';
+import { BrowserHost, Html } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import { init, Message, update, view } from '../src/editor/main';

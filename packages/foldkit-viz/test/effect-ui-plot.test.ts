@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { Component, Mount } from '@effect/ui';
 import { Effect } from 'effect';
+import { Component, Mount } from 'effect/ui';
 
 import { plotCanvas, plotChart } from '../src/effect-ui/plot.js';
 import { compilePlot } from '../src/plot/index.js';

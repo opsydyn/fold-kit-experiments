@@ -1,5 +1,5 @@
-import { BrowserHost } from '@effect/ui/html';
 import { Effect, Exit, Scope } from 'effect';
+import { BrowserHost } from 'effect/ui/html';
 
 import type { specApp, staticChart } from '../apps/spec-app';
 

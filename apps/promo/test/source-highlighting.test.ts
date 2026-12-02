@@ -58,7 +58,7 @@ test('native tokens survive Model JSON preservation and refresh only for changed
     import('../src/examples/line/message'),
     import('../src/examples/line/update'),
     import('../src/examples/line/view'),
-    import('@effect/ui/html'),
+    import('effect/ui/html'),
     import('effect'),
   ]);
   const started = init({

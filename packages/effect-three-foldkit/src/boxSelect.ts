@@ -18,8 +18,8 @@
  * @module
  */
 
-import { UiSchema } from '@effect/ui';
 import { BoxSelect as Controller } from '@opsydyn/effect-three/browser';
+import { UiSchema } from 'effect/ui';
 
 export const { Box, Model, init, drawing, claims, inside, rectangle } = Controller;
 export type Model = Controller.Model;

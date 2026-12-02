@@ -1,4 +1,4 @@
-import { Component } from '@effect/ui';
+import { Component } from 'effect/ui';
 import { describe, expect, it } from 'vitest';
 
 const mains = import.meta.glob<string>('./*/main.ts', {

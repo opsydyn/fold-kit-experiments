@@ -1,7 +1,7 @@
-import type { Html } from '@effect/ui/html';
 import type { SeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import { axis, chartFrame, grid } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { symbolPath } from '@opsydyn/foldkit-viz/shape/symbol';
+import type { Html } from 'effect/ui/html';
 
 import { chartTheme, comparisonStyle, seriesStyle, type chartGeometry } from './chart';
 import type { Message } from './message';

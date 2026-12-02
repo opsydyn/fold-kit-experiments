@@ -1,10 +1,10 @@
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Message } from '@opsydyn/dataset-explorer/message';
 import { init, Model } from '@opsydyn/dataset-explorer/model';
 import { DatasetQuery } from '@opsydyn/dataset-explorer/query';
 import { update } from '@opsydyn/dataset-explorer/update';
 import { view } from '@opsydyn/dataset-explorer/view';
 import { Effect, Result } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { describe, expect, it } from 'vitest';
 
 const RenderFixture = Html.component({

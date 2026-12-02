@@ -1,6 +1,6 @@
-import { Mount } from '@effect/ui';
 import { clientToLocal } from '@opsydyn/foldkit-viz/interaction/coordinates';
 import { Effect, Option, Queue, Schema, Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import { Message } from './message';
 import { ChartRole } from './model';

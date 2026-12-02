@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import {
   ZlozError,
   type ZlozModellingPatchReview,
@@ -14,6 +13,7 @@ import {
 } from '@opsydyn/foldkit-zloz';
 import { modellingPatchReview } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Match, Result } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import { ReadPatchFile, DownloadPatchArtifact } from './command';
 import { workbenchPolicy } from './editor-policy';

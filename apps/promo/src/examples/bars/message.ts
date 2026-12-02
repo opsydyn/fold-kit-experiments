@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { Mode, Orientation, Paint } from './model';
 export const Message = UiSchema.TaggedEnum({

@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html';
+import { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { Model, RadarProps } from './model';

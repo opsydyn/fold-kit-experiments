@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 import type { ZlozConnectionCreationFieldContext } from './connection-creation';
 import type { ZlozEdgeReconnectionContext } from './edge-reconnection';

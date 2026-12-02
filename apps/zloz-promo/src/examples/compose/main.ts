@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html';
+import { Html } from 'effect/ui/html';
 
 import { init, Message, Model, update, type Model as ComposeModel } from './state';
 import { view } from './view';

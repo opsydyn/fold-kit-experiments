@@ -65,15 +65,16 @@ Set `x.format` or `y.format` with a serialisable number, percent, unit, or date/
 
 ## Effect UI compatibility
 
-From `1.0.0` the UI adapters are built for Effect UI. Install Viz from npm, with Effect 4.1
-and the Effect UI snapshot it was built against:
+From `1.0.0` the UI adapters are built for Effect UI. Effect UI is part of
+`effect` from 4.2, as `effect/ui`, so Viz needs only Effect beside it:
 
 ```sh
-npm install @opsydyn/foldkit-viz effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263
+npm install @opsydyn/foldkit-viz effect@4.2.0
 ```
 
-`1.0.0` was built against an earlier snapshot and listens for `mouseenter` to inspect a
-mark. Later releases listen for `pointerenter`, the event snapshot `6679263` names. The
+Releases before this one were built against snapshots of the separate `@effect/ui`
+package and do not work with `effect/ui`. `1.0.0` listens for `mouseenter` to inspect a
+mark, and later releases listen for `pointerenter`. The
 [migration guide](../../docs/assessments/2026-11-26-effect-ui-1.0-migration.md) has the
 earlier package names.
 
@@ -1050,8 +1051,8 @@ const pathD = line(points, { curve: 'catmullRom' });
 Use `math/tween` with Effect UI's `HtmlSubscription.onAnimationFrame` for smooth transitions.
 
 ```typescript
-import { HtmlSubscription } from '@effect/ui/html';
 import { tweenCreate, tweenStep, tweenValue, allTweensDone } from '@opsydyn/foldkit-viz/math/tween';
+import { HtmlSubscription } from 'effect/ui/html';
 
 // In model.ts
 const tween = tweenCreate(600 /* ms */, easeOutCubic);

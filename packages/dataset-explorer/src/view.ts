@@ -1,7 +1,7 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { dataTable } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { Stream } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { hourLabel, snapshotChart } from './chart';
 import { datasetIds, datasets } from './data';

@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { MessageLog } from '@effect/ui';
 import { Inspector } from '@effect/ui-devtools';
-import { Html } from '@effect/ui/html';
-import { HtmlPlay } from '@effect/ui/html/testing';
-import { TestHost } from '@effect/ui/testing';
 import { Effect, Schema } from 'effect';
+import { MessageLog } from 'effect/ui';
+import { Html } from 'effect/ui/html';
+import { HtmlPlay } from 'effect/ui/html/testing';
+import { TestHost } from 'effect/ui/testing';
 
 import { Message } from '../src/editor/main';
 import { notRecorded } from '../src/inspector-recording';

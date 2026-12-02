@@ -1,8 +1,8 @@
-import { Html } from '@effect/ui/html';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { compilePlot, plotTables } from '@opsydyn/foldkit-viz/plot';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
 import { Schema } from 'effect';
+import { Html } from 'effect/ui/html';
 
 const morning = { category: 'Morning', requests: 2 };
 const evening = { category: 'Evening', requests: 8 };

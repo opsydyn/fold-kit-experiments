@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { selectedNodeActions } from './context-menu-context';
 import {
@@ -32,8 +32,10 @@ export function nodeToolbar<M>(
     state.selectedNodes.length !== 1 ||
     state.selectedEdges.length !== 0
   )
+    // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
     return null;
   const node = nodes.find(({ id }) => id === state.selectedNodes[0]);
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (!node || policy?.canSelectNode?.(node, state.graph) != null) return null;
   const context = nodeToolbarContext(
     node,
@@ -42,6 +44,7 @@ export function nodeToolbar<M>(
     selectedNodeActions(state, policy?.canDelete),
   );
   const custom = options.render?.(context, h);
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (custom === null) return null;
   const { x, y, translate } = nodeToolbarPosition(context);
   return h.div

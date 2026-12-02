@@ -1,5 +1,5 @@
-import { Command } from '@effect/ui';
 import { Effect, Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { Message } from './message';
 export const nativeByteLimit = 1024 * 1024;

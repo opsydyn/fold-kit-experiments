@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
+import { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { initModel, Model } from './model';

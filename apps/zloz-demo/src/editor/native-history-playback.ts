@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import {
   playbackEditionId,
   resolveEditionPlaybackControls,
@@ -15,6 +14,7 @@ import {
   playbackReason as playbackAvailability,
   playbackStatus,
 } from '@opsydyn/foldkit-zloz/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import type { Model } from './model';

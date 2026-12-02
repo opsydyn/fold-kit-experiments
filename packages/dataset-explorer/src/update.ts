@@ -1,5 +1,5 @@
-import type { Command } from '@effect/ui';
 import { Match, Result, Struct } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { FetchDatasetSnapshot, FocusSourceLine, HighlightSource } from './command';
 import type { Request } from './data';

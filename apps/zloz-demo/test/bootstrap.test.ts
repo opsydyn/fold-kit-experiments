@@ -1,6 +1,6 @@
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { it } from '@effect/vitest';
 import { Effect } from 'effect';
+import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { expect } from 'vitest';
 
 import { default as Architecture, allocateIdentity, Lifecycle } from '../src/editor/main';

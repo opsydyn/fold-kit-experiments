@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 
-import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import {

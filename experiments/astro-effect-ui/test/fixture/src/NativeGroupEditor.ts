@@ -1,6 +1,6 @@
-import { Command, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Command, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { createElkGroupLayoutV3 } from '../../../../../packages/foldkit-zloz-elk/src/index';
 import { groupMermaidReviewV3 } from '../../../../../packages/foldkit-zloz-mermaid/src/effect-ui';

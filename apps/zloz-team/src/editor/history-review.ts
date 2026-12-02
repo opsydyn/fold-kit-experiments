@@ -1,4 +1,3 @@
-import { Html } from '@effect/ui/html';
 import {
   compareEditions,
   editionScrubberRequest,
@@ -24,6 +23,7 @@ import {
   viewportControl,
   viewportControlActions,
 } from '@opsydyn/foldkit-zloz/effect-ui';
+import { Html } from 'effect/ui/html';
 
 import { teamCanvasTheme } from '../appearance/canvas';
 import { graphAt, type History } from './evolution';
@@ -49,6 +49,7 @@ export function openHistory(
   reducedMotion: boolean,
 ): Review | null {
   const edition = editionAt(history, String(version));
+  // oxlint-disable-next-line linteffect/no-return-null -- This optional review follows the nullable Model contract.
   if (!edition) return null;
   const cursor = createEditionPlayback(
     history.samples.map((sample) => String(sample.version)),

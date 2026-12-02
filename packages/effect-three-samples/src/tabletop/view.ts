@@ -1,7 +1,7 @@
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { Lockstep } from '@opsydyn/effect-three';
 import { Match, Option } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { EffectThreeStage } from '../effect-ui-scene';
 import { sceneMount } from './environment';

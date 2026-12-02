@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 export const Side = Schema.Literals(['baseline', 'selected']);
 export const Theme = Schema.Literals(['system', 'light', 'dark']);
 export const GhostPart = Schema.Literals(['enabled', 'nodes', 'edges', 'movements']);

@@ -1,6 +1,6 @@
-import { Subscription } from '@effect/ui';
 import { allTweensDone } from '@opsydyn/foldkit-viz/math/tween';
 import { Stream } from 'effect';
+import { Subscription } from 'effect/ui';
 
 import { animationFrames } from '../../ui/shared/animation-frames';
 import { Message } from './message';

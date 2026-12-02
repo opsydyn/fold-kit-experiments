@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { SceneSchema } from '@opsydyn/effect-three';
+import { UiSchema } from 'effect/ui';
 
 import { SceneStart } from '../effect-ui-scene';
 import { Chart, Theme } from './model';

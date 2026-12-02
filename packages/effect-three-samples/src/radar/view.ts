@@ -1,6 +1,6 @@
-import { Mount, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Match, Option } from 'effect';
+import { Mount, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { defineLabelledSceneMount, EffectThreeStage } from '../effect-ui-scene';
 import { bodyLabels, bodyOf } from './bodies';

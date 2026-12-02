@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { resolveResizeReadout, type ZlozResizeReadoutContext } from './resize-readout';
 import type { EditorPolicy, EditorState, ResizeHandle, ZlozNode } from './types';
@@ -94,9 +94,11 @@ export function nodeResizeReadout<M>(
   render?: NativeResizeReadout<M>,
 ) {
   const context = resolveResizeReadout(editor, visibleNodes, true);
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (!context) return null;
   const { node, widthText, heightText } = context;
   const content = render?.(context, h);
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (content === null) return null;
   const text = `${node.label}: ${widthText} × ${heightText} graph units`;
   return h.div

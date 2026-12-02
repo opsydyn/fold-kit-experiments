@@ -1,11 +1,11 @@
-import { UiSchema } from '@effect/ui';
-import { Html, HtmlServer } from '@effect/ui/html';
 import { orbitGeometry } from '@opsydyn/foldkit-viz/chart/orbit';
 import { orbitChart, type OrbitChartOptions } from '@opsydyn/foldkit-viz/effect-ui/orbit';
 import { hatchPattern } from '@opsydyn/foldkit-viz/effect-ui/paint';
 import { createEditor, serializeGraph } from '@opsydyn/foldkit-zloz';
 import { graphSurface } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Effect, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 const check = (condition: boolean, reason: string): void => {
   if (!condition) throw new Error(reason);

@@ -1,7 +1,7 @@
-import { Component, Mount } from '@effect/ui';
 import type { EditorEvent, ZlozNode } from '@opsydyn/foldkit-zloz';
 import { visuallyHidden } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Effect, Schema, Stream } from 'effect';
+import { Component, Mount } from 'effect/ui';
 
 import { historyAllowsMessage } from './history';
 import { Message } from './message';

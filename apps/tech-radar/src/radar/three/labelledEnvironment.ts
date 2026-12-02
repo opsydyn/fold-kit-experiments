@@ -1,9 +1,9 @@
-import { Mount, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { SceneSchema } from '@opsydyn/effect-three';
 import { troikaLabels } from '@opsydyn/effect-three-troika/webgpu';
 import { makeEnvironment, mountSceneHost, sceneEventSchemas } from '@opsydyn/effect-three/browser';
 import { Effect, Schema, Stream } from 'effect';
+import { Mount, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { rendererForPage } from './renderer';
 

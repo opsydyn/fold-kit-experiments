@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 import assert from 'node:assert/strict';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { createOperationDocument, parseGraph } from '@opsydyn/foldkit-zloz';
 import { isDiagramFrame, type DiagramFrame } from '@opsydyn/foldkit-zloz-alchemy/session';
 import { parseCouplingAssessment } from '@opsydyn/foldkit-zloz/coupling';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import graph from '../../../packages/foldkit-zloz/test/fixtures/operations-v1.json';
 import * as Assessment from '../src/editor/assessment';

@@ -1,6 +1,4 @@
 import '@opsydyn/dataset-explorer/highlighting.css';
-import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { highlightedCode } from '@opsydyn/dataset-explorer/source-ui';
 import type {
   StateFlowEdge,
@@ -8,6 +6,8 @@ import type {
   StateFlowLayoutNode,
 } from '@opsydyn/foldkit-viz/stateflow';
 import { Match, Option, Schema } from 'effect';
+import type { View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { graphFor, tookEdge } from './graph';
 import { nodeHalf, place } from './layered';

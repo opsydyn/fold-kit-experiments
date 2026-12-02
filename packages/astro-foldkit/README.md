@@ -44,12 +44,11 @@ arrived in renderer `1.0.0-next.1`, so they need `1.1.1` or later of this packag
 ## Install
 
 ```sh
-npm install @opsydyn/astro-foldkit effect@4.1.6 https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263
+npm install @opsydyn/astro-foldkit effect@4.2.0
 ```
 
-`astro` (`>=5.0.0 <8`) and `effect` (`~4.1.0`) are peer dependencies. So is `@effect/ui`,
-through the renderer: Effect UI has no npm releases yet, so your project installs the
-snapshot it wants, and `6679263` is the one this release was tested with.
+`astro` (`>=5.0.0 <8`) and `effect` (`~4.2.0`) are peer dependencies. Effect UI is part of
+`effect`, as `effect/ui`, and is unstable there, so the peer is held to one minor.
 
 ## What this package exports
 

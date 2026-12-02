@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui';
 import { Effect, Queue, Stream } from 'effect';
+import { Mount } from 'effect/ui';
 
 import type { BrowserInput } from './browser-input';
 import { bindInput, bindMinimapInput } from './input';

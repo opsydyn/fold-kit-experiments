@@ -2,8 +2,8 @@
 import { expect, test } from 'bun:test';
 import assert from 'node:assert/strict';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 import { Window } from 'happy-dom';
 
 import {

@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Data, Logger, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import { expect, test, vi } from 'vitest';
 
 import renderer from '../src/client';

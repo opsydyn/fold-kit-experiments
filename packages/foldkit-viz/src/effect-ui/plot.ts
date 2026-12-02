@@ -1,5 +1,5 @@
-import type { Component, Mount, View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import type { Component, Mount, View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import {
   currentColorPalette,

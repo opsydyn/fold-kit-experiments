@@ -34,8 +34,8 @@ application, not an imported browser catalog.
 ## Render in the parent view
 
 ```ts
-import type { Html } from '@effect/ui/html';
 import { phosphorIcon } from '@opsydyn/foldkit-phosphor/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 import { cubeIcon } from './cube';
 

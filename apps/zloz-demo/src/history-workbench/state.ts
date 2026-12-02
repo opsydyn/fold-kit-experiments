@@ -1,4 +1,3 @@
-import { Command } from '@effect/ui';
 import {
   appendEditionV2,
   captureConnectionDocument,
@@ -33,6 +32,7 @@ import {
   type ZlozHistoryGhostVisibility,
 } from '@opsydyn/foldkit-zloz';
 import { Schema } from 'effect';
+import { Command } from 'effect/ui';
 
 import { ReadHistoryFile, DownloadHistory, byteLimit } from './command';
 import { Message, Theme } from './message';

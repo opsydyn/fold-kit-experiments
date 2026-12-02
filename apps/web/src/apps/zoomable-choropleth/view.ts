@@ -1,7 +1,7 @@
-import type { Html } from '@effect/ui/html';
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { compilePlot } from '@opsydyn/foldkit-viz/plot';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
+import type { Html } from 'effect/ui/html';
 
 import { spec as worldSpec } from '../choropleth/spec';
 import { Message } from './message';

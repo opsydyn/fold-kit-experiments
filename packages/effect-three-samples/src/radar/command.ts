@@ -1,11 +1,11 @@
+import { Effect, Option, Schema } from 'effect';
 /**
  * The radar's Commands: remembering the reader's theme in this browser. Storage can be
  * missing or refuse (a private window, blocked site data), so a load that fails, or finds
  * nothing it recognises, is Auto, and a save that fails is quietly forgotten.
  */
-import { Command } from '@effect/ui';
-import { HtmlFiles } from '@effect/ui/html';
-import { Effect, Option, Schema } from 'effect';
+import { Command } from 'effect/ui';
+import { HtmlFiles } from 'effect/ui/html';
 
 import { Message } from './message';
 import { Theme, ThemeChoice } from './themes';

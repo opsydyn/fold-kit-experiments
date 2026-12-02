@@ -1,5 +1,5 @@
-import { Component } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import { Component } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { init, Model } from './model';

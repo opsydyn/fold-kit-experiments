@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { ok } from 'node:assert/strict';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Request } from '@opsydyn/dataset-explorer/data';
 import { Message } from '@opsydyn/dataset-explorer/message';
 import { init, Model } from '@opsydyn/dataset-explorer/model';
@@ -11,6 +10,7 @@ import { update } from '@opsydyn/dataset-explorer/update';
 import { view } from '@opsydyn/dataset-explorer/view';
 import { Effect, pipe, Result, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 const previousLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
 beforeAll(() =>

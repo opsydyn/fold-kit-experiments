@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@alchemy.run/domain": "catalog:infra",
-    "@opsydyn/foldkit-zloz": "catalog:published",
+    "@opsydyn/foldkit-zloz": "workspace:*",
     "@types/node": "catalog:",
     "alchemy": "catalog:infra",
     "bun-types": "catalog:",

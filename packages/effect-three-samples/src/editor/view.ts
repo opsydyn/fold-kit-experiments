@@ -1,5 +1,3 @@
-import { Mount, type View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import {
   describeScene,
   Lockstep,
@@ -16,6 +14,8 @@ import {
 } from '@opsydyn/effect-three';
 import { BoxSelect } from '@opsydyn/effect-three/browser';
 import { Array as Arr, Effect, Match, Option } from 'effect';
+import { Mount, type View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { inspectorView } from '../effect-ui-inspector';
 import { EffectThreeStage, unlabelledSceneMount } from '../effect-ui-scene';

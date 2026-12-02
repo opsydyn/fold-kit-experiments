@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import { scatterGeometry } from '../src/chart/cartesian.js';
 import { lightTheme } from '../src/chart/theme.js';

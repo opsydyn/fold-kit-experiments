@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import type { ZlozDiagnostics } from './diagnostics';
 import type { ZlozPngReviewControls, ZlozPngReviewRequest } from './png-export';

@@ -1,7 +1,7 @@
-import type { Command } from '@effect/ui';
 import { settleHighlighting, sourceMatches } from '@opsydyn/dataset-explorer/highlighting-core';
 import type { SourceLine } from '@opsydyn/dataset-explorer/source-line-core';
 import { Struct } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { validChartWidth } from '#example/frame';
 

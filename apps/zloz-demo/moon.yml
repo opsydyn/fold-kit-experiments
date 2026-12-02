@@ -3,9 +3,9 @@
 # Files outside this folder its tasks read; see .moon/tasks/reads-*.yml.
 tags: ['reads-docs-assets', 'foldkit-vitest']
 
-# The published force adapter depends on Viz at the version the workspace also has, so
-# Bun links the workspace's Viz for it, and that has to be built before this app is.
-dependsOn: ['foldkit-viz']
+# Workspace packages this project reaches through another one. moon reads only direct
+# `workspace:` entries, and these have to be built before this project is checked.
+dependsOn: ['foldkit-viz', 'effect-three']
 
 tasks:
   build:

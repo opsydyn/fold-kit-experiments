@@ -1,3 +1,7 @@
+import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
+import { chartCommandOf, targetAfter } from '@opsydyn/foldkit-viz/interaction/keyboard';
+import { plotTables, pointerToPlot } from '@opsydyn/foldkit-viz/plot';
+import { Effect, Option, Queue, Result, Schema, Stream } from 'effect';
 /**
  * An interactive page as an Effect UI component (ADR 0110): its Flags are the page (prose, inputs,
  * chart specs and the rows those charts use), its Model adds each input's value, and a
@@ -7,12 +11,8 @@
  * the page as it was shared.
  * @module App
  */
-import { Command, Mount, UiSchema, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
-import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
-import { chartCommandOf, targetAfter } from '@opsydyn/foldkit-viz/interaction/keyboard';
-import { plotTables, pointerToPlot } from '@opsydyn/foldkit-viz/plot';
-import { Effect, Option, Queue, Result, Schema, Stream } from 'effect';
+import { Command, Mount, UiSchema, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import {
   choiceAt as pressedChoice,

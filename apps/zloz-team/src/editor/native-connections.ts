@@ -1,5 +1,5 @@
-import type { Html } from '@effect/ui/html';
 import type { ZlozConnectionsContext } from '@opsydyn/foldkit-zloz/effect-ui';
+import type { Html } from 'effect/ui/html';
 
 const workshopLinkLabels = {
   produces: 'Produces',

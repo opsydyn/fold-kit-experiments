@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html';
+import { Html } from 'effect/ui/html';
 
 import { loadBundledSnapshot } from './data';
 import { Message } from './message';

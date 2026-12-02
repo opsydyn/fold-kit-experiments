@@ -1,5 +1,5 @@
-import { Component } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import { Component } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { toyboxLayer } from './command';
 import { Message } from './message';

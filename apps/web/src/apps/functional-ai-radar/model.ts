@@ -1,4 +1,3 @@
-import { UiSchema } from '@effect/ui';
 import {
   categoryIds,
   Ring,
@@ -6,6 +5,7 @@ import {
   type RadarData,
 } from '@opsydyn/effect-three-samples/radar/data';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 const Coordinate = Schema.Tuple([Schema.Number, Schema.Number]);
 export const Selection = UiSchema.TaggedEnum({

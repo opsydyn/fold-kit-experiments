@@ -12,8 +12,8 @@ import { datasetProject } from '../src/lib/dataset-project';
 
 test('dataset starter uses the maintained Effect UI runtime and matching Effect pin', () => {
   const manifest = JSON.parse(datasetProject({}, [])['package.json']);
-  expect(datasetPackage.dependencies['@effect/ui']).toBe('catalog:');
-  expect(manifest.dependencies['@effect/ui']).toBe(workspace.workspaces.catalog['@effect/ui']);
+  expect(datasetPackage.dependencies.effect).toBe('catalog:');
+  expect(manifest.dependencies['@effect/ui']).toBeUndefined();
   expect(manifest.dependencies.effect).toBe(workspace.workspaces.catalog.effect);
   expect(manifest.dependencies.foldkit).toBeUndefined();
 });

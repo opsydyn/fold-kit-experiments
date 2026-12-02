@@ -1,10 +1,10 @@
 import { test } from 'bun:test';
 
-import { Mount } from '@effect/ui';
-import { Html } from '@effect/ui/html';
-import { HtmlScene } from '@effect/ui/html/testing';
-import { Locator } from '@effect/ui/testing';
 import { Effect, Schema } from 'effect';
+import { Mount } from 'effect/ui';
+import { Html } from 'effect/ui/html';
+import { HtmlScene } from 'effect/ui/html/testing';
+import { Locator } from 'effect/ui/testing';
 
 import { scatterGeometry } from '../src/chart/cartesian';
 import { lightTheme } from '../src/chart/theme';

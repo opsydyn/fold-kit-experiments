@@ -1,8 +1,8 @@
-import { Html, HtmlServer } from '@effect/ui/html';
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
-import { Locator } from '@effect/ui/testing';
 import { demoNotice, loadDemoRadar } from '@opsydyn/effect-three-samples/radar/data';
 import { Effect, Schema } from 'effect';
+import { Html, HtmlServer } from 'effect/ui/html';
+import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
+import { Locator } from 'effect/ui/testing';
 import { describe, expect, it } from 'vitest';
 
 import { FunctionalAiRadar } from './main';

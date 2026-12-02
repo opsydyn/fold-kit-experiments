@@ -1,9 +1,9 @@
 import '@opsydyn/dataset-explorer/highlighting.css';
-import { Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { highlightedCode, sourceLineChanges } from '@opsydyn/dataset-explorer/source-ui';
 import { dataTable } from '@opsydyn/foldkit-viz/effect-ui/cartesian';
 import { Option, Schema, Stream } from 'effect';
+import { Mount } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { frameForWidth } from '#example/frame';
 

@@ -1,5 +1,5 @@
-import { BrowserHost } from '@effect/ui/html';
 import type { Meta, StoryObj } from '@storybook/html';
+import { BrowserHost } from 'effect/ui/html';
 
 import { Comparison } from '../apps/comparison/workbench';
 import { mountEffectUi } from './mount-effect-ui';

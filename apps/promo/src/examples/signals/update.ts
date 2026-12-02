@@ -1,6 +1,6 @@
-import type { Command } from '@effect/ui';
 import { intervalSelection, SELECTION_NONE } from '@opsydyn/foldkit-viz/interaction/selection';
 import { constrainDomain, panDomain, zoomDomain } from '@opsydyn/foldkit-viz/interaction/viewport';
+import type { Command } from 'effect/ui';
 
 import { Baseline, captureBaseline } from './baseline';
 import { FocusEventBrowser } from './command';

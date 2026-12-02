@@ -1,10 +1,10 @@
-import type { Html } from '@effect/ui/html';
 import { createEditor, updateHistoryReview, type EditorEvent } from '@opsydyn/foldkit-zloz';
 import {
   resolveAlchemyFindingNavigator,
   resolveAlchemyFindingReveal,
 } from '@opsydyn/foldkit-zloz-alchemy';
 import { Match } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import example from './alchemy-example.json';
 import {

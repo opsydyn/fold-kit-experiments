@@ -110,7 +110,7 @@ for (const engine of [chromium, firefox, webkit]) {
           throw new Error('The Histogram ZIP lacks its settings or manifest.');
         expect(strFromU8(settings)).toContain('"dataset": "clustered"');
         expect(strFromU8(settings)).toContain('"binCount": 6');
-        expect(strFromU8(manifest)).toContain('"@effect/ui"');
+        expect(strFromU8(manifest)).not.toContain('"@effect/ui"');
         expect(strFromU8(manifest)).not.toContain('"foldkit"');
         expect(await slider.inputValue()).toBe('5');
         expect(errors).toEqual([]);

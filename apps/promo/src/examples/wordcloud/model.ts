@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { initialSettings, Metric, Settings, Word } from './domain';
 export const Measurement = UiSchema.TaggedEnum({

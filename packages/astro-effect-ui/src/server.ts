@@ -1,7 +1,7 @@
-import { Component } from '@effect/ui';
-import { HtmlServer } from '@effect/ui/html';
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from 'astro';
 import { Effect, ManagedRuntime } from 'effect';
+import { Component } from 'effect/ui';
+import { HtmlServer } from 'effect/ui/html';
 
 import { asIslandComponent, IslandRendererError, type IslandProps } from './component';
 import type { AnyServerRuntime } from './runtime';

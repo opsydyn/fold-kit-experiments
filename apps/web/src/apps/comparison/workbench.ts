@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html';
+import { Html } from 'effect/ui/html';
 
 import { workbenchCommands } from './workbench-focus';
 import { init, Message, Model, update } from './workbench-state';

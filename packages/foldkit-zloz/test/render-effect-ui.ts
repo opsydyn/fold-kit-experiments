@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui';
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Schema } from 'effect';
+import type { View } from 'effect/ui';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 import { graphSurface, type GraphSurfaceOptions } from '../src/effect-ui';
 import type { EditorState } from '../src/index';

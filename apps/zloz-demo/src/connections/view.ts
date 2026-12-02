@@ -1,7 +1,7 @@
-import type { Html } from '@effect/ui/html';
 import { resolveConnectionCreation } from '@opsydyn/foldkit-zloz';
 import { graphSurface } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import {
   ColorScheme,

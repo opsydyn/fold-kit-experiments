@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import type { ZlozGraphOperation, ZlozOperationDocument } from '@opsydyn/foldkit-zloz';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 const Targets = Schema.Array(
   Schema.Struct({

@@ -3,7 +3,7 @@ import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
 import { plotTable } from '@opsydyn/foldkit-viz/plot';
 import type { PlotGeometry, PlotSpec } from '@opsydyn/foldkit-viz/plot';
 import { Effect, Result } from 'effect';
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 
 const readings = [
   { minute: 0, latencyMs: 140 },

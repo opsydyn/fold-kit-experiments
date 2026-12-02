@@ -1,7 +1,7 @@
-import type { Html } from '@effect/ui/html';
 import { band, linear, linearTicks } from '@opsydyn/foldkit-viz/math/scale';
 import { tweenValue } from '@opsydyn/foldkit-viz/math/tween';
 import { Option } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import { Message } from './message';
 import { eased, type Model } from './model';

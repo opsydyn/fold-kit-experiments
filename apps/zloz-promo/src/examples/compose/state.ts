@@ -1,4 +1,3 @@
-import { UiSchema } from '@effect/ui';
 import {
   createEditor,
   updateEditor,
@@ -7,6 +6,7 @@ import {
 } from '@opsydyn/foldkit-zloz';
 import { BrowserInput } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 const input = { id: 'in', label: 'Input', kind: 'input', side: 'top', offset: 0.5 } as const;
 const output = { id: 'out', label: 'Output', kind: 'output', side: 'bottom', offset: 0.5 } as const;

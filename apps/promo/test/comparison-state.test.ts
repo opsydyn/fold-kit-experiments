@@ -3,10 +3,10 @@
 import { expect, test, spyOn } from 'bun:test';
 import assert from 'node:assert/strict';
 
-import { Component, type Command } from '@effect/ui';
-import { HtmlServer } from '@effect/ui/html';
 import sdk from '@stackblitz/sdk';
 import { Effect, Option } from 'effect';
+import { Component, type Command } from 'effect/ui';
+import { HtmlServer } from 'effect/ui/html';
 
 import * as Comparison from '../../web/src/apps/comparison/workbench-state';
 import * as PlotPanel from '../../web/src/ui/plot-panel/core';

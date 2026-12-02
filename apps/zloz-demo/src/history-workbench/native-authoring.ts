@@ -1,4 +1,3 @@
-import { Command } from '@effect/ui';
 import {
   captureConnectionDocument,
   captureModelDocumentV2,
@@ -22,6 +21,7 @@ import {
 } from '@opsydyn/foldkit-zloz';
 import { createReviewPacketV2, openReviewPacketV2 } from '@opsydyn/foldkit-zloz-mermaid';
 import { Result } from 'effect';
+import { Command } from 'effect/ui';
 
 import {
   ReadNativeFile,

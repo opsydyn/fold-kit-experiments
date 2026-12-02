@@ -1,7 +1,7 @@
-import { Command, Component, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { BoardTitle, Role } from '@opsydyn/zloz-server/src/team-contract';
 import { Effect, Schema } from 'effect';
+import { Command, Component, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { ahead, SharedBoardTitle } from '../board-title';
 import { pathFor } from '../editor/protocol';

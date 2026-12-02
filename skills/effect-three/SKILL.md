@@ -14,7 +14,7 @@ resource, renderer and listener. This skill works without Astro or another skill
 
 Read the installed versions, export maps and declarations before choosing APIs. The
 [headless example](assets/headless/package.json) targets the published
-`@opsydyn/effect-three@0.6.4` with `three@0.186.1` and `effect@4.1.6`, and needs no
+`@opsydyn/effect-three@0.6.4` with `three@0.186.1` and `effect@4.2.0`, and needs no
 browser. The coordinated major release's adapter uses the Effect UI snapshot
 declared in the workspace catalog.
 

@@ -1,6 +1,3 @@
-import { Command, UiSchema } from '@effect/ui';
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { canonicalOperationValue } from '@opsydyn/foldkit-zloz';
 import {
   contextFingerprint,
@@ -18,6 +15,9 @@ import {
   sameClefReference,
 } from '@opsydyn/zloz-server/src/clef-contract';
 import { Effect, Option, Schema } from 'effect';
+import { Command, UiSchema } from 'effect/ui';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { pathFor } from './protocol';
 

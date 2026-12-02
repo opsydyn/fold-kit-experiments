@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
-import { HtmlPlay } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
 import { Effect, Layer, Schema } from 'effect';
 import { AtomRegistry } from 'effect/reactivity';
+import { UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
+import { HtmlPlay } from 'effect/ui/html/testing';
+import { Locator, TestHost } from 'effect/ui/testing';
 
 import { BoardSettings } from '../src/board-settings/main';
 import { SharedBoardTitle } from '../src/board-title';

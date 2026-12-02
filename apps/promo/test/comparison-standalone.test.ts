@@ -31,7 +31,7 @@ test('comparison standalone installs, typechecks and builds with captured struct
     );
     expect(files['package.json']).not.toContain('workspace:');
     expect(files['package.json']).not.toContain('catalog:');
-    expect(files['package.json']).toContain('"@effect/ui"');
+    expect(files['package.json']).not.toContain('"@effect/ui"');
     expect(files['package.json']).not.toMatch(/"(?:foldkit|@foldkit\/vite-plugin)":/);
     expect(files['package.json']).not.toContain('#example/');
     for (const [name, content] of Object.entries(files)) {

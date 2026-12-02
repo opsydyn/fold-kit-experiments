@@ -1,4 +1,4 @@
-import type { Command } from '@effect/ui';
+import type { Command } from 'effect/ui';
 
 export type WorkbenchCommand<Message> = Command.Issued<Message, never, never, 'Effect'>;
 

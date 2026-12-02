@@ -1,4 +1,3 @@
-import { Html } from '@effect/ui/html';
 import {
   resolveConnectionCreation,
   type EditorState,
@@ -6,6 +5,7 @@ import {
   type ZlozEdge,
 } from '@opsydyn/foldkit-zloz';
 import { graphSurface } from '@opsydyn/foldkit-zloz/effect-ui';
+import { Html } from 'effect/ui/html';
 
 import { decodeBrowserInput, observe, type ComposeEvent, type Message, type Model } from './state';
 

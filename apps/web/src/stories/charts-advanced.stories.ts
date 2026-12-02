@@ -1,5 +1,5 @@
-import { BrowserHost } from '@effect/ui/html';
 import type { Meta, StoryObj } from '@storybook/html';
+import { BrowserHost } from 'effect/ui/html';
 
 import { AnimatedBar as AnimatedBarApp } from '../apps/animated-bar/main';
 import { Chart as BulletApp } from '../apps/bullet/main';

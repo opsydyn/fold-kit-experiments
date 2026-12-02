@@ -1,6 +1,6 @@
 /** @module EffectUI */
-import { Mount, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import { Mount, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import type { BrowserInput } from './browser-input';
 import {
@@ -581,6 +581,7 @@ function gestureMarquee<Message>(
   bounds: ZlozZoomAreaMarqueeContext['bounds'],
   content: View.Content<Message> | null | undefined,
 ) {
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (content === null) return null;
   return h.div
     .key(kind)

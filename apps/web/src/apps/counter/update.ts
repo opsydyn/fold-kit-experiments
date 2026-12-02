@@ -1,5 +1,5 @@
-import type { Command } from '@effect/ui';
 import { Array as Arr, Match, Match as M, Newtype, Option, Result } from 'effect';
+import type { Command } from 'effect/ui';
 
 import { SpawnParticle } from './command';
 import {

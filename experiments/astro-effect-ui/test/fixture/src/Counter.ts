@@ -1,6 +1,6 @@
-import { Head, Subscription, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { Effect, Schema, Stream } from 'effect';
+import { Head, Subscription, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 const Message = UiSchema.TaggedEnum({ ClickedIncrement: {} });
 

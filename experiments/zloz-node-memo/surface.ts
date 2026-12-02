@@ -1,9 +1,9 @@
+import { Effect, Schema } from 'effect';
 // A node drag through `updateEditor` and `graphSurface`, the path Teams uses, on the
 // 1,000-node qualification graph and Effect UI's test host.
 // Run from the repository root: COUNT=1000 CULL=1 bun experiments/zloz-node-memo/surface.ts
-import { Html } from '@effect/ui/html';
-import { TestHost } from '@effect/ui/testing';
-import { Effect, Schema } from 'effect';
+import { Html } from 'effect/ui/html';
+import { TestHost } from 'effect/ui/testing';
 
 import { nativeQualificationFixture } from '../../apps/zloz-demo/src/qualification/fixture';
 import { BrowserInput } from '../../packages/foldkit-zloz/src/browser-input';

@@ -1,6 +1,6 @@
-import type { Component, Mount, View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import { Schema } from 'effect';
+import type { Component, Mount, View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import type {
   AxisTick,

@@ -1,4 +1,3 @@
-import type { Html } from '@effect/ui/html';
 import {
   createEditor,
   updateHistoryReview,
@@ -13,6 +12,7 @@ import {
 } from '@opsydyn/foldkit-zloz-mermaid';
 import { reviewReader } from '@opsydyn/foldkit-zloz-mermaid/effect-ui';
 import { Match } from 'effect';
+import type { Html } from 'effect/ui/html';
 
 import { ReadReviewPacket } from './command';
 import { Message } from './message';

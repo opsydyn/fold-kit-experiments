@@ -1,6 +1,6 @@
-import { Subscription } from '@effect/ui';
-import { HtmlSubscription } from '@effect/ui/html';
 import { Cause, Effect, Option, Queue, Stream } from 'effect';
+import { Subscription } from 'effect/ui';
+import { HtmlSubscription } from 'effect/ui/html';
 
 import { cometMoves } from './comet';
 import { konamiCode } from './invaders';

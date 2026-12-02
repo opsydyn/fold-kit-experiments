@@ -1,5 +1,5 @@
-import { Mount, type View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import { Mount, type View } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { minimapInput } from './effect-ui-input';
 import type { ZlozHistoryGhostVisibility } from './history-comparison-controls';
@@ -126,6 +126,7 @@ export function historyMinimap<M>(
 ) {
   const compact = options?.compact === true;
   const context = minimapContext(state);
+  // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
   if (!context) return null;
   const { geometry, nodes } = context;
   const rect = (position: Point, size: Size) =>

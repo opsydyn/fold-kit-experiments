@@ -37,7 +37,7 @@ async function checkNativeGroupPackage(
   const work = path.join(directory, 'native-group');
   await mkdir(work);
   const native = { ...options, cwd: work };
-  const installedUi = path.dirname(fileURLToPath(import.meta.resolve('@effect/ui/package.json')));
+  const installedUi = path.dirname(fileURLToPath(import.meta.resolve('effect/ui/package.json')));
   const packed = await exec(
     'npm',
     ['pack', '--ignore-scripts', '--pack-destination', work, installedUi],
@@ -50,7 +50,7 @@ async function checkNativeGroupPackage(
   );
   await exec(
     'npm',
-    ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, elk, ui, 'effect@4.1.6'],
+    ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, elk, ui, 'effect@4.2.0'],
     native,
   );
   expect(existsSync(path.join(work, 'node_modules', 'foldkit'))).toBe(false);
@@ -58,7 +58,7 @@ async function checkNativeGroupPackage(
   const entry = path.join(work, 'group.mts');
   await writeFile(
     entry,
-    `import { Html, HtmlServer } from '@effect/ui/html';
+    `import { Html, HtmlServer } from 'effect/ui/html';
 import { Effect, Schema } from 'effect';
 import { resolveAuditComparisonControls, resolveDddAuditControls, parseModelDocument, createArchitectureNode, parseGraph, projectAggregate, startGroupHeaderMeasurement, captureGroupDocumentV3, createGroupWorkbenchV3, updateGroupWorkbenchV3, groupLayoutRequestV3, applyGroupWorkbenchLayoutV3, groupWorkbenchRoutesV3, createContextMapPattern, resolveContextMapRelationship, dddRelationshipPolicy, resolveDddRelationshipControls, createEventStormingPattern, resolveEventStormingRelationshipControls, eventStormingRelationshipPolicy, createEventStormingWorkshopPattern, resolveEventStormingWorkshopControls, captureModellingPatch, createEditor, resolveModellingPatchReview, createArchitecturePattern, createPlacement, resolvePlacementControls, captureEdition, compareEditions, resolveHistoryChangeNavigator, resolveHistoryComparisonControls, createEditionPlayback, resolveEditionPlaybackControls, resolveEditionScrubber, createSvgReview, resolveGroupSvgReviewV3, createPngReview, resolveGroupPngReviewV3, type ZlozGroupWorkbenchEventV3 } from '@opsydyn/foldkit-zloz';
 import { auditComparisonControls, auditFindingButton, dddAuditControls, dddAuditFindingButton, aggregateView, groupSurfaceV3, groupInspectorV3, groupClipboardV3, graphSurface, groupHeaderMeasurementProbe, contextMapConnector, contextMapParticipant, dddRelationshipControls, dddRelationshipPatternSelect, eventStormingRelationshipControls, eventStormingRelationshipInference, workshopControls, workshopSelect, modellingPatchReview, placementHost, placementPalette, labelMeasurementProbe, svgReview, pngReview, playbackControls, playbackControl, editionScrubber, editionScrubberReadout, historyChangeNavigator, historyChangeButton, historyChangeNavigatorV2, historyChangeButtonV2, historyComparisonV2, historyGhosts, historyGhostsV2, historyComparisonControls, historyGhostToggle, type ZlozHistoryChangeNavigatorViewOptionsV2, type ZlozHistoryPresentationViewOptionsV2, type ZlozHistoryPresentationPartsV2, type ZlozHistoryGhostOptionsV2, type GroupSurfaceOptionsV3, type NativeNotationParts } from '@opsydyn/foldkit-zloz/effect-ui';
@@ -364,7 +364,7 @@ test('npm tarballs install without workspace links and expose runtime and TypeSc
       ...options,
       cwd: directory,
     });
-    for (const unwanted of ['foldkit', 'effect', '@effect/ui', 'elkjs', 'react'])
+    for (const unwanted of ['foldkit', 'effect', 'effect/ui', 'elkjs', 'react'])
       expect(existsSync(path.join(directory, 'node_modules', unwanted))).toBe(false);
     const stylesheet = await exec(
       'node',
@@ -835,7 +835,7 @@ console.log('group-v3-ok');
         ).stdout.trim(),
       ).toBe('group-v3-ok');
     }
-    for (const unwanted of ['foldkit', 'effect', '@effect/ui', 'elkjs', 'react'])
+    for (const unwanted of ['foldkit', 'effect', 'effect/ui', 'elkjs', 'react'])
       expect(existsSync(path.join(directory, 'node_modules', unwanted))).toBe(false);
     await checkNativeGroupPackage(directory, core, elk, rootTsc);
     await exec('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, elk], {

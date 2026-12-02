@@ -93,7 +93,7 @@ for (const engine of [chromium, firefox, webkit]) {
         if (!settings || !manifest) throw new Error('The Line ZIP lacks settings or its manifest.');
         expect(strFromU8(settings)).toContain('"curve": "step"');
         expect(strFromU8(settings)).toContain('"yMax": 110');
-        expect(strFromU8(manifest)).toContain('"@effect/ui"');
+        expect(strFromU8(manifest)).not.toContain('"@effect/ui"');
         expect(strFromU8(manifest)).not.toContain('"foldkit"');
         if (process.env.PUBLIC_EMBED_EDITOR === 'true') {
           testEditor = true;

@@ -1,8 +1,8 @@
-import { UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import { updateEditor, type EditorState } from '@opsydyn/foldkit-zloz';
 import { BrowserInput } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { boardView } from './board';
 import { boardEditor, fit } from './board-state';

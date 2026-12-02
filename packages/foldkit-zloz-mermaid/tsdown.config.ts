@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown';
 export default defineConfig({
   entry: { index: 'src/index.ts', 'effect-ui': 'src/effect-ui.ts' },
-  deps: { neverBundle: [/^@effect\/ui(?:\/|$)/] },
+  deps: { neverBundle: [/^effect(?:\/|$)/] },
   dts: true,
   format: 'esm',
   outDir: 'dist',

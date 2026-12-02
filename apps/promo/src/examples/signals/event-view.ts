@@ -1,8 +1,8 @@
-import type { View } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
 import type { CartesianLayout } from '@opsydyn/foldkit-viz/chart/cartesian';
 import { resolveSeriesStyle } from '@opsydyn/foldkit-viz/chart/theme';
 import { symbolPath } from '@opsydyn/foldkit-viz/shape/symbol';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 
 import { exampleTheme } from '#example/frame';
 
@@ -156,6 +156,7 @@ export function eventPanel(
               .children(),
             ...groups.map((group) => {
               const first = group.members[0];
+              // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
               if (!first) return null;
               const style = styleFor(first),
                 bundled = group.members.length > 1;
@@ -240,6 +241,7 @@ export function eventPanel(
                   .map((group) => {
                     const first = group.members[0],
                       last = group.members.at(-1);
+                    // oxlint-disable-next-line linteffect/no-return-null -- An Effect UI view returns null to render nothing.
                     if (!first || !last) return null;
                     return h.li
                       .key(group.key)

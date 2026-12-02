@@ -48,15 +48,7 @@ test('a packed consumer imports both entries in Node/Bun and resolves public typ
     );
     await exec(
       'npm',
-      [
-        'install',
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        archive,
-        '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263',
-        'effect@4.1.6',
-      ],
+      ['install', '--ignore-scripts', '--no-audit', '--no-fund', archive, 'effect@4.2.0'],
       { cwd: directory, maxBuffer: 1024 * 1024 },
     );
     const manifest = JSON.parse(
@@ -66,6 +58,13 @@ test('a packed consumer imports both entries in Node/Bun and resolves public typ
       ),
     );
     expect(manifest.dependencies.sax).toBe('1.6.1');
+    // The view's types come from the consumer's Effect: see the Mermaid adapter's test.
+    const viewTypes = await readFile(
+      path.join(directory, 'node_modules/@opsydyn/foldkit-phosphor/dist/effect-ui.d.mts'),
+      'utf8',
+    );
+    expect(viewTypes).toMatch(/from ["']effect\/ui\/html["']/);
+    expect(viewTypes).not.toMatch(/declare class \w*Element/);
     const lock = JSON.parse(await readFile(path.join(directory, 'package-lock.json'), 'utf8'));
     expect(
       Object.keys(lock.packages).filter(
@@ -75,7 +74,7 @@ test('a packed consumer imports both entries in Node/Bun and resolves public typ
     const source = `import { phosphorIcon } from '@opsydyn/foldkit-phosphor/effect-ui';
 import type { PhosphorIconDefinition } from '@opsydyn/foldkit-phosphor';
 import { compilePhosphorIcon } from '@opsydyn/foldkit-phosphor/compile';
-import type { Html } from '@effect/ui/html';
+import type { Html } from 'effect/ui/html';
 const definition: PhosphorIconDefinition = compilePhosphorIcon('<svg viewBox="0 0 256 256"><path d="M0 0h20v20Z"/></svg>');
 export const view = (h: Html.H<{ readonly _tag: 'ClickedAdd' }>) => phosphorIcon(h, definition, { label: 'System', size: '1em', attributes: { class: 'icon' } });
 if (definition.children[0]?.tag !== 'path') throw Error('Missing compiled geometry');

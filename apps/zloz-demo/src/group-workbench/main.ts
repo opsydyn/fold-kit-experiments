@@ -1,5 +1,3 @@
-import { Command, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import {
   publishGroupWorkbenchResultV3,
   assessPortableCompatibilityV3,
@@ -61,6 +59,8 @@ import {
   zlozLightTheme,
 } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Data, Effect, Schema } from 'effect';
+import { Command, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { groupMermaidContext, groupMermaidControls, groupMermaidFindingLabel } from './mermaid';
 import { groupPngContext, groupPngControls } from './png';

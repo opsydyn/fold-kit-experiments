@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui';
-import { Html, HtmlServer } from '@effect/ui/html';
 import { Effect, Option, Result, Schema } from 'effect';
+import type { View } from 'effect/ui';
+import { Html, HtmlServer } from 'effect/ui/html';
 
 /** Renders the chart through the real Effect UI server host. */
 export async function renderChart(

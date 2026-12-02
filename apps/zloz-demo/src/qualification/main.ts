@@ -1,5 +1,3 @@
-import { UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
 import {
   createGroupWorkbenchV3,
   updateGroupWorkbenchV3,
@@ -8,6 +6,8 @@ import {
 } from '@opsydyn/foldkit-zloz';
 import { groupSurfaceV3, zlozDarkTheme, zlozLightTheme } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 
 import { nativeQualificationFixture } from './fixture';
 import { Flags } from './flags';

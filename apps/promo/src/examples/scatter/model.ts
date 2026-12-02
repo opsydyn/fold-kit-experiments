@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui';
 import { HighlightedSource, SourceKey } from '@opsydyn/dataset-explorer/highlighting-core';
 import { Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 
 import { initialSettings } from './settings';
 import { Source, SourceName } from './source';

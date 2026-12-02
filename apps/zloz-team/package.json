@@ -14,13 +14,13 @@
     "qualify:packed": "bun tools/qualify-packed.ts"
   },
   "dependencies": {
-    "@opsydyn/astro-effect-ui": "workspace:*",
+    "@opsydyn/astro-effect-ui": "catalog:published",
     "@opsydyn/foldkit-phosphor": "workspace:*",
-    "@opsydyn/foldkit-viz": "workspace:*",
-    "@opsydyn/foldkit-zloz": "workspace:*",
+    "@opsydyn/foldkit-viz": "catalog:published",
+    "@opsydyn/foldkit-zloz": "catalog:published",
     "@opsydyn/foldkit-zloz-alchemy": "workspace:*",
-    "@opsydyn/foldkit-zloz-elk": "workspace:*",
-    "@opsydyn/foldkit-zloz-mermaid": "workspace:*",
+    "@opsydyn/foldkit-zloz-elk": "catalog:published",
+    "@opsydyn/foldkit-zloz-mermaid": "catalog:published",
     "@vanilla-extract/css": "catalog:",
     "astro": "catalog:",
     "effect": "catalog:",

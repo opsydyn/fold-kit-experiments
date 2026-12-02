@@ -8,14 +8,14 @@ import { promisify } from 'node:util';
 
 import manifest from '../package.json';
 import assessmentFixture from './fixtures/assessment-v1.json';
-import { packCore } from './packed-core';
+import { packReleasedCore } from './packed-core';
 
 const exec = promisify(execFile);
 const here = fileURLToPath(new URL('..', import.meta.url));
 test('packed adapter has portable declarations and executes recovery on Node and Bun without workspace links', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'zloz-m4-packed-'));
   const options = { maxBuffer: 5 * 1024 * 1024 };
-  const core = await packCore(directory);
+  const core = await packReleasedCore(directory);
   await exec('bun', ['pm', 'pack', '--destination', directory], { ...options, cwd: here });
   const adapter = path.join(directory, `opsydyn-foldkit-zloz-alchemy-${manifest.version}.tgz`);
   await writeFile(

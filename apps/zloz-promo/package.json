@@ -11,10 +11,10 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "catalog:",
-    "@opsydyn/astro-effect-ui": "workspace:*",
+    "@opsydyn/astro-effect-ui": "catalog:published",
     "@opsydyn/dataset-explorer": "workspace:*",
-    "@opsydyn/foldkit-zloz": "workspace:*",
-    "@opsydyn/foldkit-zloz-mermaid": "workspace:*",
+    "@opsydyn/foldkit-zloz": "catalog:published",
+    "@opsydyn/foldkit-zloz-mermaid": "catalog:published",
     "astro": "catalog:",
     "effect": "catalog:",
     "hast-util-to-html": "catalog:",

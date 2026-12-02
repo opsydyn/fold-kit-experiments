@@ -55,9 +55,6 @@ jobs:
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build the workspace packages the apps link
-        run: bun run build:packages
-
       - name: Build Astro app
         run: bun run --filter @opsydyn/web build
 

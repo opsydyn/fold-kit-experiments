@@ -100,11 +100,6 @@ bun dev:docs                          # docs site → localhost:4327
 bun run relay                         # editor relay → ws://localhost:4325/<room>
 ```
 
-Until the packages are released on `effect/ui`, the apps link the workspace packages
-(`"workspace:*"`) and not npm archives, so they need those packages built. moon does it
-for `typecheck`, `test` and `build`. Before `bun dev` or a filtered script, run
-`bun run build:packages`.
-
 Astro 7 runs `astro dev` in the background when an agent starts it: stop it with
 `bunx astro dev stop` in the app's directory (`status` and `logs` also work). A test that
 starts a dev server should pass `--ignore-lock` to keep it in the foreground.

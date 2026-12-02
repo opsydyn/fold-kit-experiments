@@ -10,10 +10,10 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "@opsydyn/astro-effect-ui": "workspace:*",
-    "@opsydyn/effect-three": "workspace:*",
-    "@opsydyn/effect-three-troika": "workspace:*",
-    "@opsydyn/foldkit-viz": "workspace:*",
+    "@opsydyn/astro-effect-ui": "catalog:published",
+    "@opsydyn/effect-three": "catalog:published",
+    "@opsydyn/effect-three-troika": "catalog:published",
+    "@opsydyn/foldkit-viz": "catalog:published",
     "astro": "catalog:",
     "effect": "catalog:",
     "three": "catalog:"

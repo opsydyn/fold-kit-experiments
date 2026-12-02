@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -21,6 +22,8 @@ const renderer = join(repo, 'packages', 'astro-effect-ui', 'dist');
 const fixture = join(wrapper, 'test', 'compat', 'fixture');
 // The renderer's own pages, laid over the forwarding package's: slots and a runtime module.
 const rendererFixture = join(repo, 'packages', 'astro-effect-ui', 'test', 'compat', 'fixture');
+// A component library with Effect as a peer, installed as its own package.
+const library = join(repo, 'packages', 'astro-effect-ui', 'test', 'compat', 'library');
 const majors = process.argv.slice(2);
 if (majors.length === 0) majors.push('5', '6', '7');
 if (majors.some((major) => !['5', '6', '7'].includes(major)))
@@ -78,8 +81,33 @@ function qualify() {
               '@opsydyn/astro-foldkit': adapterArchive,
               '@opsydyn/astro-effect-ui': rendererArchive,
               effect: catalog.effect,
+              'compat-effect-ui-library': `file:${library}`,
             },
           }),
+        );
+        // The pages that use the library are written here: the fixture is typechecked in
+        // the workspace, where the library is not installed.
+        mkdirSync(join(site, 'src', 'apps', 'library'), { recursive: true });
+        writeFileSync(
+          join(site, 'src', 'apps', 'library', 'island.ts'),
+          `import { astroComponent } from '@opsydyn/astro-effect-ui/component';
+import { LibraryNote } from 'compat-effect-ui-library';
+
+export default astroComponent(LibraryNote);
+`,
+        );
+        writeFileSync(
+          join(site, 'src', 'pages', 'library.astro'),
+          `---
+import { LibraryHtml } from 'compat-effect-ui-library';
+import { Html } from 'effect/ui/html';
+
+import Note from '../apps/library/island';
+---
+
+<p id="one-effect">one-effect:{String(Html === LibraryHtml)}</p>
+<Note client:load text="From the library" />
+`,
         );
         run('bun', ['install', '--ignore-scripts', '--prefer-offline'], site);
         const lock = readFileSync(join(site, 'bun.lock'), 'utf8');
@@ -173,6 +201,22 @@ void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), a
         assert(
           !/<astro-slot>\s*<p>Static body/.test(slots) && !slots.includes('<astro-static-slot'),
           'A static slot kept its wrapper.',
+        );
+
+        // Effect UI lives inside `effect`. A library that loaded its own copy would hold
+        // other service keys than the renderer's, and its components would render nothing.
+        const libraryPage = readFileSync(join(site, 'dist', 'library', 'index.html'), 'utf8');
+        assert(
+          libraryPage.includes('one-effect:true'),
+          'The app and a component library loaded different copies of Effect.',
+        );
+        assert(
+          /<p data-library="note"[^>]*>From the library<\/p>/.test(libraryPage),
+          "A library's component was not rendered.",
+        );
+        assert(
+          !existsSync(join(site, 'node_modules', 'compat-effect-ui-library', 'node_modules')),
+          'The library installed its own dependencies.',
         );
 
         const greeter = readFileSync(join(site, 'dist', 'runtime', 'index.html'), 'utf8');

@@ -95,7 +95,9 @@ export function bridgeEvent(
     suppressClickDrift: true,
     canResizeNode: (node) => (node.kind === 'group' ? 'Group resizing is not shared yet' : null),
   });
-  const clean = { ...next, past: [], future: [] };
+  // An event that changes nothing keeps the editor it was given, so the host can keep
+  // its Model and skip the render. A pointer move with no gesture is the common case.
+  const clean = next === editor ? editor : { ...next, past: [], future: [] };
   const settled =
     (event.type === 'PointerReleased' &&
       isAuthoredGesture(editor.gesture) &&

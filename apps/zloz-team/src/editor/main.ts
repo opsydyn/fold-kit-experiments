@@ -57,7 +57,12 @@ import * as DiagramImport from '../likec4/board';
 import { requestLimit } from '../likec4/review';
 import * as Assessment from './assessment';
 import { bridgeEvent, isAuthoredGesture } from './bridge';
-import { boardWidths, historyMotion, historyVisibility } from './browser-signals';
+import {
+  boardWidths,
+  historyMotion,
+  historyVisibility,
+  surfacePointerTicks,
+} from './browser-signals';
 import { view as couplingView } from './coupling/effect-ui';
 import { Message as CouplingMessage, OutMessage as CouplingOutMessage } from './coupling/message';
 import * as Coupling from './coupling/model';
@@ -134,6 +139,13 @@ export const Props = Schema.Struct({
   nameRevision: Schema.optional(Schema.Number),
 });
 export type Props = typeof Props.Type;
+/** A pointer position in the canvas surface's own pixels. */
+const SurfacePoint = Schema.Struct({ x: Schema.Number, y: Schema.Number });
+/** Where a surface point lies on the board, for the cursor peers see. */
+const worldPoint = (viewport: EditorState['viewport'], pointer: typeof SurfacePoint.Type | null) =>
+  pointer === null
+    ? null
+    : { x: (pointer.x - viewport.x) / viewport.zoom, y: (pointer.y - viewport.y) / viewport.zoom };
 const Room = Schema.Struct({
   teamId: Schema.String,
   diagramId: Schema.String,
@@ -226,7 +238,6 @@ export const Model = Schema.Struct({
   socketSlot: SocketSlot,
   reconnectDelayMs: ReconnectDelay,
   peers: Schema.Array(Peer),
-  cursor: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
   error: Schema.String,
   emphasis: CanvasEmphasis,
   workshopLink: WorkshopLink,
@@ -268,7 +279,7 @@ export const Message = UiSchema.TaggedEnum({
     run: Schema.Number,
     reason: Schema.Literals(['lease', 'failure']),
   },
-  ObservedTick: { room: Room },
+  ObservedTick: { room: Room, pointer: Schema.NullOr(SurfacePoint) },
   ObservedBoardTitle: { title: BoardTitle },
   SucceededPresence: {
     room: Room,
@@ -765,7 +776,6 @@ export function init(raw: typeof Props.Type): Return<Model, Message> {
       socketSlot: 'a',
       reconnectDelayMs: 0,
       peers: [],
-      cursor: null,
       error: '',
       workshopLink: 'plain' as const,
       emphasis: props.startingView ?? 'c4',
@@ -1893,7 +1903,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
           model.feedMode === 'delta' ? [LoadSharedDiagram.make({ room, run: next.socketRun })] : [],
       };
     },
-    ObservedTick: ({ room }) => {
+    ObservedTick: ({ room, pointer }) => {
       if (!current(model, room) || model.connection._tag === 'Denied') return { model };
       return {
         model,
@@ -1904,7 +1914,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
               0,
               250,
             ),
-            cursor: model.cursor,
+            cursor: worldPoint(editor(model).viewport, pointer),
           }),
           ...(!isLiveConnection(model.connection) ||
           session(model).pending ||
@@ -2146,7 +2156,8 @@ export function update(model: Model, message: Message): Return<Model, Message> {
         model.role === 'viewer' ||
         model.queuedMove?._tag === 'Blocked' ||
         (state.pending !== null && !continuingMove);
-      const before = { ...editor(model), readOnly: locked };
+      const held = editor(model);
+      const before = held.readOnly === locked ? held : { ...held, readOnly: locked };
       const observed = base(model) ?? state.confirmed.document;
       const result = bridgeEvent(
         before,
@@ -2154,15 +2165,8 @@ export function update(model: Model, message: Message): Return<Model, Message> {
         observed,
         `${model.room.generation}-edge-${model.serial + 1}`,
       );
-      let next = { ...model, editor: result.editor };
-      if (event.type === 'PointerMoved')
-        next = {
-          ...next,
-          cursor: {
-            x: (event.point.x - before.viewport.x) / before.viewport.zoom,
-            y: (event.point.y - before.viewport.y) / before.viewport.zoom,
-          },
-        };
+      // The same editor back means nothing changed, and the same Model renders nothing.
+      let next = result.editor === held ? model : { ...model, editor: result.editor };
       if (
         (event.type === 'NodeDragStarted' || event.type === 'NodeSelected') &&
         result.editor.selectedNodes[0] !== before.selectedNodes[0]
@@ -3912,7 +3916,9 @@ export const subscriptions = ({ model }: { readonly model: Model }) => {
       model.connection._tag !== 'Denied' &&
       Subscription.make('board-peer-tick', roomKey(model.room), (key) => {
         const room = roomFromKey(key);
-        return Stream.tick(3000).pipe(Stream.map(() => Message.ObservedTick({ room })));
+        return surfacePointerTicks('shared-diagram-surface', 3000).pipe(
+          Stream.map((pointer) => Message.ObservedTick({ room, pointer })),
+        );
       }),
     hasUncommittedEdit(model) && unsavedChanges,
   ];

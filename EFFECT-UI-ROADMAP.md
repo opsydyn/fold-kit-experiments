@@ -118,7 +118,7 @@ What it means here:
 
 How much of the renderer the monorepo uses, compared with the FoldKit version: [assessment](docs/assessments/2026-12-03-renderer-leverage.md). The short answer is that the renderer's automatic work is all in use, most of what is new by choice would not pay here, and the avoidable cost is in our own views and reducers. A component per node is ruled out again, on production-build numbers this time.
 
-- [ ] **Stop the Teams board rendering on a hover move.** A pointer move with no gesture changes the editor's identity and the cursor in the Model, so the whole board view runs for no DOM change.
+- [x] **Stop the Teams board rendering on a hover move.** Done on 3 December. The bridge returns the editor it was given when an event changes nothing, and the handler then returns the same Model. The presence cursor left the Model: the three-second presence tick now samples the pointer's last position over the surface and converts it with the viewport at that moment, so a cursor under a still pointer follows a pan. A test holds a hover move to the same Model reference.
 - [ ] **Memoise Złóż edges.** They are about 58% of an unculled frame at 1,000 nodes and have no memo. A memo per edge needs no promise from hosts.
 - [ ] **Index edge endpoints by a Map, and set attributes with one `.attrs` call.**
 - [ ] **Memoise the assessment inspector's options.** One `<option>` per edge is rebuilt on every board render.

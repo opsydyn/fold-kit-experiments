@@ -74,7 +74,7 @@
   },
   "peerDependencies": {
     "@alchemy.run/domain": "2.0.0-beta.85",
-    "@opsydyn/foldkit-zloz": "1.0.0-next.5",
+    "@opsydyn/foldkit-zloz": "1.0.0-next.6",
     "alchemy": "2.0.0-beta.85",
     "effect": "^4.1.0"
   },

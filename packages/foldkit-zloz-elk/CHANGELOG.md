@@ -10,10 +10,9 @@
 
 ## [0.12.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-elk-v0.11.2...foldkit-zloz-elk-v0.12.0) (2026-12-03)
 
-
 ### Miscellaneous Chores
 
-* **foldkit-zloz-elk:** Synchronize foldkit-zloz versions
+- **foldkit-zloz-elk:** Synchronize foldkit-zloz versions
 
 ## [0.11.2](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-elk-v0.11.1...foldkit-zloz-elk-v0.11.2) (2026-11-30)
 

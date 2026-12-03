@@ -76,14 +76,13 @@
 
 ## [0.12.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.11.2...foldkit-zloz-v0.12.0) (2026-12-03)
 
-
 ### ⚠ BREAKING CHANGES
 
-* the packages need effect 4.2 and import Effect UI from effect/ui. A project on the separate @effect/ui package stays on the previous release.
+- the packages need effect 4.2 and import Effect UI from effect/ui. A project on the separate @effect/ui package stays on the previous release.
 
 ### Features
 
-* build for Effect UI inside effect, as effect/ui on Effect 4.2 ([#313](https://github.com/opsydyn/fold-kit-experiments/issues/313)) ([2019162](https://github.com/opsydyn/fold-kit-experiments/commit/20191621e813eaaf79eeee8e467d8d95a3cb49ef))
+- build for Effect UI inside effect, as effect/ui on Effect 4.2 ([#313](https://github.com/opsydyn/fold-kit-experiments/issues/313)) ([2019162](https://github.com/opsydyn/fold-kit-experiments/commit/20191621e813eaaf79eeee8e467d8d95a3cb49ef))
 
 ## [0.11.2](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.11.1...foldkit-zloz-v0.11.2) (2026-11-30)
 

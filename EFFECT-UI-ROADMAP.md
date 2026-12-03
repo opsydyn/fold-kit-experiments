@@ -1,6 +1,6 @@
 # Effect UI roadmap
 
-Last assessed 2 December 2026.
+Last assessed 3 December 2026.
 
 The snapshot assessed on 30 November is the baseline, in the monorepo and in the published packages. On 1 December Effect UI moved into the Effect monorepo as `effect/ui`, so that baseline is the last one the standalone repository will give: the next move is a migration, set out under [1 December assessment](#1-december-assessment). On 2 December Effect `4.2.0` was released with `effect/ui` in it, so the migration targets a tagged release and not a snapshot: see [2 December assessment](#2-december-assessment).
 
@@ -113,6 +113,19 @@ What it means here:
 
 - [ ] **Compare `effect-three` with `@effect/ui-three`, once it lands in Effect.** Deferred on 2 December: not to be revisited while [#11219](https://github.com/Effect-TS/effect/pull/11219) is an open proposal. When it is merged, read it against the core's ADRs and write down, per capability, whether ours matches, differs or is ahead, and decide what would move onto the upstream host. `effect-three` work carries on as planned in the meantime. [effect-three roadmap](docs/effect-three/ROADMAP.md)
 - [x] **Run the SVG check in Firefox and WebKit on `4.2.0`.** Passed on 2 December in CI's browser job, in Chromium, Firefox and WebKit, with the patch deleted, on [#301](https://github.com/opsydyn/fold-kit-experiments/pull/301) and again on `main`.
+
+### 3 December assessment
+
+How much of the renderer the monorepo uses, compared with the FoldKit version: [assessment](docs/assessments/2026-12-03-renderer-leverage.md). The short answer is that the renderer's automatic work is all in use, most of what is new by choice would not pay here, and the avoidable cost is in our own views and reducers. A component per node is ruled out again, on production-build numbers this time.
+
+- [ ] **Stop the Teams board rendering on a hover move.** A pointer move with no gesture changes the editor's identity and the cursor in the Model, so the whole board view runs for no DOM change.
+- [ ] **Memoise Złóż edges.** They are about 58% of an unculled frame at 1,000 nodes and have no memo. A memo per edge needs no promise from hosts.
+- [ ] **Index edge endpoints by a Map, and set attributes with one `.attrs` call.**
+- [ ] **Memoise the assessment inspector's options.** One `<option>` per edge is rebuilt on every board render.
+- [ ] **Hoist the group workbench's policy closures.** With protection on, the plan cache misses and the plan runs twice a frame again.
+- [ ] **Add the guard rails.** Upstream's `expectLazyReused` in the Zloz and Teams tests, string keys for the four boolean-keyed memos, the explore histogram memo, and a check that a build holds `effect/ui`'s production module.
+- [ ] **Teams canvas as a child component.** Only after the first and fourth items, and after measuring again.
+- [ ] **Measure pointer moves per frame in a browser.** It decides whether rendering per microtask costs anything during a drag.
 
 ## Independent experiments
 

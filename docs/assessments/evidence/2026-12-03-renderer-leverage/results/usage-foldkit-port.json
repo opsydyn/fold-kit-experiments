@@ -1,0 +1,312 @@
+{
+  "area": "What FoldKit gave us, and what the port to Effect UI changed structurally",
+  "summary": "The port is mostly a faithful rename: one component per island where FoldKit had one runtime per island, the same pure update, the same commands, subscriptions and mount streams, and 13 of the Teams editor's 14 memo slots carried over. Zloz's node memo got better: always on and hitting during drags, where the FoldKit package caches only hit when idle or panning. Three things got structurally worse. The two coarse memos above the node list were dropped (Teams `sharedCanvas`, package `nodeViewCache`), as was the explore histogram memo. FoldKit rendered at most once per animation frame; Effect UI flushes per microtask. Independent memo slots became one first-argument-keyed store, which caused the boolean-key collisions (L1). Flattening submodels cost nothing in rendering: `h.submodel` never skipped a view. Beyond FoldKit, today's code uses shared Atoms across three Teams islands and the test hosts, and nothing else by choice. L1, L2, L3 confirmed; L5 predates the port.",
+  "answers": [
+    {
+      "question": "1. What was FoldKit's runtime?",
+      "answer": "VERIFIED. One runtime per container: our Astro package built one `makeApplication` per island and embedded it, or hydrated a page. Virtual DOM: a vendored snabbdom with attributes, class, dataset, listeners, props and style modules. Diff: `sameVnode` by key and selector, two-ended keyed walk with a key-to-index map, no LIS. Model compared by reference; a change schedules one render per `requestAnimationFrame`. Memo: `createLazy` (one closure slot) and `createKeyedLazy` (map, evicting by default). `h.submodel` maps messages. Subscriptions: a record of entries restarted by `switchMap` when schema-equivalent dependencies change. Commands: forked into the runtime scope. Mounts: `Mount.define`/`defineStream` with `OnMount`. It also had hydration, DevTools, story and scene test tooling.",
+      "evidence": [
+        "FK = scratch/foldkit-pkg/package/dist",
+        "FK/vdom.js:4,13-21 (snabbdom modules)",
+        "FK/snabbdom/init.js:6,373-433,448 (sameVnode, keyed walk, same-vnode shortcut)",
+        "FK/runtime/runtime.js:265-286 (update, reference compare, scheduleRenderFrame), :262 (command fork)",
+        "FK/runtime/renderer.js:487-504 (requestAnimationFrame)",
+        "FK/html/lazy.js:157-163,225-233",
+        "FK/runtime/subscriptionFibers.js:22-46",
+        "FK/mount/index.js:13,90-94",
+        "fe2cb8f9:packages/astro-foldkit/src/client.ts:186-190,244-247,281-299"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. Did FoldKit skip work for unchanged parts of a view, and was h.submodel a render boundary?",
+      "answer": "VERIFIED. Two levers only. An update returning the same Model reference scheduled no render. `createLazy`/`createKeyedLazy` returned the cached vnode when the function, dispatch frame and every argument were `===`, and snabbdom's `oldVnode === vnode` check then skipped the subtree's diff. Otherwise the whole view ran from the root every frame. `h.submodel` was a message-mapping boundary only: it called the child `view(config.model, ...)` unconditionally on every parent render and wrapped the result with a destroy hook. It skipped work only if the child view itself returned a memoised vnode. Slots were independent closures, and keyed entries under a cached parent were restored on a hit, so nested memos composed.",
+      "evidence": [
+        "FK/runtime/runtime.js:279-286",
+        "FK/html/lazy.js:21-31 (argsEqual), :67-73 (hit test), :84-87 (restore on hit), :157-163",
+        "FK/snabbdom/init.js:448",
+        "FK/html/submodel.js:206,214 (view always called), :162-167"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. Memo audit: counts before and after, dropped sites, new sites.",
+      "answer": "VERIFIED. fe2cb8f9, lines matching `createLazy|createKeyedLazy`: zloz-team 25 (main 15, connections 3, nodes 3, ports 4), zloz-demo 2, web explore 2, foldkit-zloz 5; 34 total. Today `h.lazy(` lines: zloz-team 18, zloz-demo 1, foldkit-zloz 4, web 0; 23, plus 2 in experiments. Dropped with no counterpart: Teams `sharedCanvas` (whole canvas), explore `histogramSlot` (L3 confirmed), package `nodeViewCache` (whole node layer, used by zloz-demo). Changed grain: Teams' one-slot-per-node whole shell and the demo's body caches became four per-part package lazies. New: `cameraButton` (2 sites), `addNodeButton`, and the package's notation, title, port and resize lazies. L1 and L2 confirmed.",
+      "evidence": [
+        "fe2cb8f9:apps/zloz-team/src/editor/main.ts:2393,3614 (sharedCanvas) vs apps/zloz-team/src/editor/main.ts:3466 (direct call)",
+        "fe2cb8f9:apps/web/src/apps/explore/view.ts:18,90 vs apps/web/src/apps/explore/view.ts:84; geometry still cached at apps/web/src/apps/explore/charts.ts:104-105",
+        "388008b3:packages/foldkit-zloz/src/foldkit.ts:1795-1812 (nodeViewCache); fe2cb8f9:apps/zloz-demo/src/editor/view.ts:199,4033",
+        "fe2cb8f9:apps/zloz-team/src/editor/nodes-view.ts:132-135",
+        "apps/zloz-team/src/editor/main.ts:2611,2624,3362 (new sites)",
+        "L1: apps/zloz-team/src/editor/main.ts:2628,3156,3430,3657 with node_modules/effect/src/ui/View.ts:2266-2279",
+        "L2: packages/foldkit-zloz/src/effect-ui-nodes.ts:140,210"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. Side by side: Teams editor and Zloz canvas adapter.",
+      "answer": "Teams, same shape: one Model, one Message union, a pure `update` returning model and commands (now wrapped by `$.set(...).run(...)`), 17 then 18 commands, the same Zloz options including `viewportCulling: true`. Changed: a FoldKit Document program became `Html.component` with props; cross-island title and motion moved to shared Atoms; the board-import `h.submodel` was flattened; `sharedCanvas` went. Zloz adapter, same shape: one stateless view function taking `h`, state and options; the same culling; the same `bindInput` behind a mount stream. Changed: a 2,647-line file became about twenty modules; opt-in host caches that hit only when idle or panning became always-on per-part `h.lazy`; attribute arrays became builder chains. L6: `Got*` survives in 8 files as hand-wrapped messages; upstream docs never use it.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:3927-3963 (component, reads, update wrapper); fe2cb8f9:apps/zloz-team/src/editor/main.ts:3110-3115 (h.submodel), :3991 (subscriptions)",
+        "apps/zloz-team/src/board-title.ts:16; apps/zloz-team/src/board-motion.ts:16",
+        "fe2cb8f9 main.ts:2528 and today main.ts:2550 (viewportCulling)",
+        "388008b3:packages/foldkit-zloz/src/foldkit.ts:1537 (zlozView), :1780-1797 (cache conditions), :2201 (OnMount) vs packages/foldkit-zloz/src/effect-ui.ts:227,255,462",
+        "388008b3:packages/foldkit-zloz/src/mount.ts:27 vs packages/foldkit-zloz/src/effect-ui-input.ts:8-18",
+        "apps/zloz-team/src/editor/main.ts:3599 (GotCouplingMessage wrapper); grep -rl 'Got[A-Z]' node_modules/effect/ai-docs/src/90_ui returns 0 files"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. What did we have under FoldKit that we no longer have, and what is new? Is each new capability used?",
+      "answer": "Lost: one render per animation frame; per-property style and per-token class writes; independent memo slots that compose when nested; typed submodel message boundaries. Not new: server rendering, hydration, DevTools and test tooling all existed in FoldKit 0.171. New and automatic, so used everywhere: delegated events, LIS keyed moves, dirty-instance rendering. New and used by choice: shared Atoms (`UiAtom.share` plus `reads` in three Teams islands) and the test hosts (26 import lines). New and unused: child component render boundaries and props equality inside an island, bound children, slots, Feature, Virtualizer. `h.id` appears in 4 app files and none in foldkit-zloz (L7 first half confirmed). Query and tracing usage: pattern matches only, INFERRED.",
+      "evidence": [
+        "FK/runtime/renderer.js:487-504; FK/snabbdom/style.js:44-90; FK/snabbdom/class.js:37-70; FK/html/lazy.js:157-163",
+        "FK directory listing: hydrate.js, devTools/, story/, scene/, test/; fe2cb8f9:packages/astro-foldkit/src/client.ts:190,247",
+        "apps/zloz-team/src/editor/main.ts:3934-3944; apps/zloz-team/src/board-title.ts:16",
+        "git grep at HEAD over apps and packages, non-test: 'Component\\.(child|childMany|lazy|slot)' 0 files, 'Feature\\.' 0, 'Virtualizer' 0, 'UiAtom\\.' 2, 'reads:' 5, 'h\\.id\\(' 4 (apps/web x3, apps/zloz-team/src/editor/coupling/effect-ui.ts)",
+        "import lines: 14 from 'effect/ui/testing', 12 from 'effect/ui/html/testing'"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "6. Is there any place where the port made rendering structurally worse?",
+      "answer": "Yes, six, none measured in a browser. (1) Teams `sharedCanvas` dropped: every Model change, including an inspector keystroke, now re-runs `canvasView`. (2) The package's whole-node-layer memo is gone, so idle and pan frames walk every mounted node. (3) Explore's histogram is rebuilt on each hover render. (4) Class and style are whole-attribute writes. (5) Rendering moved from once per animation frame to once per microtask flush, and Zloz drag input arrives through a mount stream with no frame coalescing. (6) Memo slots share one store keyed by first argument, so four boolean-keyed Teams sites collide. Flattened submodels are not on this list: they never skipped rendering. L5 is not a port regression: `Schema.Unknown` was there before.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:3466, :2508-2534 (fresh editor object, resolveConnectionList over all edges per call)",
+        "packages/foldkit-zloz/src/effect-ui.ts has no 'lazy' match; 388008b3:packages/foldkit-zloz/src/foldkit.ts:1795-1812",
+        "apps/web/src/apps/explore/view.ts:84",
+        "node_modules/effect/src/ui/html/Html.ts:1169-1179,1207-1216 (from r-reconcile.json items[5]); FK/snabbdom/style.js:44-90",
+        "FK/runtime/renderer.js:487-504; packages/foldkit-zloz/src/effect-ui-input.ts:8-18; packages/foldkit-zloz/src/input.ts:212,224,1028 (the only requestAnimationFrame uses: pan and fit)",
+        "node_modules/effect/src/ui/View.ts:2266-2279",
+        "fe2cb8f9:apps/zloz-demo/src/editor/main.ts:16 (Schema.Unknown predates the port); Schema.Unknown count in Teams main.ts is 17 before and after"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "7. Overall: how much of what Effect UI offers beyond FoldKit does today's code actually use?",
+      "answer": "Little by choice, a fair amount by default. Every island gets delegated events, LIS keyed moves and per-instance dirty tracking for free, but with one component per island those are worth about what FoldKit's one runtime per island gave. `h.lazy` is used as a direct replacement for `createLazy`, slightly less completely than before in Teams and web, and better in the Zloz package. The deliberate uses of new capability are shared Atoms across three Teams islands and the test hosts. Component boundaries, structural props equality, bound children, slots, Feature and Virtualizer are unused in apps and packages. The code is FoldKit-shaped code on a different kernel, INFERRED from the counts above.",
+      "evidence": [
+        "Counts in answers 3 and 5",
+        "apps/zloz-team/src/editor/main.ts:3927-3963 (one component, external update and view)",
+        "apps/zloz-demo/src/editor/main.ts:80 (one component)"
+      ],
+      "certainty": "inferred"
+    }
+  ],
+  "leads": [
+    {
+      "id": "port-coarse-canvas-memo-dropped",
+      "title": "The memo above the node list was dropped in Teams and in the Zloz package",
+      "kind": "regression from FoldKit",
+      "claim": "At fe2cb8f9 the Teams view called `sharedCanvas(canvasView, [h, currentEditor, canvasDisabled, peers, ...])`, so a message that changed none of ten arguments skipped the whole canvas. Today `canvasView(...)` is called directly, so every Teams Model change runs the Zloz surface view, a culling pass and `resolveConnectionList` over all edges. The package's `nodeViewCache` (whole node layer, one comparison when idle or panning, used by zloz-demo) also has no counterpart.",
+      "evidence": [
+        "fe2cb8f9:apps/zloz-team/src/editor/main.ts:2393,3614-3625",
+        "apps/zloz-team/src/editor/main.ts:3466-3477, 2508-2534",
+        "388008b3:packages/foldkit-zloz/src/foldkit.ts:1780-1812",
+        "fe2cb8f9:apps/zloz-demo/src/editor/view.ts:199,4033",
+        "commit c2186334 dropped it; its message has no body"
+      ],
+      "benefit": "An inspector keystroke, panel toggle or command-status change would stop costing a drag frame's worth of view work (on record with culling at 1,000 nodes: 196 lazy calls, 475 elements built, 279 rebuilt).",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "git show of both versions of main.ts and of foldkit.ts at 388008b3; grep for 'lazy' in today's effect-ui.ts (no match). Cost per unrelated message not measured.",
+      "confidence": "high"
+    },
+    {
+      "id": "port-raf-to-microtask",
+      "title": "FoldKit rendered at most once per animation frame; Effect UI flushes per microtask",
+      "kind": "regression from FoldKit",
+      "claim": "FoldKit's `scheduleRenderFrame` called `requestAnimationFrame`, so N messages in a frame gave one view and one patch. Effect UI flushes each tree on a microtask. Zloz drag input reaches the Model through `Mount.makeStream` and `bindInput`, which uses `requestAnimationFrame` only for pan and fit, so nothing coalesces drag moves, wheel input or peer traffic to one render per frame.",
+      "evidence": [
+        "FK/runtime/renderer.js:487-504; FK/runtime/runtime.js:279-286",
+        "packages/foldkit-zloz/src/effect-ui-input.ts:8-18",
+        "packages/foldkit-zloz/src/input.ts:212,224,1028",
+        "r-kernel.json answers[0]: kernel.ts:731-794, 844-856 (microtask flush)"
+      ],
+      "benefit": "Knowing whether two or more renders land in one frame during a drag or under peer traffic decides whether input-side frame coalescing is worth adding.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Read the FoldKit renderer and runtime; read the Zloz input mount; grepped input.ts for requestAnimationFrame and getCoalescedEvents. Whether multiple renders per frame occur in a browser was not observed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "port-zloz-node-memo-better",
+      "title": "Zloz's per-node memo is better than under FoldKit during drags and selection",
+      "kind": "already good",
+      "claim": "The FoldKit adapter's caches were opt-in and hit only when the gesture was idle or pan with no context menu; a drag rebuilt every mounted node body. Teams' own per-node slot took `state.selectedNodes` as an argument, so any selection change missed every node. Today's package lazies are always on, take a per-node `selected` boolean and hit during drags (on record: 4,000 calls, 0 misses per frame).",
+      "evidence": [
+        "388008b3:packages/foldkit-zloz/src/foldkit.ts:1780-1797",
+        "fe2cb8f9:apps/zloz-team/src/editor/nodes-view.ts:132-140",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:87,91-99,198-214"
+      ],
+      "benefit": "No action. The remaining gap is the unmemoised wrapper elements per node, which culling bounds.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read the cache conditions in the old adapter, the old Teams slot arguments and today's lazy arguments.",
+      "confidence": "high"
+    },
+    {
+      "id": "port-bool-lazy-keys",
+      "title": "L1 confirmed: four boolean-keyed h.lazy sites share two cache keys",
+      "kind": "defect",
+      "claim": "`h.lazy` keys its per-instance store by `args[0]` alone. In the one TeamsBoard instance, `boardControlsView(toolsOpen,...)`, `svgLauncherView(exportDocument !== undefined)`, `overviewToggleView(minimap != null,...)` and `iconPickerToggleView(model.icons.open,...)` use boolean first arguments. The first call per boolean value keeps the key; a later call with the same value is rebuilt every render and never stored. With four sites and two keys at least two miss on every render. FoldKit's separate slots could not collide.",
+      "evidence": [
+        "node_modules/effect/src/ui/View.ts:2266-2279 (key, and 'A key an earlier call of this render took stays theirs'), :2130-2133 (documented)",
+        "apps/zloz-team/src/editor/main.ts:3156,3430,2628,3657",
+        "apps/zloz-team/src/editor/main.ts:3362 with :2500 (`_key: 'add-node'` shows the fix pattern already in use)"
+      ],
+      "benefit": "Restores four small memos with a distinct string first argument each. The saved work is a few buttons per render.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the lazy implementation and each call site. Not run; which sites lose depends on state and evaluation order.",
+      "confidence": "high"
+    },
+    {
+      "id": "port-lazy-nesting-goes-cold",
+      "title": "Nested h.lazy does not compose inside one instance, unlike createLazy",
+      "kind": "regression from FoldKit",
+      "claim": "Each view run calls `lazies.begin()` and `lazies.end()`, and `end()` deletes every entry not used in that render. When an outer `h.lazy` hits, the inner calls are not made, so their entries are deleted and the next outer miss rebuilds everything inside. FoldKit slots lived in closures and keyed entries under a cached parent were restored on a hit. Restoring `sharedCanvas` as a plain outer `h.lazy` would therefore cool the per-node caches after every hit.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:4864-4868",
+        "node_modules/effect/src/ui/View.ts:2172-2192, 2269-2274",
+        "FK/html/lazy.js:84-87,157-163"
+      ],
+      "benefit": "Rules out the obvious one-line fix for the canvas memo; a component boundary, which has its own store, is the mechanism that composes.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read both implementations. No nested lazy exists in today's code (the notation and title lazies are both called at the outer level), so nothing is affected now. Not probed.",
+      "confidence": "medium"
+    },
+    {
+      "id": "port-explore-histogram-memo",
+      "title": "L3 confirmed: explore lost its histogram memo, partly mitigated",
+      "kind": "regression from FoldKit",
+      "claim": "At fe2cb8f9 `histogramSlot(renderHistogram, [h, model.brushed, brush])` reused the histogram vnode across hover renders. Today the view calls `plotChart(h, histogram(model.brushed), ...)` inline, so each hover render rebuilds and diffs the histogram's nodes. The geometry is still cached by a four-entry map, so only node construction and diff returned.",
+      "evidence": [
+        "fe2cb8f9:apps/web/src/apps/explore/view.ts:17-22,90",
+        "apps/web/src/apps/explore/view.ts:84-92",
+        "apps/web/src/apps/explore/charts.ts:72-74,104-105",
+        "commit 4c359f31"
+      ],
+      "benefit": "One `h.lazy(renderHistogram, model.brushed, brushPixels)` would restore it; `brushed` must not be shared as a first argument with another lazy.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "git show of the old view, read of today's view and the chart cache. Histogram node count and hover cost not measured.",
+      "confidence": "high"
+    },
+    {
+      "id": "port-submodel-flatten-nonissue",
+      "title": "Flattening h.submodel sites lost no render skipping",
+      "kind": "non-issue",
+      "claim": "FoldKit's `h.submodel` called the child's view on every parent render and only wrapped the result for message routing, so the flattened sites (Teams board import, zloz-demo workbench) render as much as they did before. What was lost is the typed message-universe boundary; the `Got*` wrappers that remain in 8 files do that by hand.",
+      "evidence": [
+        "FK/html/submodel.js:206,214",
+        "fe2cb8f9:apps/zloz-team/src/editor/main.ts:3110-3115",
+        "fe2cb8f9:apps/zloz-demo/src/editor/main.ts:80,101-105",
+        "apps/zloz-team/src/editor/main.ts:3599"
+      ],
+      "benefit": "Removes 'we flattened submodels' from the list of suspected rendering regressions. Turning these into child components would be a gain over FoldKit, not a restoration.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read submodel.js and the old and new call sites.",
+      "confidence": "high"
+    },
+    {
+      "id": "port-group-title-memo",
+      "title": "L2 confirmed: a group node with a header never hits its title memo",
+      "kind": "defect",
+      "claim": "`h.lazy(nodeTitle, ...)` receives `header ? { ...shell?.title?.style, ...header } : shell?.title?.style`. `header` is set only for group nodes, and when it is, the spread allocates a new object each render, so `sameArgs` fails with `===` and the title is rebuilt every render for each such node.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:140,198-214",
+        "node_modules/effect/src/ui/View.ts:2269 (sameArgs)"
+      ],
+      "benefit": "Passing the header's fields as primitives, or a cached merged object, restores the memo. Only group nodes are affected, so the saving is small.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the call site and the comparison. `resolveHeader`'s return for a header-less group was not read. The 0-miss measurement on record used plain nodes.",
+      "confidence": "high"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "Memo sites at fe2cb8f9",
+      "variant": "lines matching createLazy|createKeyedLazy, non-test, apps and packages",
+      "metric": "matching lines per workspace",
+      "value": "zloz-team 25 (main.ts 15, connections-view 3, nodes-view 3, ports-view 4); zloz-demo 2; web explore 2; foldkit-zloz 5 (foldkit.ts 2, node-body-cache.ts 3); total 34",
+      "note": "Counts include imports, type uses and comments. Distinct slots: Teams main.ts 14, plus one keyed map and two per-node slot families; explore 1; demo 1 plus 5 body caches."
+    },
+    {
+      "case": "Memo sites today",
+      "variant": "lines matching h.lazy(, non-test",
+      "metric": "matching lines per workspace",
+      "value": "zloz-team 18 (main.ts 16, native-connections 1, native-node-shell 1); zloz-demo 1; foldkit-zloz 4 (nodes 2, ports 1, resize 1); web 0; experiments 2; total 25",
+      "note": "createLazy and createKeyedLazy: 0 matches today."
+    },
+    {
+      "case": "Teams main.ts memo slots",
+      "variant": "fe2cb8f9 against today",
+      "metric": "slots carried / dropped / new",
+      "value": "13 carried, 1 dropped (sharedCanvas), 3 new (cameraButton x2, addNodeButton)",
+      "note": "14 slots before, 16 call sites now."
+    },
+    {
+      "case": "Teams editor main.ts",
+      "variant": "fe2cb8f9 against today",
+      "metric": "lines; command definitions; Schema.Unknown; h.submodel sites",
+      "value": "4,167 to 3,963 lines; 17 to 18; 17 to 17; 1 to 0",
+      "note": "grep counts of matching lines."
+    },
+    {
+      "case": "Zloz view adapter",
+      "variant": "388008b3 foldkit.ts against today's effect-ui.ts",
+      "metric": "lines in the entry file",
+      "value": "2,647 against 698 (plus about twenty effect-ui-*.ts modules)"
+    },
+    {
+      "case": "Effect UI feature use, apps and packages, non-test",
+      "variant": "git grep -l at HEAD",
+      "metric": "files matching",
+      "value": "Html.component 90; .key( 114; .onMount( 56; Subscription.make 20; Command.make 43; h.lazy( 7; reads: 5; h.id( 4; UiAtom. 2; child, childMany, lazy or slot on Component 0; Feature. 0; Virtualizer 0",
+      "note": "Pattern counts, not verified file by file."
+    },
+    {
+      "case": "Zloz drag frame at 1,000 nodes with culling (on record, not re-measured)",
+      "variant": "1440 by 900 surface",
+      "metric": "lazy calls / elements in view / elements rebuilt",
+      "value": "196 / 475 / 279",
+      "note": "From the established results. This is roughly what each unrelated Teams message now costs without sharedCanvas."
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "Restoring sharedCanvas as a plain outer h.lazy around canvasView",
+      "why": "An outer hit deletes the inner per-node entries at the end of that render (View.ts:2177-2192), so the first render after it rebuilds every mounted node. It works, but alternating peer traffic and drags would thrash it. A component boundary is the mechanism that composes; measure the cost of the missing memo first."
+    },
+    {
+      "what": "Reintroducing submodel-style boundaries for rendering reasons",
+      "why": "FoldKit's h.submodel never skipped a view (submodel.js:206,214), so nothing was lost. The only reason to split would be Effect UI's own render boundary, which is a new gain to be judged on measurement."
+    },
+    {
+      "what": "Re-adding a whole-node-layer memo to the Zloz package",
+      "why": "With culling the per-frame walk is about 196 lazy comparisons at 1,000 nodes, and it would be subject to the same nested-eviction rule. The FoldKit version was opt-in and only zloz-demo used it."
+    },
+    {
+      "what": "Chasing FoldKit's per-property style and per-token class writes",
+      "why": "Whole-attribute writes are how the DOM host works and cannot be changed from our code. The cost per moved node is unmeasured, and with culling only a few hundred elements are touched per frame."
+    },
+    {
+      "what": "Treating Schema.Unknown in the editor Models (L5) as a migration regression",
+      "why": "It was there at fe2cb8f9 (zloz-demo main.ts:16; 17 occurrences in Teams main.ts before and after). It is a pre-existing modelling choice, not something the port lost."
+    }
+  ],
+  "open_questions": [
+    "What does one unrelated Teams message (an inspector keystroke) cost now that canvasView is not memoised, in a production build in a browser? Not measured.",
+    "Do two or more renders land in one animation frame during a Zloz drag, wheel zoom or under peer traffic? It depends on browser event delivery and on how mount-stream messages are flushed; needs a browser trace.",
+    "Why sharedCanvas was dropped: commit c2186334 has no message body. The nested-eviction rule is a plausible reason, INFERRED.",
+    "If the canvas became a child component with EditorState as a prop, what would deep structural props equality cost on a 1,000-node graph each drag frame? Not examined here.",
+    "L4 (whether deployed bundles resolve the production condition) is outside this area and was not checked.",
+    "L7: confirmed that no file in packages/foldkit-zloz calls `h.id(`; the README half of the lead was not read, and a helper named other than `h` would escape the grep.",
+    "L6: upstream's ai-docs contain no `Got[A-Z]` name at all; I found no explicit statement that the prefix is retired.",
+    "The Query and tracing usage counts are pattern greps (3 and 17 files) and were not verified to be effect/ui APIs."
+  ]
+}

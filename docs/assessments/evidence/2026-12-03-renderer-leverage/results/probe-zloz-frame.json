@@ -1,0 +1,423 @@
+{
+  "area": "Where the time goes in a real Zloz frame on Effect UI 4.2.0, and what finer memoisation could still save",
+  "summary": "Production build, real Zloz surface, 1,000 nodes. With culling off a drag frame is 29 ms: editor update 0.8 ms (3%), building the view 25 ms (86%), renderer patch 3 ms (11%). With culling on, as Teams runs, it is 2.3 ms, a third of it update. Pan and selection frames cost the same as a drag because the whole view is rebuilt.\n\nThe \"5 rebuilt wrappers per node\" is wrong: it is 1 node wrapper per node plus 4 elements per edge. Edges are about 60% of the unculled frame and have no memo. A whole-node h.lazy hits 999 of 1,000 only if the host's options object is stable; every host builds it inline, so it would miss every time. Node plus edge memo measured 2.1 ms unculled (\u221293%) and 1.4 ms culled (\u221237%). The FoldKit adapter had an opt-in node-layer memo that was not ported. Browser layout and paint were not measured.",
+  "answers": [
+    {
+      "question": "1. Split a node drag frame at 1,000 nodes (and 100) into editor update, view build and renderer patch, production build, culling off and on.",
+      "answer": "Median of 5 runs of 30 frames after 15 warm-up frames. 1,000 nodes, culling off: update 0.81 ms (3%), view 25.2 ms (86%), patch 3.2 ms (11%), total 29.2 ms. Culling on: 0.76 (33%), 1.36 (59%), 0.18 (8%), total 2.3 ms. 100 nodes off: 0.14 / 1.97 / 0.28 = 2.4 ms (6/82/12%). On: 0.13 / 0.91 / 0.19 = 1.2 ms (11/74/16%). Separation: timers around updateEditor and around graphSurface plus View.toNode; patch is the remainder minus the remainder of a control frame whose view returns last frame's node, which removes 1.3 to 4.4 ms of TestHost settle overhead. Browser layout and paint are excluded.",
+      "evidence": [
+        "probes/p11-zloz-frame-split.ts (MODE=time, bun --conditions=production)",
+        "packages/foldkit-zloz/src/editor.ts:1450-1497 (drag branch of PointerMoved)",
+        "packages/foldkit-zloz/src/effect-ui.ts:227-520 (graphSurface)",
+        "Control rows: 'idle (no render)' rest 3.95 ms and 'drag, view frozen' rest 4.42 ms at 1,000 nodes culling off; 1.35 and 1.40 ms culling on"
+      ],
+      "certainty": "verified (bun/JSC on the test host; not a browser)"
+    },
+    {
+      "question": "2. The same split for a pan frame and for a selection change.",
+      "answer": "1,000 nodes. Pan: culling off update 0.01, view 24.9, patch 2.9 = 27.8 ms; on 0.01 / 1.51 / 0.12 = 1.6 ms. Selection change: off 0.01 / 24.9 / 3.0 = 27.9 ms; on 0.01 / 1.55 / 0.15 = 1.7 ms. 100 nodes: pan 2.4 ms off, 1.15 on; selection 2.3 off, 1.13 on. The update is constant-time for both, yet the frame costs what a drag costs because the whole view is rebuilt: a pan emits 1 host operation (the world transform) and rebuilds 5,002 element nodes; a selection change emits 2 and misses 2 nodeTitle memos.",
+      "evidence": [
+        "packages/foldkit-zloz/src/editor.ts:1383-1391 (pan only replaces viewport)",
+        "packages/foldkit-zloz/src/effect-ui.ts:465-469 (world transform style)",
+        "p11 MODE=count, COUNT=1000 CULL=0: pan lazyCalls 4000, misses 0, newElements 5002, host ops 1; selection misses 2 (nodeTitle argument 4), host ops 2"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. What are the roughly 5 elements per node that are rebuilt every frame, and which of their inputs change for a node that did not move?",
+      "answer": "The premise is wrong. Of 5,002 rebuilt elements at 1,000 nodes, 1,000 are node wrappers (div.zloz-ui-node, one per node); 3,996 are edges, four per edge (keyed g, inner g, stroke path, hit path); 6 are surface, world, svg, defs, marker and marker path. Title, width button and both ports are h.lazy hits (4 per node, 0 misses). For an unmoved node no wrapper input changes: node identity, selected, collapsed, dropTarget and selecting are all equal. It is rebuilt only because nodeView takes the whole editor and options objects. For an unmoved edge nothing changes either.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:78-85 (signature), 152-253 (wrapper), 198-215 (title lazy)",
+        "packages/foldkit-zloz/src/effect-ui-resize.ts:39-48 (width button lazy)",
+        "packages/foldkit-zloz/src/effect-ui-ports.ts:132-150 (socket lazy)",
+        "packages/foldkit-zloz/src/effect-ui-edges.ts:58-80 (four elements per edge, no memo)",
+        "p11 MODE=count newByKind at 1,000 culling off: div.zloz-ui-node x1000; g#edge x999; g x999; path x1999; surface, world, svg, defs, marker x1 each. Culling on: node x49, edge g x56"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. Whole node behind one h.lazy keyed on the node: does it hit for unmoved nodes, what blocks it, and what does a frame cost then?",
+      "answer": "It hits only when the options object is stable. Variant: one h.lazy per node taking a key string, the node, per-node scalars read from the editor, and options. Stable options: 1 miss per frame (the moved node), 999 hits; 29.2 to 17.3 ms culling off (\u221241%), 2.30 to 1.92 ms on (\u221217%); same tree signature and 6 host operations. Options built inline per render, as Teams does: 1,000 misses and 31.0 ms, worse than today. Blockers: the editor parameter, options identity, and consumer callbacks that take editor.graph or close over host state. A child component's props would meet the same blockers (inferred).",
+      "evidence": [
+        "probes/zloz-nodes-variant.ts (copy of effect-ui-nodes.ts plus wholeNode)",
+        "p11 MODE=count VARIANT=whole: lazyCalls 1004, misses 1 ('wholeNode: argument(s) 1 changed'); STABLE=0: misses 1000 ('argument(s) 13 changed')",
+        "apps/zloz-team/src/editor/main.ts:2542-2590 (options literal with inline policy, renderPort, renderNodeShell closures)",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:119-125 (policy callbacks receive editor.graph)",
+        "treeSignature 1759727175 for today and both memo variants"
+      ],
+      "certainty": "verified for the probe configuration; inferred for child-component props"
+    },
+    {
+      "question": "5. Lead L2: on a fixture with group headers, does the nodeTitle memo miss every frame?",
+      "answer": "Confirmed. On the 1,000-node nested fixture (20 groups) with one stable groupHeader spec per group, nodeTitle misses 20 times per drag frame and per pan frame, all 'argument 10 changed': the style object, a fresh spread over the fresh object resolveHeader returns. Control without groupHeader: 0 misses. With culling: 1 per frame. At 100 nodes: 2. The cost is 20 title buttons out of about 4,866 rebuilt elements, so negligible. A grep of apps/*/src found no host passing groupHeader to graphSurface.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:140, 210 (spread), 257-272 (resolveHeader returns a new object)",
+        "p11 MODE=count NESTED=1 HEADER=1: lazyCalls 3940, misses 20, 'nodeTitle: argument(s) 10 changed x20'; HEADER=0: misses 0; CULL=1: 1; COUNT=100: 2"
+      ],
+      "certainty": "verified (miss counts); inferred (no app uses the option)"
+    },
+    {
+      "question": "6. Does the editor preserve object identity for unchanged nodes, edges and ports during a drag, a pan and a remote change?",
+      "answer": "Yes. Drag: 1 node object per frame (the moved one), 0 edges, 0 port arrays or ports; graph.nodes is a new array, graph.edges the same array, routes a new empty array each frame. Pan: 0. Selection: 0. Remote change in Teams: shareFrame keeps equal subtrees, so one moved node gives 1 new node object and one appended node gives 1; the control without shareFrame gives 1,000. One weakness: arrays are paired by index, so deleting node 500 of 1,000 gives 499 nodes and 498 edges new identities, once.",
+      "evidence": [
+        "packages/foldkit-zloz/src/editor.ts:423-442 (move maps gesture.before.nodes, spreads only moving nodes), 1497 (routes: [])",
+        "apps/zloz-team/src/editor/share-frame.ts:18-41 (equal, retain by index)",
+        "apps/zloz-team/src/editor/main.ts:804-809 (install calls shareFrame), 907-954 (graph installed into the editor)",
+        "p11 MODE=count: drag nodeObjectsChanged 1, edgeObjectsChanged 0, portArraysChanged 0; pan and selection 0",
+        "probes/p12-edge-geometry-and-share-frame.ts part B"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "7. What do edges cost per frame when one node moves?",
+      "answer": "Every drawn edge is rebuilt every frame: 999 \u00d7 4 elements with culling off, 56 \u00d7 4 on. Geometry is recomputed for each; nothing is memoised and a drag clears routes. Each geometry call scans graph.nodes twice with find: 3.4 ms for 999 edges on the editor's graph, against 0.3 ms with a two-node graph. Edges take 15.2 ms of the 25.2 ms view (the view without edges is 10.0 ms) plus about 2.4 ms of patch, roughly 60% of the unculled frame. With an edge memo only 2 edges miss per frame, the two attached to the moved node.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui.ts:285-312 (per-edge geometry and edgeStroke on every render)",
+        "packages/foldkit-zloz/src/geometry.ts:245-262 (two graph.nodes.find per edge)",
+        "packages/foldkit-zloz/src/edge-geometry.ts:33-52",
+        "p11 EDGES=0: view 9.99 ms, patch 0.72 ms; INDEXED=1: view 21.6 ms",
+        "p11 MODE=count VARIANT=whole-edges: 'edgeMemo x2' misses per drag frame, newElements 15",
+        "probes/p12b-edge-geometry-editor-graph.ts: 3.393 vs 0.302 ms"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "8. At 1,000 nodes, what fraction of a drag frame could any render-granularity change save, and what fraction is domain computation?",
+      "answer": "Culling off: domain update is 0.8 ms, 3% of 29.2 ms. Render granularity could remove up to 93%: node memo plus edge memo measured 2.1 ms (update 0.74, view 1.35, patch near 0). Node memo alone: 41%. A Map for edge endpoints, which is not a renderer feature: 13%. Components or Atoms cannot beat the h.lazy variant by more than the 1.35 ms left. Culling on (Teams' setting): 2.3 ms; update 0.76 ms is 33% and untouchable; both memos save 0.9 ms (37%), node memo alone 0.4 ms (17%), in a frame already seven times inside a 16.7 ms budget. Teams' inline options block the node memo as written.",
+      "evidence": [
+        "p11 MODE=time production: today 0.805/25.204/3.17; INDEXED 0.814/21.628/2.81; whole 0.762/14.48/2.01; whole-edges 0.735/1.345/0.02 (culling off)",
+        "p11 culling on: today 0.755/1.363/0.18; whole 0.766/0.998/0.15; whole-edges 0.755/0.538/0.15",
+        "apps/zloz-team/src/editor/main.ts:2542-2590"
+      ],
+      "certainty": "verified for the probe configuration (no shell, policy or edge-editing options); inferred for Teams' real options"
+    }
+  ],
+  "leads": [
+    {
+      "id": "frame-edge-memo",
+      "title": "Edges have no memo and are the largest share of an unculled frame",
+      "kind": "missed opportunity",
+      "claim": "graphSurface recomputes geometry and rebuilds 4 elements for every drawn edge on every render (effect-ui.ts:285-312, effect-ui-edges.ts:58-80). At 1,000 nodes with culling off that is 15.2 ms of a 25.2 ms view plus about 2.4 ms of patch, while only 2 edges change per drag frame. One h.lazy per edge, taking the edge, its two endpoint nodes and selected, together with a node memo, brings the frame from 29.2 ms to 2.1 ms with an identical tree.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui.ts:285-312",
+        "packages/foldkit-zloz/src/effect-ui-edges.ts:58-80",
+        "p11 EDGES=0 view 9.99 ms vs 25.2 ms; VARIANT=whole-edges view 1.345 ms, 2 edgeMemo misses per frame, treeSignature equal to today",
+        "probes/zloz-surface-variant.ts (edgeMemo)"
+      ],
+      "benefit": "Unculled canvases (zloz-demo default, exports, zoomed-out boards): about 15 to 17 ms per frame at 1,000 nodes. With culling on: about 0.5 ms. The probe memo only covers edges without routes, labels, collapsed groups or a geometry policy; a real one must pass those in.",
+      "impact": "high",
+      "effort": "M",
+      "how_verified": "Ran p11-zloz-frame-split.ts in production (timing, median of 5x30 frames) and dev (counts) with EDGES=0, VARIANT=whole and VARIANT=whole-edges; compared tree signatures and host operations.",
+      "confidence": "high"
+    },
+    {
+      "id": "frame-node-wrapper-memo",
+      "title": "A whole-node h.lazy works, but only if the options object stops changing every render",
+      "kind": "missed opportunity",
+      "claim": "One h.lazy per node, with per-node scalars instead of the editor object, hits 999 of 1,000 nodes during a drag and saves 41% of the unculled frame (29.2 to 17.3 ms) and 17% of the culled one (2.30 to 1.92 ms). It misses 1,000 of 1,000 when options is a fresh object, which is how apps/zloz-team/src/editor/main.ts:2542 calls graphSurface, and then the frame is slower than today (31.0 ms). Policy callbacks that take editor.graph (effect-ui-nodes.ts:119-125) and host closures (renderNodeShell, renderPort) cannot be memo arguments without a new promise in the public API.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:78-85, 119-138",
+        "apps/zloz-team/src/editor/main.ts:2542-2590",
+        "p11 VARIANT=whole: 1 miss per frame; VARIANT=whole STABLE=0: 1000 misses, 'argument(s) 13 changed'",
+        "docs/spikes/zloz-drag-frame.md:80-92 reached the same conclusion on the dev build"
+      ],
+      "benefit": "About 11 ms per frame at 1,000 nodes unculled; about 0.4 ms culled. Not a zero-API-change fix for hosts that pass shell or policy callbacks.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Copied effect-ui-nodes.ts into the probe directory, added the wholeNode memo, ran p11 with stable and with per-render options, counted misses with the dev hook and timed in production.",
+      "confidence": "high"
+    },
+    {
+      "id": "frame-foldkit-layer-memo-not-ported",
+      "title": "The FoldKit adapter's node-layer memo and per-node body cache have no Effect UI equivalent",
+      "kind": "regression from FoldKit",
+      "claim": "At 388008b3 packages/foldkit-zloz/src/foldkit.ts:1780-1832 returned the whole node layer from one createLazy slot (option nodeViewCache) when the gesture was idle or pan and no shell, policy or port callbacks were set, and node-body-cache.ts kept a per-node lazy slot in a WeakMap. Today's surface rebuilds every node wrapper on every render, so a pan frame, which changes one style, rebuilds 1,000 node wrappers and costs 27.8 ms unculled. It was opt-in, the grep found it only in the README, tests and an evidence note, and Teams would not have qualified because it passes renderNodeShell.",
+      "evidence": [
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts lines 1780-1832",
+        "git show 388008b3:packages/foldkit-zloz/src/node-body-cache.ts lines 17-23",
+        "388008b3:packages/foldkit-zloz/README.md:2249",
+        "p11 MODE=count pan: newElements 5002, host ops 1"
+      ],
+      "benefit": "Pan and idle re-renders on unculled plain canvases: the node half of the frame, about 11 ms at 1,000 nodes. Nothing for Teams.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "git grep and git show at 388008b3; pan frame counted and timed with p11.",
+      "confidence": "medium"
+    },
+    {
+      "id": "frame-edge-endpoint-linear-scan",
+      "title": "Edge geometry scans the node array twice per edge on every render",
+      "kind": "missed opportunity",
+      "claim": "edgeEndpoints calls graph.nodes.find for the source and the target (geometry.ts:250-251), and graphSurface calls it for every drawn edge on every render. At 1,000 nodes and 999 edges that is 3.4 ms per frame against 0.3 ms when the endpoints are looked up through a Map; in the frame the view drops from 25.2 to 21.6 ms. This is plain view computation, not a renderer matter. On a frozen graph object the same scan takes 20.9 ms.",
+      "evidence": [
+        "packages/foldkit-zloz/src/geometry.ts:245-262",
+        "p12b: editor graph 3.393 ms vs 0.302 ms; fixture (frozen) graph 20.877 ms vs 0.488 ms; paths identical",
+        "p11 INDEXED=1: drag view 21.628 ms vs 25.204 ms"
+      ],
+      "benefit": "About 3.5 ms per frame at 1,000 nodes unculled (13%); about 0.25 ms culled when the viewport is at the end of the node array (1.85 to 1.59 ms view).",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Timed resolveEdgeGeometry over all edges with the full graph and with a two-node graph (p12, p12b), and A/B in the frame with p11 INDEXED=1.",
+      "confidence": "high"
+    },
+    {
+      "id": "frame-culled-frame-already-good",
+      "title": "With culling on, the Teams configuration, the frame is small and a third of it is update",
+      "kind": "already good",
+      "claim": "At 1,000 nodes with viewportCulling on a 1440 by 900 surface a drag frame is 2.3 ms in production: update 0.76 ms, view 1.36 ms, patch 0.18 ms, 6 host operations, 0 h.lazy misses out of 196 calls. Node plus edge memo would take it to 1.44 ms. The update is linear in nodes but only 0.8 ms at 1,000.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2550 (viewportCulling: true)",
+        "packages/foldkit-zloz/src/viewport-culling.ts:21-64",
+        "p11 COUNT=1000 CULL=1 production: 0.755 / 1.363 / 0.183; whole-edges 0.755 / 0.538 / 0.151",
+        "packages/foldkit-zloz/src/editor.ts:1450-1497"
+      ],
+      "benefit": "No change needed for Teams on frame cost grounds. The probe did not use Teams' shell, edge-editing or overlay options, so its real frame is somewhat heavier.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "p11 in production with CULL=1, also with the viewport panned to the end of the node array (2.83 ms).",
+      "confidence": "medium"
+    },
+    {
+      "id": "frame-identity-preserved",
+      "title": "The editor and the Teams session preserve object identity, so memos can key on node and edge objects",
+      "kind": "already good",
+      "claim": "Per drag frame exactly 1 node object, 0 edge objects and 0 port objects change identity; pan and selection change none. Teams' shareFrame keeps identity across remote snapshots (1 object for one moved node, against 1,000 without it). Because it pairs array elements by index, a deletion in the middle of the node array re-identifies every later node and edge, once.",
+      "evidence": [
+        "packages/foldkit-zloz/src/editor.ts:432-438",
+        "apps/zloz-team/src/editor/share-frame.ts:32-41",
+        "p11 MODE=count identity counters",
+        "p12 part B table: moved 1; appended 1; node 500 deleted 499 nodes and 498 edges; control without shareFrame 1000"
+      ],
+      "benefit": "Confirms that h.lazy keyed on node or edge objects is sound here. The index pairing costs one frame of misses per remote deletion.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Counted identity changes between consecutive Models in p11 and through shareFrame in p12.",
+      "confidence": "high"
+    },
+    {
+      "id": "frame-L2-group-header-style",
+      "title": "L2 confirmed: the title memo misses every frame for every drawn group that has a header",
+      "kind": "defect",
+      "claim": "With a groupHeader option, nodeTitle misses once per drawn expanded group on every render (20 of 20 groups at 1,000 nested nodes, on drag and on pan), because effect-ui-nodes.ts:210 passes a freshly spread style object built from resolveHeader's new object. Without the option there are 0 misses. The cost is one button per group per frame.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:210, 257-272",
+        "p11 MODE=count NESTED=1 HEADER=1: 'nodeTitle: argument(s) 10 changed x20'; HEADER=0: 0"
+      ],
+      "benefit": "Negligible time (20 of about 4,866 rebuilt elements). Worth fixing only for correctness of the memo; no app was found passing groupHeader to graphSurface.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Ran p11 in the dev build on the nested fixture with and without a stable header spec per group and read the miss reasons from the dev hook.",
+      "confidence": "high"
+    },
+    {
+      "id": "frame-five-wrappers-correction",
+      "title": "Correction: there are not 5 unmemoised wrappers per node",
+      "kind": "non-issue",
+      "claim": "The 5,002 rebuilt elements per frame at 1,000 nodes are 1,000 node wrappers, 3,996 edge elements (4 per edge) and 6 surface elements. The fixture has 999 edges for 1,000 nodes, which made the total look like 5 per node. Per node, 1 of 5 elements is rebuilt and 4 are h.lazy hits.",
+      "evidence": [
+        "apps/zloz-demo/src/qualification/fixture.ts:30-33, 46-50 (2 ports per node, one edge per consecutive pair)",
+        "p11 MODE=count newByKind: div.zloz-ui-node x1000; g#edge x999; g x999; path x1999",
+        "p11 VARIANT=whole-edges: newElements 15"
+      ],
+      "benefit": "Prevents the analysis from recommending a node-wrapper fix for a cost that is mostly edges.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Classified every rebuilt element by tag and class in p11 count mode at 100 and 1,000 nodes, culling off and on.",
+      "confidence": "high"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "drag, 1,000 nodes, culling off",
+      "variant": "today",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.81 / 25.20 / 3.17 / 29.2",
+      "note": "production, median of 5 runs x 30 frames after 15 warm-up; patch = rest 7.59 minus frozen-view control 4.42"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling on (1440x900)",
+      "variant": "today",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.76 / 1.36 / 0.18 / 2.30",
+      "note": "production, same method; 49 nodes and 56 edges drawn"
+    },
+    {
+      "case": "drag, 100 nodes, culling off",
+      "variant": "today",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.14 / 1.97 / 0.28 / 2.39",
+      "note": "production, same method"
+    },
+    {
+      "case": "drag, 100 nodes, culling on",
+      "variant": "today",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.13 / 0.91 / 0.19 / 1.23",
+      "note": "production, same method"
+    },
+    {
+      "case": "pan, 1,000 nodes, culling off / on",
+      "variant": "today",
+      "metric": "total (ms)",
+      "value": "27.8 / 1.64",
+      "note": "update 0.009 / 0.007; view 24.9 / 1.51; host ops per frame 1 / 4.2"
+    },
+    {
+      "case": "selection change, 1,000 nodes, culling off / on",
+      "variant": "today",
+      "metric": "total (ms)",
+      "value": "27.9 / 1.71",
+      "note": "update 0.011 / 0.009; view 24.9 / 1.55; 2 host ops, 2 nodeTitle misses"
+    },
+    {
+      "case": "pan and selection, 100 nodes, culling off / on",
+      "variant": "today",
+      "metric": "total (ms)",
+      "value": "pan 2.36 / 1.15; selection 2.31 / 1.13",
+      "note": "production, same method"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling off",
+      "variant": "whole-node h.lazy, stable options",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.76 / 14.48 / 2.01 / 17.3",
+      "note": "-41%; 1 miss per frame; tree signature equal to today"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling off",
+      "variant": "whole-node h.lazy, options rebuilt per render",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.80 / 26.83 / 3.37 / 31.0",
+      "note": "1,000 misses per frame; worse than today"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling off",
+      "variant": "whole-node + per-edge h.lazy",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.74 / 1.35 / 0.02 / 2.1",
+      "note": "-93%; 3 misses per frame, 15 rebuilt elements, 6 host ops, tree signature equal"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling off",
+      "variant": "edge endpoints by Map, no memo",
+      "metric": "update / view / patch / total (ms)",
+      "value": "0.81 / 21.63 / 2.81 / 25.3",
+      "note": "-13%; algorithmic control, not a renderer feature"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling off",
+      "variant": "whole-node h.lazy + endpoints by Map",
+      "metric": "total (ms)",
+      "value": "13.3",
+      "note": "view 10.79, patch 1.72"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling off",
+      "variant": "today, fixture with edges removed",
+      "metric": "update / view / patch (ms)",
+      "value": "0.64 / 9.99 / 0.72",
+      "note": "reference for the edge share: edges are 15.2 ms of view and about 2.4 ms of patch"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling on",
+      "variant": "whole-node h.lazy / + per-edge h.lazy",
+      "metric": "total (ms)",
+      "value": "1.92 / 1.44",
+      "note": "against 2.30 today"
+    },
+    {
+      "case": "drag, 1,000 nodes, culling on, viewport at the end of the node array",
+      "variant": "today / endpoints by Map / both memos",
+      "metric": "total (ms)",
+      "value": "2.83 / 2.57 / 1.18",
+      "note": "dragging n981 after a 5,100 px pan"
+    },
+    {
+      "case": "drag, 100 nodes, culling off",
+      "variant": "whole-node + per-edge h.lazy",
+      "metric": "total (ms)",
+      "value": "0.50",
+      "note": "against 2.39 today"
+    },
+    {
+      "case": "drag frame, 1,000 nodes, culling off / on",
+      "variant": "today",
+      "metric": "h.lazy calls / misses; element nodes / rebuilt",
+      "value": "4000 / 0; 9002 / 5002 and 196 / 0; 475 / 279",
+      "note": "dev build counts; rebuilt = node wrappers 1000 (49) + edge elements 3996 (224) + 6"
+    },
+    {
+      "case": "drag / pan / selection, 1,000 nodes",
+      "variant": "today",
+      "metric": "objects changing identity per frame",
+      "value": "drag: 1 node, 0 edges, 0 ports; pan: 0; selection: 0",
+      "note": "routes array replaced with [] on each drag frame"
+    },
+    {
+      "case": "nested fixture with group headers, 1,000 nodes",
+      "variant": "today",
+      "metric": "nodeTitle misses per frame",
+      "value": "20 (culling off), 1 (culling on), 2 at 100 nodes; 0 without headers",
+      "note": "reason: argument 10 (style object) changed"
+    },
+    {
+      "case": "edge geometry for 999 edges, 1,000 nodes",
+      "variant": "full graph / two-node graph",
+      "metric": "ms per pass",
+      "value": "3.39 / 0.30 on the editor's graph; 20.88 / 0.49 on the frozen fixture graph",
+      "note": "production, median of 5 runs x 60 passes after 200 warm-up; identical paths"
+    },
+    {
+      "case": "remote snapshot through Teams shareFrame, 1,000 nodes",
+      "variant": "moved one / appended one / deleted node 500 / no shareFrame",
+      "metric": "node objects with new identity",
+      "value": "1 / 1 / 499 / 1000",
+      "note": "deletion also re-identifies 498 edges"
+    },
+    {
+      "case": "harness overhead",
+      "variant": "idle frame, no render",
+      "metric": "TestHost dispatch + settle (ms)",
+      "value": "3.95 at 9,002 elements; 1.35 at 475",
+      "note": "subtracted from patch through the frozen-view control"
+    },
+    {
+      "case": "on record: docs/spikes/zloz-drag-frame.md:28-30",
+      "variant": "older snapshot, dev build",
+      "metric": "graphSurface frame (ms)",
+      "value": "5 (100 nodes), 40 (1,000), 5 (1,000 with culling)",
+      "note": "not re-measured; today's production figures are 2.4, 29.2 and 2.3"
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "A component per node (Component.child, or bound children) for Zloz nodes",
+      "why": "Props would have to carry the same host closures and options that already make a whole-node h.lazy miss 1,000 of 1,000 times. Where it could hit, the h.lazy version already leaves only 2.1 ms unculled and 1.4 ms culled, of which 0.75 ms is update. Upstream also warns against binding long lists."
+    },
+    {
+      "what": "Per-node Atoms or an Atom family for node positions",
+      "why": "After node and edge memos the remaining view work at 1,000 nodes is 1.35 ms unculled and 0.54 ms culled. Atoms could remove at most that, and would move the graph out of the editor Model that history, undo and remote merging are written against."
+    },
+    {
+      "what": "Any render-granularity work aimed at the Teams board's drag frame",
+      "why": "With culling on the frame is 2.3 ms at 1,000 nodes, a third of it update. The most both memos save is 0.9 ms, and Teams' inline shell and policy closures block the node memo without an API change."
+    },
+    {
+      "what": "Finer memoisation of the node title, width button and port sockets",
+      "why": "They already hit: 4,000 h.lazy calls and 0 misses per drag frame, and they survive remote snapshots because their arguments are scalars. The only miss found is the group-header style object."
+    },
+    {
+      "what": "Optimising the editor update for frame time",
+      "why": "0.8 ms at 1,000 nodes for a drag and 0.01 ms for pan and selection: 3% of the unculled frame."
+    }
+  ],
+  "open_questions": [
+    "Browser cost is not measured: TestHost on bun/JSC has no layout or paint. Host operations are the same 6 per drag frame in every variant, so DOM work should not change, but absolute milliseconds in Chromium may differ.",
+    "Teams' real options were not mounted. Whether nodeShell's inner h.lazy(drawTitle, node, ...) at apps/zloz-team/src/editor/native-node-shell.ts:36 hits every frame depends on the identity of failedIcon and of c4Appearance(...).icon, which I did not check; a miss there would also make nodeTitle miss.",
+    "Teams' edgeEditing option builds an edge label control for every drawn edge on every render (effect-ui.ts:347-362); its cost was not in the probe.",
+    "A frozen graph object made the endpoint scans six times slower in JSC (20.9 vs 3.4 ms). Whether any app renders from a frozen document (captureGroupDocumentV3 output), for example the group workbench the spike recorded at 809 ms, was not checked.",
+    "Whether any app passed nodeViewCache to the FoldKit adapter at 388008b3: the grep showed only the README, tests and an evidence note, but I did not list every hit.",
+    "The patch figures carry about \u00b10.3 ms uncertainty, because TestHost.settle overhead (1.3 to 4.4 ms, growing with tree size) is removed by subtraction.",
+    "Whether the h.lazy store drops entries for nodes that culling removes, or grows with every string key ever seen, was not examined."
+  ]
+}

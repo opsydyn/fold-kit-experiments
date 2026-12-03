@@ -1,0 +1,421 @@
+{
+  "group": "the port from FoldKit, the Astro integration, and renderer features not in use",
+  "verdicts": [
+    {
+      "id": "port-coarse-canvas-memo-dropped",
+      "verdict": "partly",
+      "corrections": "The facts hold (VERIFIED): the old call was sharedCanvas(canvasView, [h, currentEditor, ...]); today canvasView is called directly, spreads a new editor object and runs resolveConnectionList on every render; the package's old nodeViewCache has no counterpart. Four corrections. (1) Under FoldKit the memo also missed on every canvas pointer event, including a hover move with no gesture, because the bridge returns a new editor object each time (`clean = { ...next, past: [], future: [] }`, the same line at fe2cb8f9). It only covered messages that leave editor, peers and the other arguments alone. (2) The quoted cost (196 lazy calls / 475 elements / 279 rebuilt) is the package surface with culling, not the Teams board. Re-running the earlier Teams-board probes (real init/update/view, test host, 250 nodes, 500 edges): an unrelated Model change gives 1 view, 918 h.lazy calls, 1 miss, new element objects 813 in the surface + 12 in the rest of the canvas + 570 outside the canvas, 0 host operations; production build 8.45 ms per message (view build 5.2 ms), and 19.8 ms at 1,000 nodes. The test host appears not to cull, so the surface share will be lower in a browser. About 41% of the rebuilt elements are outside the canvas, which sharedCanvas never covered. (3) A one-line h.lazy(canvasView, ...) is not a restoration: by probe, after an outer hit the next outer miss rebuilt 100 of 100 inner lazy rows. A canvas child component kept its inner lazies in the same probe, and its structural props comparison also skipped a hover-style new editor object (INFERRED for the real board, whose props comparison cost was not measured). (4) EFFECT-UI-ROADMAP.md line 123 records 'Memoise the whole node view in Zloz' as measured and not adopted because it needs a new promise in the public API; a package-level counterpart to nodeViewCache meets the same objection.",
+      "evidence": [
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts lines 2393 and 3614-3625",
+        "apps/zloz-team/src/editor/main.ts:3466-3477, 2523-2534",
+        "apps/zloz-team/src/editor/bridge.ts:98 and the same line in git show fe2cb8f9:apps/zloz-team/src/editor/bridge.ts",
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts lines 1779-1812",
+        "Probe re-run: probes/teams-board-lazy-and-rebuild-counts.ts (NODES=250, dev build) and teams-board-frame-timing.ts (NODES=250 and 1000, --conditions=production)",
+        "Probe re-run: .../probes/teams-nested-lazy-sweep.ts and teams-canvas-child-keeps-inner-lazies.ts",
+        "EFFECT-UI-ROADMAP.md:123"
+      ],
+      "adjusted_impact": "medium (unchanged), but only for messages that do not go through the canvas bridge; it does nothing for hover moves",
+      "adjusted_effort": "M to L: needs a component boundary, not a memo call"
+    },
+    {
+      "id": "port-raf-to-microtask",
+      "verdict": "confirmed",
+      "corrections": "Mechanism VERIFIED on both sides. FoldKit's rule was 'at most one render per frame', not 'always next frame': when a message arrived inside a frame callback it flushed on a microtask. Zloz's surface mount offers every native event to a queue with no coalescing; its pointermove listener handles each event; requestAnimationFrame is used only for auto-pan and fit. Added evidence from the probe re-run: every Model-changing Teams message gives exactly 1 view, including a presence result with identical peers in a new array (1 view, 0 host operations) and a hover move (9.0 ms per message at 250 nodes, production build, test host). Two such messages in one frame therefore cost two full board views. Whether a browser delivers more than one pointermove or wheel event per frame was not observed (INFERRED, browser-dependent), nor was the rate of peer traffic.",
+      "evidence": [
+        "scratch/foldkit-pkg/package/dist/runtime/renderer.js:487-504",
+        "scratch/foldkit-pkg/package/dist/runtime/runtime.js:279-286",
+        "packages/foldkit-zloz/src/effect-ui-input.ts:8-18",
+        "packages/foldkit-zloz/src/input.ts:212,224,511-522,1028",
+        "Probe re-run: .../renderer-analysis/probes/teams-board-lazy-and-rebuild-counts.ts and teams-board-frame-timing.ts"
+      ],
+      "adjusted_impact": "medium",
+      "adjusted_effort": "M"
+    },
+    {
+      "id": "port-zloz-node-memo-better",
+      "verdict": "partly",
+      "corrections": "True for the package and zloz-demo: the old caches required gesture idle or pan and no context menu (VERIFIED). Overstated for Teams drags: the old Teams per-node slot took context.node, selectedNodes, readOnly, flags and ports, and nothing that changes per drag frame for an unmoved node, so it also hit during drags (INFERRED from the argument list; the old code was not run). For Teams the gain is on selection change only. Today, by probe: a Teams drag frame at 250 nodes is 919 h.lazy calls and 3.7 misses, 2 of them the boolean-key collisions.",
+      "evidence": [
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts lines 1779-1797",
+        "git show fe2cb8f9:apps/zloz-team/src/editor/nodes-view.ts lines 132-157",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:87-99,198-214",
+        "Probe re-run: .../renderer-analysis/probes/teams-board-lazy-and-rebuild-counts.ts"
+      ]
+    },
+    {
+      "id": "port-bool-lazy-keys",
+      "verdict": "partly",
+      "corrections": "The defect is real and now VERIFIED by a run, but 'at least two miss on every render' is wrong as a general statement: the four sites are not all drawn in every state. Observed on the Teams board fixture: 1 miss per render when idle (svgLauncherView(true) loses to boardControlsView), 2 per render with a node selected (plus iconPickerToggleView(false) losing to overviewToggleView). The existing view-work test cannot see it: its budget is 'at most 3 buttons' on a repeated render.",
+      "evidence": [
+        "node_modules/effect/src/ui/View.ts:2130-2133, 2264-2281",
+        "apps/zloz-team/src/editor/main.ts:2628, 3156-3158, 3430, 3657-3660; fix pattern at 2500 and 3362",
+        "Probe re-run: .../renderer-analysis/probes/teams-board-lazy-and-rebuild-counts.ts (miss reasons printed per message kind)",
+        "apps/zloz-team/test/view-work.test.ts:163-165"
+      ],
+      "adjusted_impact": "low",
+      "adjusted_effort": "S"
+    },
+    {
+      "id": "port-lazy-nesting-goes-cold",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by reading and by run. With an outer h.lazy: an unrelated render (outer hit) is followed by 101 misses and 100 row calls on the next outer miss; the control without the outer lazy shows 0. A child component in place of the outer lazy kept the inner entries (0 row calls). No nested lazy exists in today's code: Teams' drawTitle lazy is called at the outer level and passed as an argument.",
+      "evidence": [
+        "node_modules/effect/src/ui/View.ts:2172-2192",
+        "node_modules/effect/src/ui/Component.ts:4864-4868",
+        "scratch/foldkit-pkg/package/dist/html/lazy.js:83-86,150-156",
+        "Probe re-run: .../renderer-analysis/probes/teams-nested-lazy-sweep.ts and teams-canvas-child-keeps-inner-lazies.ts",
+        "apps/zloz-team/src/editor/native-node-shell.ts:36"
+      ]
+    },
+    {
+      "id": "port-explore-histogram-memo",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED old and new code and the four-entry geometry cache. That h.lazy(renderHistogram, model.brushed, brushPixels) would hit on hover is INFERRED: both are Model fields, so they keep their reference across hover updates only if update leaves them alone, which I did not read. The explore view has no other h.lazy, so a null first argument is safe. Not measured.",
+      "evidence": [
+        "git show fe2cb8f9:apps/web/src/apps/explore/view.ts lines 17-22 and 90",
+        "apps/web/src/apps/explore/view.ts:80-93",
+        "apps/web/src/apps/explore/charts.ts:68-76,102-106"
+      ]
+    },
+    {
+      "id": "port-submodel-flatten-nonissue",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: h.submodel called the child view on each parent render and the module holds no memo of it. Count correction: a grep for Got...Message finds 6 files, 4 of them non-test (apps/zloz-team/src/editor/main.ts and packages/dataset-explorer/src/command.ts, message.ts, update.ts), not 8.",
+      "evidence": [
+        "scratch/foldkit-pkg/package/dist/html/submodel.js:199-215",
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts lines 3110-3115",
+        "apps/zloz-team/src/editor/main.ts:3596-3599"
+      ]
+    },
+    {
+      "id": "port-group-title-memo",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: resolveHeader returns a new object unless there is no spec or the group is collapsed, and the call site spreads it into a new object. Scope is narrower than 'group nodes': only hosts that pass a group header. A grep finds group headers only in apps/zloz-demo (the Alchemy layout); Teams passes none, and the Teams probe shows no steady-state nodeTitle miss.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:140,198-214,257-273",
+        "apps/zloz-demo/src/editor/native-alchemy.ts:7,125",
+        "Probe re-run: .../renderer-analysis/probes/teams-board-lazy-and-rebuild-counts.ts"
+      ],
+      "adjusted_impact": "low, zloz-demo only",
+      "adjusted_effort": "S"
+    },
+    {
+      "id": "data-1",
+      "verdict": "partly",
+      "corrections": "The facts are VERIFIED: library keyed query before, hand-written Entry, Cache, Completion and generation check now, zero Query.Service use, and CLAUDE.md still says 'Shared KeyedQuery example'. The stated benefit is overstated in three ways. (1) Not a drop-in: Query.Service derives the entry key from all encoded arguments and offers no toKey, whereas the FoldKit query had `toKey: datasetKey` because 'other arguments control the request'; the control arguments (revision, profile, fail) would have to leave the args. (2) Upstream: fetched data stays in the query results, never in the Model. The package's public shape is a Model-held Cache with read and write, consumed by update functions in apps/promo (histogram, scatter) and apps/web, so the consumers change too. (3) 'Hydrates without a refetch' does not hold on prerendered pages: the renderer passes static for them, and static hydrates every entry stale and refetches once unless staleTime is Infinity.",
+      "evidence": [
+        "git show fe2cb8f9:packages/dataset-explorer/src/query.ts lines 4 and 70-78",
+        "packages/dataset-explorer/src/query.ts:74-101",
+        "packages/dataset-explorer/src/update.ts:33-58",
+        "node_modules/effect/src/ui/Query.ts:367-373",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:3-4",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:150-154 with packages/astro-effect-ui/src/server.ts:43"
+      ],
+      "adjusted_impact": "low to medium: it is example code",
+      "adjusted_effort": "L rather than M"
+    },
+    {
+      "id": "data-2",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: no key on either side; a root's path is /Name without one; h.id derives from that path. Latent: each of the three web pages that use an h.id component places it once, and the fourth caller is inside the single Teams board. The fix is small: a key given to renderToHtml is saved in the state and reused by hydration, so only the server call and the fresh-mount path need one.",
+      "evidence": [
+        "packages/astro-effect-ui/src/server.ts:42-50",
+        "packages/astro-effect-ui/src/client.ts:103",
+        "node_modules/effect/src/ui/internal/paths.ts:50-57",
+        "node_modules/effect/src/ui/Component.ts:4894",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:160-162",
+        "grep -c over apps/web/src *.astro: complexity-field.astro 1, charts.astro 1, data-science.astro 1"
+      ]
+    },
+    {
+      "id": "data-3",
+      "verdict": "confirmed",
+      "corrections": "",
+      "evidence": [
+        "packages/astro-effect-ui/src/server.ts:37-50,57-81",
+        "packages/astro-effect-ui/src/client.ts:117-152",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:150-158"
+      ]
+    },
+    {
+      "id": "data-4",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED for the ownership rule and the roadmap record (one Atom per node measured and not adopted, because the reducer contract is what Undo and delta replay are written against). I did not open the stream-write recipe or ADR 0135, so the argument that stream queries would not help the board is INFERRED from the reader's account.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/05_state/10_who-owns-the-state.ts:11-16",
+        "EFFECT-UI-ROADMAP.md:121"
+      ]
+    },
+    {
+      "id": "data-5",
+      "verdict": "confirmed",
+      "corrections": "",
+      "evidence": [
+        "apps/zloz-team/src/board-title.ts:14-19",
+        "apps/zloz-team/src/effect-ui.client.ts:27-31",
+        "packages/astro-effect-ui/src/client.ts:175-179",
+        "EFFECT-UI-ROADMAP.md:122"
+      ]
+    },
+    {
+      "id": "data-6",
+      "verdict": "partly",
+      "corrections": "VERIFIED: stream query options accept persist, and a prefetch entry exists. Not met: 'placeholder' has no match in Query.ts, so placeholder query data is not in 4.2.0 under that name. The roadmap line is a tracking note in a non-checkbox list that says to reassess against a real Teams route or query; it blocks nothing. Size of any win unknown, as the lead says.",
+      "evidence": [
+        "EFFECT-UI-ROADMAP.md:136",
+        "node_modules/effect/src/ui/Query.ts:1413,1435,3147",
+        "grep for 'placeholder' in node_modules/effect/src/ui/Query.ts: no match"
+      ]
+    },
+    {
+      "id": "data-7",
+      "verdict": "partly",
+      "corrections": "Count correction: the single 'mode:' hit in apps/zloz-team/src is a local variable (`let mode: 'c4' | 'ddd' | 'event-storming'`), not a Command mode. Teams has no Command mode and no Command.interrupt at all. I did not open Teams' subscriptions or the Command mode documentation, so the rest stands on the reader's evidence.",
+      "evidence": [
+        "apps/zloz-team/src/server/create-diagram.ts:12",
+        "grep -rn \"mode:|Command.interrupt\" over apps/zloz-team/src non-test .ts: that one line only"
+      ]
+    },
+    {
+      "id": "data-8",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by grep: no Router, BrowserRouter or Route.union in apps, packages, experiments or tools. The restore option documentation was not opened. One island is kept across navigations with transition:persist (see astro-6).",
+      "evidence": [
+        "git grep -lE 'BrowserRouter|Router\\.(make|props|subscription)|Route\\.union' over apps, packages, experiments, tools .ts: no files",
+        "apps/web/src/pages/request-diagnostics.astro:10"
+      ]
+    },
+    {
+      "id": "kit-1",
+      "verdict": "partly",
+      "corrections": "The facts are VERIFIED: five @foldkit/ui widgets imported at fe2cb8f9, none today, with a CSS tooltip and hand-written search keys in their place. Calling it a regression needs care: no behaviour loss is established, and neither version was run. Every kit module cited is marked unstable throughout (Tooltip 13 markers, Combobox 23, Popover 17, Switch 6, Collapsible 9; no stable markers in Tooltip or Combobox), though the same is true of the rest of effect/ui. No ADR or roadmap entry records a decision for or against the kit; the roadmap's only kit item is the VirtualList experiment.",
+      "evidence": [
+        "git grep '@foldkit/ui' fe2cb8f9 -- apps/tech-radar/src: message.ts:1, model.ts:1, search.ts:11, update.ts:1, view.ts:1",
+        "apps/tech-radar/src/radar/three/view.ts:206-232",
+        "ls node_modules/effect/src/ui/kit (Combobox.ts, Popover.ts, Tooltip.ts, Collapsible.ts, Switch.ts, Dialog.ts present)",
+        "EFFECT-UI-ROADMAP.md:119"
+      ],
+      "adjusted_impact": "low to medium: one app, five small widgets, benefit unproven",
+      "adjusted_effort": "M"
+    },
+    {
+      "id": "kit-2",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED. Two additions. The old assertion was exact (`toBe(3)`); the new one is a budget (`<= 3`, and `<= 16` after a rename), which still covers the button memos indirectly. By the probe run, the Teams board has 1 to 2 lazy misses on every steady-state render today (the boolean keys), so expectLazyReused on the real board would fail until that is fixed, which is the point of adding it. It needs a non-production build and a fixture component, and covers one state only.",
+      "evidence": [
+        "git show fe2cb8f9:apps/zloz-team/test/view-work.test.ts lines 364-381",
+        "apps/zloz-team/test/view-work.test.ts:128-165",
+        "node_modules/effect/src/ui/testing/Scene.ts:402-414",
+        "node_modules/effect/src/ui/internal/scene.ts:782-800",
+        "git grep expectLazyReused over apps, packages, experiments, tools: no files"
+      ]
+    },
+    {
+      "id": "kit-3",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by run, which the reader did not have: 1 miss per render idle, 2 with a node selected, each reported as 'first argument shared with earlier call'. The pigeonhole statement is correct. All four calls share one store, since the board is one component and canvasView takes the same h.",
+      "evidence": [
+        "Probe re-run: probes/teams-board-lazy-and-rebuild-counts.ts",
+        "apps/zloz-team/src/editor/main.ts:2628,3156,3430,3657"
+      ]
+    },
+    {
+      "id": "kit-4",
+      "verdict": "confirmed",
+      "corrections": "Absence VERIFIED by grep. The benefit for the Teams save and sync paths is INFERRED and unsized, as the lead says.",
+      "evidence": [
+        "git grep -lE 'Story\\.(make|explore|check|fromLog)|slowPhases|expectLazyReused' over apps, packages, experiments, tools .ts: no files"
+      ]
+    },
+    {
+      "id": "kit-5",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED for the surface and minimap input mounts only (scoped stream mounts with acquireRelease). I did not reopen the measurement, edge-editing or placement mounts.",
+      "evidence": ["packages/foldkit-zloz/src/effect-ui-input.ts:8-31"]
+    },
+    {
+      "id": "kit-6",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED for the Teams command bar (roving tabindex, ArrowLeft and ArrowRight, popover=auto menus, role=toolbar). The Zloz context panel files were not opened.",
+      "evidence": ["apps/zloz-team/src/editor/main.ts:2879-2916"]
+    },
+    {
+      "id": "kit-7",
+      "verdict": "partly",
+      "corrections": "Absence VERIFIED: no mount passes paint. Two corrections. (1) The documentation says that when paint is absent 'the copy reports the instance as skipped', so the Teams board, whose ZlozSurfaceInput mount has no paint and which is where DevTools is wired, is affected in that sense too; its DOM still appears as the view rendered it (INFERRED from the doc comment, not exercised). (2) The benefit is close to nil today: DevTools is wired only in apps/zloz-team and packages/effect-three-samples, where the canvases are WebGL scenes for which a synchronous paint from args is not a small job; the foldkit-viz canvases live in apps that do not wire DevTools.",
+      "evidence": [
+        "node_modules/effect/src/ui/Mount.ts:95-104",
+        "git grep -nE '^\\s*paint\\s*[:(]' over apps and packages src: only Model fields in apps/promo/src/examples/bars and packages/effect-three-samples/src/sculpture",
+        "grep -rl '@effect/ui-devtools' apps/*/src packages/*/src: apps/zloz-team/src/effect-ui.client.ts and packages/effect-three-samples/src/devtools.ts"
+      ],
+      "adjusted_impact": "very low",
+      "adjusted_effort": "S for 2D canvases, more for WebGL"
+    },
+    {
+      "id": "kit-8",
+      "verdict": "confirmed",
+      "corrections": "",
+      "evidence": ["apps/zloz-team/src/effect-ui.client.ts:9-31"]
+    },
+    {
+      "id": "astro-1",
+      "verdict": "confirmed",
+      "corrections": "The inferred origin is now VERIFIED by a scratch probe: `bun test` (1.4.4) sets NODE_ENV to 'test' and a child process inherits it. The smoke test runs `bun run build` in apps/web from inside bun test; Astro only sets NODE_ENV when it is unset; Vite takes the production condition only when NODE_ENV is exactly 'production'; effect maps #ui/dev to devOn otherwise (and #ui/hot to hotOn). apps/web/dist was written at 21:47 on 2 December, after the other apps' dist folders (21:40 to 21:41), and is the only one with the dev-only string (2 files). Impact correction: deploys do not go through this path. deploy-cf.yml builds apps/web directly, pages.yml builds first and its pages-build tests start no build, and no workflow sets NODE_ENV. The risk is a local deploy from a test-built dist, or performance work done on it.",
+      "evidence": [
+        "Scratch probe: scratch/checker-probe/env.test.ts (IN_TEST NODE_ENV=\"test\", CHILD NODE_ENV=\"test\")",
+        "apps/web/test/integration/astro-page-smoke.test.ts:107-108",
+        "node_modules/.bun/astro@7.4.11+d4574ed0118ad051/node_modules/astro/dist/core/util.js:88-92",
+        "node_modules/.bun/vite@8.3.8+1bb1ab5106ebdc8d/node_modules/vite/dist/node/chunks/node.js:29554-29557,37711",
+        "node_modules/effect/package.json:32-41",
+        "grep -rl 'two siblings share the key' apps/*/dist: apps/web/dist/server/chunks/Html_CR8dhG8A.mjs and apps/web/dist/client/_astro/Html.Ceb8pDWC.js only",
+        ".github/workflows/deploy-cf.yml:58-59; .github/workflows/pages.yml:58-88"
+      ],
+      "adjusted_impact": "low",
+      "adjusted_effort": "S"
+    },
+    {
+      "id": "astro-2",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by reading the resolution chain and the local build output; the deployed files were not fetched. Not checked: builds that Alchemy starts for Teams and the tech radar (`bun run build` as a child of `alchemy deploy`) inherit whatever NODE_ENV Alchemy passes.",
+      "evidence": [
+        "node_modules/effect/package.json:32-36",
+        "node_modules/.bun/vite@8.3.8+1bb1ab5106ebdc8d/node_modules/vite/dist/node/chunks/node.js:696-704,37711",
+        "grep over apps/*/dist: 0 dev-only files in docs, promo, three-promo, zloz-demo, zloz-promo, zloz-team",
+        "infra/zloz/alchemy.run.ts:16"
+      ]
+    },
+    {
+      "id": "astro-3",
+      "verdict": "confirmed",
+      "corrections": "",
+      "evidence": [
+        "packages/astro-effect-ui/src/server.ts:19-20,42-55,78-81",
+        "packages/astro-effect-ui/src/client.ts:128,142-151,178-179,207-214"
+      ]
+    },
+    {
+      "id": "astro-4",
+      "verdict": "confirmed",
+      "corrections": "",
+      "evidence": [
+        "packages/astro-effect-ui/src/slots.ts:65-105",
+        "packages/astro-effect-ui/src/client.ts:110-116"
+      ]
+    },
+    {
+      "id": "astro-5",
+      "verdict": "confirmed",
+      "corrections": "Same finding as data-2. The part the reader did not read is VERIFIED: h.id is idOf(owner.path, name, key) and a root's path is /Name without a key. Effort is S, not M: a server-side key is saved in the state and reused by hydration, and the render context (`this.result`) is per page, so a per-page counter is enough; the fresh-mount path needs the same key.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:4894",
+        "node_modules/effect/src/ui/internal/paths.ts:50-57",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:160-162",
+        "packages/astro-effect-ui/src/server.ts:10-14,37,42-50"
+      ],
+      "adjusted_impact": "low (latent)",
+      "adjusted_effort": "S"
+    },
+    {
+      "id": "astro-6",
+      "verdict": "partly",
+      "corrections": "Mechanism VERIFIED: a kept island with new props is disposed and rebuilt, and Renderer.Root has setProps ('Gives the root new props without remounting'), so the code comment 'A root's props are fixed once it starts' is out of date. But there is no live case: the only island kept across navigations is RequestDiagnosticsApp, which takes no props on either page, so the renderer returns early on the unchanged props string and the rebuild branch never runs for it.",
+      "evidence": [
+        "packages/astro-effect-ui/src/client.ts:198-201,215-223",
+        "node_modules/effect/src/ui/Renderer.ts:757-758",
+        "apps/web/src/pages/request-diagnostics.astro:10 and apps/web/src/pages/request-diagnostics/[...path].astro:7"
+      ],
+      "adjusted_impact": "none today",
+      "adjusted_effort": "M"
+    },
+    {
+      "id": "astro-7",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED for the mount and the view call (one Mount.make with a Schema for its args; later scenes arrive on the changes stream). sceneHost.ts and animationFrames.ts were not opened.",
+      "evidence": [
+        "packages/effect-three-foldkit/src/mount.ts:31-66",
+        "packages/effect-three-foldkit/src/view.ts:296-301"
+      ]
+    },
+    {
+      "id": "astro-8",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by reading: the args object is new on every view call, and sameArgs falls back to the Schema-derived equivalence, which short-circuits only on shared references. The derived equivalence is memoised per schema, so there is no re-derivation cost. One thing not checked: `withOverlays(config.scene, overlays)` runs on every render, and if it returns a new object even with no overlays the top-level scene reference never matches. Not measured.",
+      "evidence": [
+        "packages/effect-three-foldkit/src/view.ts:296-298",
+        "node_modules/effect/src/ui/Mount.ts:335-337",
+        "node_modules/effect/src/Equivalence.ts:152-153",
+        "node_modules/effect/src/internal/schema/toEquivalence.ts:16"
+      ]
+    }
+  ],
+  "original_leads": [
+    {
+      "label": "L1",
+      "verdict": "confirmed",
+      "note": "VERIFIED by reading and by run. The cache key is the first argument alone and a key taken earlier in the same render stays with the earlier call. On the Teams board fixture: 1 miss per render idle (svgLauncherView loses to boardControlsView), 2 with a node selected (iconPickerToggleView also loses to overviewToggleView). The subtrees are small toolbar controls, so the saving is small.",
+      "evidence": [
+        "node_modules/effect/src/ui/View.ts:2264-2281",
+        "apps/zloz-team/src/editor/main.ts:2628,3156,3430,3657",
+        "Probe re-run: probes/teams-board-lazy-and-rebuild-counts.ts"
+      ]
+    },
+    {
+      "label": "L2",
+      "verdict": "confirmed",
+      "note": "VERIFIED by reading. Applies only to a group node whose host supplies a group header and that is not collapsed; a grep finds such hosts only in apps/zloz-demo. Teams is not affected.",
+      "evidence": ["packages/foldkit-zloz/src/effect-ui-nodes.ts:140,198-214,257-273"]
+    },
+    {
+      "label": "L3",
+      "verdict": "confirmed",
+      "note": "VERIFIED: the createLazy slot around the histogram is gone; the geometry is still cached, so only node construction and diff returned. Cost not measured.",
+      "evidence": [
+        "git show fe2cb8f9:apps/web/src/apps/explore/view.ts lines 17-22 and 90",
+        "apps/web/src/apps/explore/view.ts:80-93"
+      ]
+    },
+    {
+      "label": "L4",
+      "verdict": "partly",
+      "note": "Settled in two parts. A plain `astro build` with NODE_ENV unset resolves effect/ui's production modules, and every deploy workflow builds that way, so shipped pages should not run the dev checks (INFERRED from the resolution chain and local output; deployed files not fetched; Alchemy-started builds not checked). The exception is VERIFIED: a build started from inside `bun test` inherits NODE_ENV=test and bundles the dev module, and the local apps/web/dist is such a build. Nothing guards against deploying or measuring it.",
+      "evidence": [
+        "Scratch probe: scratch/checker-probe/env.test.ts",
+        "node_modules/effect/package.json:32-41",
+        "node_modules/.bun/vite@8.3.8+1bb1ab5106ebdc8d/node_modules/vite/dist/node/chunks/node.js:29554-29557,37711",
+        "apps/web/test/integration/astro-page-smoke.test.ts:107-108",
+        ".github/workflows/deploy-cf.yml:58-59"
+      ]
+    },
+    {
+      "label": "L6",
+      "verdict": "confirmed",
+      "note": "VERIFIED. Upstream's naming guide says 'There is no `Got*` wrapper: a parent never sees a child's messages, only its events', and names a child's event by its verb plus the parent's name for the child. CLAUDE.md and AGENTS.md both prescribe `Got*` for a 'Submodel result' with the example GotCarouselMessage, which exists nowhere in apps or packages. Nuance: upstream's rule is about child components. The Got* messages that remain (Teams main.ts, dataset-explorer) wrap sub-reducers inside one component, where a wrapper is still needed, so the code is consistent with itself; the documentation is stale in vocabulary and would contradict upstream as soon as a child component is used.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/20_naming.ts:36-40",
+        "AGENTS.md:98",
+        "CLAUDE.md (Message naming conventions table)",
+        "git grep GotCarouselMessage -- apps packages: no match",
+        "apps/zloz-team/src/editor/main.ts:3598-3599"
+      ]
+    },
+    {
+      "label": "L7",
+      "verdict": "partly",
+      "note": "Only the renderer side was checked. VERIFIED: h.id derives from the root path, and the Astro renderer passes no key, so h.id inside Zloz would not make two islands of the same host component unique until the renderer supplies one. The four h.id callers I found are all in apps. I did not read the Zloz README or grep every file directly under packages/*/src.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:4894",
+        "node_modules/effect/src/ui/internal/paths.ts:50-57",
+        "packages/astro-effect-ui/src/server.ts:42-50"
+      ]
+    }
+  ],
+  "missed": [
+    "Hover is the larger cost, and no lead in this group names it. A pointer move over the Teams board with no gesture changes the Model on every event: `editor` gets a new identity (bridge.ts:98, `{ ...next, past: [], future: [] }`) and `cursor` changes. Each one runs a full board view: 9.0 ms per message at 250 nodes and 16 ms at 1,000 (production build, test host, probe re-run; the test host appears not to cull). The same line exists at fe2cb8f9, where FoldKit's one-render-per-frame rule capped it. Neither the old canvas memo nor today's lazies cover it. In the earlier probe a canvas child component skipped a hover-style props change through structural equality (INFERRED for the real board). Evidence: apps/zloz-team/src/editor/bridge.ts:98; probes/teams-board-frame-timing.ts and teams-canvas-child-keeps-inner-lazies.ts.",
+    "About 41% of the element objects rebuilt on an unrelated Teams message are outside the canvas (570 of about 1,395 at 250 nodes, probe re-run): the command bar, panels and inspector. sharedCanvas never covered them in either version, so restoring a canvas boundary recovers at most the other 59%.",
+    "One committed move at 250 nodes rebuilds 162 port buttons (socketButton, argument 9 changed) and costs 421 host operations (probe re-run, PointerReleased). This may already be with the Teams-app group.",
+    "Documentation drift in this group's area: CLAUDE.md and AGENTS.md give GotCarouselMessage as the Got* example, and no such message exists; CLAUDE.md still calls packages/dataset-explorer the 'Shared KeyedQuery example'; packages/astro-effect-ui/src/client.ts:216-217 says a root's props are fixed once it starts, while Renderer.Root has setProps (Renderer.ts:757-758).",
+    "The apps/web smoke test builds under NODE_ENV=test, so the only automated build-and-serve check of that app never runs effect/ui's production modules (devOff and hotOff); any behaviour that differs between the two builds is untested there.",
+    "Measurement corrections: 'Teams files with mode: or Command.interrupt: 1' should be 0 (the hit is a local variable); 'Got* wrappers in 8 files' is 6 by my grep, 4 non-test; the 196 / 475 / 279 figure is the package surface with culling and should not be read as the cost of an unrelated Teams message (measured: 918 lazy calls and about 1,395 new element objects at 250 nodes on the test host).",
+    "The per-node lazy keys are built with JSON.stringify on every render, two per node, even when the memo hits (packages/foldkit-zloz/src/effect-ui-nodes.ts:93 and 200). Cost not measured."
+  ]
+}

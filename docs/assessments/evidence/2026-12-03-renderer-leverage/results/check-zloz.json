@@ -1,0 +1,252 @@
+{
+  "group": "Zloz rendering and frame cost",
+  "verdicts": [
+    {
+      "id": "frame-edge-memo",
+      "verdict": "confirmed",
+      "corrections": "Counts reproduce exactly (VERIFIED, dev build): 5,002 rebuilt elements per frame = 1,000 node wrappers + 3,996 edge elements + 6; with a per-edge memo 2 edgeMemo misses per drag frame, 0 on pan. Timings reproduce in ratio, not in absolute value: my production re-runs (median of 5x30 frames after 15 warm-up) gave today 1.1/28.5/7.9 = 37.5 ms (a second run 43.9), no-edges view 11.8, both memos 3.9 ms net. So edges are about 58% of the view (16.6 of 28.5 ms); 'patch' is a residual that includes GC and came out 7-8 ms here against the reader's 3.2, so treat it as soft. Three additions. (1) The edge memo is separable from the node memo, which the headline hides: per-edge h.lazy ALONE gave view 11.6 ms and 13.6 ms net (about -60%), newElements 1,014, and still 2 misses per frame when the options object is rebuilt every render (STABLE=0), because it never takes the options object. It does not need the public-API promise the node memo needs, as long as the host passes no renderEdge/edgeAppearance/edgeGeometry closure built per render. (2) A real memo needs more arguments than the probe's: route points and label position, the waypoint preview, the context-map relationship (reads editor.graph, context-map.ts:36-40), and the collapsed-group projections, which are FRESH objects every render (group-presentation.ts:21-23), so edges into collapsed groups would miss unless keyed on the authored group. Edge labels (effect-ui.ts:347-369) stay outside it. (3) It is not a FoldKit regression: the FoldKit adapter also mapped every edge per render (388008b3 foldkit.ts:1833ff). Scope: no app in the repo draws a large graph unculled through graphSurface (zloz-demo editor defaults culling off but ships demo-sized graphs; the 1,000-node qualification routes use groupSurfaceV3). The realistic case is a Teams board zoomed out so culling removes nothing, or a host with custom edges, where culling keeps every edge (viewport-culling.ts: keepCustomEdges returns all edges).",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui.ts:285-312, 347-369 (read)",
+        "packages/foldkit-zloz/src/effect-ui-edges.ts:30-80 (read)",
+        "packages/foldkit-zloz/src/group-presentation.ts:19-24",
+        "packages/foldkit-zloz/src/viewport-culling.ts:21-64",
+        "probe p13-checker-edge-memo-alone.ts (copy of p11 adding VARIANT=edges-only): production CULL=0 today 1.08/28.47/rest 12.54 (frozen control 4.60); edges-only 0.88/11.62/5.26 (4.19); whole-edges 1.12/2.23/5.48 (4.91); EDGES=0 0.83/11.84/4.70 (2.96)",
+        "p13 MODE=count CULL=0 VARIANT=edges-only STABLE=0: lazyCalls 4999, misses 2 (edgeMemo args 2 and 3), newElements 1014; pan misses 0",
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts:1833-1836 (edgeGeometries mapped per render)"
+      ],
+      "adjusted_impact": "medium (high only for boards zoomed out to several hundred nodes or hosts with custom edges; at 100 nodes the whole frame is about 2.4 ms)",
+      "adjusted_effort": "M (edge stroke only, label left out); the host-closure cases cannot hit without the host keeping those functions stable"
+    },
+    {
+      "id": "frame-node-wrapper-memo",
+      "verdict": "confirmed",
+      "corrections": "Reproduced (VERIFIED): stable options 1 wholeNode miss per drag frame; options rebuilt per render 1,000 misses, reason 'argument 13 changed'; production view 16.3 ms against 28.5 today (about -40% net). Teams does build the options object and its policy/renderPort/renderNodeShell/renderWorldOverlay closures inline on every render (main.ts:2542-2590), so it would miss 100% as written. Three corrections. (1) This is not an open question in the repo: it is a recorded decision. EFFECT-UI-ROADMAP.md:123 and docs/spikes/zloz-drag-frame.md:7-8, 80-92 say 'not adopted'. The lead refines the reasons (the editor object is avoidable by passing scalars; the callbacks are not) but does not overturn it. (2) The probe's memo was shown sound only by one tree signature after drag/pan/selection on a flat fixture with no shell, policy, notes, notation or collapsed groups; it reaches the editor through a module variable on a miss. A real one must cover everything nodeView, portSockets and nodeResizeControls read (editor.graph via policy at effect-ui-nodes.ts:119-125, effect-ui-ports.ts:125, effect-ui-resize.ts:34-35). (3) A collapsed group is a fresh node object on every render (group-presentation.ts:21-23), so a memo keyed on the presented node misses for it every frame.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:78-138 (read)",
+        "apps/zloz-team/src/editor/main.ts:2542-2590 (read)",
+        "probes/zloz-nodes-variant.ts:316-356 (the wholeNode memo, read)",
+        "p13 MODE=count VARIANT=whole STABLE=0: 'wholeNode: argument(s) 13 changed x999'",
+        "p13 production VARIANT=whole CULL=0: 1.00/16.27/rest 9.37 (frozen 4.80); CULL=1: 0.78/1.08/1.64 (1.40)",
+        "EFFECT-UI-ROADMAP.md:123",
+        "docs/spikes/zloz-drag-frame.md:7-8, 80-92"
+      ],
+      "adjusted_impact": "low for this repo (Teams is culled and would miss without host changes; culled saving about 0.4-0.7 ms); medium only for callback-free unculled canvases",
+      "adjusted_effort": "L (new public promise about callbacks plus an audit of every editor read under the node)"
+    },
+    {
+      "id": "frame-foldkit-layer-memo-not-ported",
+      "verdict": "partly",
+      "corrections": "The FoldKit code is as described (VERIFIED at 388008b3 foldkit.ts:1780-1832, node-body-cache.ts:17-23, README 2247-2262). Four corrections. (1) 'Found only in the README, tests and an evidence note' is true at 388008b3 but not at the pre-cutover commit: at fe2cb8f9 apps/zloz-demo/src/editor/view.ts:199-200 and 4033-4036 passed both caches, behind the demo's retainNodeViews toggle (default false, model.ts:681) and only for the 'cards' design. Today that toggle only reaches the orbit artwork (native-canvas.ts:447-451). (2) The caches engaged only when the gesture was idle or pan, with no context panel, shell or node policy. During a node drag the FoldKit adapter had no node-level memo at all (bodyCache is also gated on canRetainBodies), whereas today's four per-node h.lazy sites hit on every frame including drags (0 misses of 4,000, re-counted). So it is a regression for pan/idle on opted-in callback-free canvases and an improvement for drag frames. (3) A pan frame rebuilds 1,000 node wrappers, not 5,002 node elements: 3,996 of the rebuilt elements are edges, which FoldKit's layer cache did not cover either. The recoverable part is the node half: whole-node memo on pan measured view 17.9 ms against 27-32 here. (4) packages/foldkit-zloz/README.md:822 records the replacement on purpose ('Effect UI retains keyed controls and memoizes eligible artwork in the component'). Effort: h.lazy returns one node, so a layer memo needs a wrapper element around the node layer, as FoldKit's nodeLayerFrame did (INFERRED from foldkit.ts:1830), which changes the DOM shape hosts style.",
+      "evidence": [
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts:392-401, 1780-1832",
+        "git show 388008b3:packages/foldkit-zloz/src/node-body-cache.ts",
+        "git grep nodeViewCache|nodeBodyCache at fe2cb8f9 and 388008b3 (apps/zloz-demo/src/editor/view.ts appears only at fe2cb8f9)",
+        "git show fe2cb8f9:apps/zloz-demo/src/editor/view.ts:199-200, 4033-4036, 4124-4126",
+        "apps/zloz-demo/src/editor/native-canvas.ts:447-451",
+        "packages/foldkit-zloz/README.md:822",
+        "p13 MODE=count pan: lazyCalls 4000, misses 0, newByKind div.zloz-ui-node x1000, path x1999, g#edge x999, g x999",
+        "p13 production VARIANT=whole pan view 17.86 vs today 27.0-32.2"
+      ],
+      "adjusted_impact": "low (opt-in demo feature that defaulted off; Teams never qualified; pan frames still pay the edge half)",
+      "adjusted_effort": "M"
+    },
+    {
+      "id": "frame-edge-endpoint-linear-scan",
+      "verdict": "confirmed",
+      "corrections": "Reproduced: p12b 3.41 ms against 0.51 ms for 999 edges on the editor's graph (reader 3.39 / 0.30); in the frame INDEXED=1 gave view 26.1 against 28.5 ms (-2.4 ms, reader -3.6; the difference is inside this host's run-to-run noise). The scan only happens when the edge has no usable route: geometry.ts:272-274 returns early for routed edges, and every node move clears routes (editor.ts:1497), so the claim holds for the drag and for unrouted graphs. The frozen-graph figure also reproduces (21.7 vs 0.81 ms) but is a bun/JavaScriptCore behaviour not checked in V8, and no graphSurface path was shown to receive a frozen graph (p12b prints frozen: false for the editor's graph). groupSurfaceV3 calls the same edgeGeometry per edge (effect-ui-group.ts:383-391) over documents the spike describes as frozen all the way down; whether the slow path applies there is UNVERIFIED.",
+      "evidence": [
+        "packages/foldkit-zloz/src/geometry.ts:245-281 (read)",
+        "packages/foldkit-zloz/src/edge-geometry.ts:33-53",
+        "packages/foldkit-zloz/src/editor.ts:1497",
+        "probe p12b-edge-geometry-editor-graph.ts re-run: fullGraphMs 3.408, twoNodeGraphMs 0.506, pathsIdentical true",
+        "probe p12 re-run: 1,000 nodes 21.662 vs 0.811 ms",
+        "p13 production INDEXED=1 CULL=0: view 26.07; CULL=1: view 1.63"
+      ]
+    },
+    {
+      "id": "frame-culled-frame-already-good",
+      "verdict": "confirmed",
+      "corrections": "Counts exact on re-run: 196 lazy calls, 0 misses, 475 elements, 279 rebuilt, 6 host operations. My production timing was 1.01/2.27/0.29 = 3.6 ms for today (that run looks noise-inflated: the both-memos variant gave 1.41 ms, matching the reader's 1.44). Either way the frame is 2-4 ms and update is about a quarter to a third. Limits to state with it: (a) culling removes nothing when the board is zoomed out; (b) with edgeGeometry, renderEdge or edgeEditing.renderLabel set, culling keeps every edge (viewport-culling.ts keepCustomEdges), which Teams avoids because it passes only edgeEditing.onEdit (main.ts:2553); (c) with edgeEditing on, the surface builds an edge label subtree for every drawn edge on every render (effect-ui.ts:347-361), which the probe left out; (d) TestHost has no layout or paint and runs on JavaScriptCore.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2550-2553",
+        "packages/foldkit-zloz/src/viewport-culling.ts:21-64",
+        "p13 MODE=count CULL=1: lazyCalls 196, misses 0, elements 475, newElements 279 (div.zloz-ui-node x49, g#edge x56, g x56, path x113)",
+        "p13 production CULL=1: today 1.007/2.265/rest 1.819 (frozen 1.529); whole-edges 0.751/0.536/1.520 (1.397); edges-only 0.799/1.045/1.564 (1.456)",
+        "packages/foldkit-zloz/src/editor.ts:1450-1497"
+      ]
+    },
+    {
+      "id": "frame-identity-preserved",
+      "verdict": "partly",
+      "corrections": "The editor and shareFrame claims reproduce exactly: per drag frame 1 node object and 0 edge objects change, pan 0; through shareFrame 0 / 1 (moved) / 1 (appended) / 499 nodes and 498 edges (node 500 deleted) / 1,000 (control without it). Index pairing is in the source (share-frame.ts:34-36). The gap: identity is preserved in the editor state, not in what the view iterates. presentGroups builds `{ ...node, size: collapsedSize }` for every collapsed group on every call (group-presentation.ts:21-23), and graphSurface calls it on every render (effect-ui.ts:238), so each collapsed group, and each hiddenBy value handed to edge geometry, is a new object per render. A memo keyed on the presented node or on sourceGroup/targetGroup would miss for those every frame; it has to key on the authored node plus the collapsed flag. The same affects today's notation memo, which takes `node` (effect-ui-nodes.ts:91-100): INFERRED from source, not probed, because the fixture has no collapsed group.",
+      "evidence": [
+        "packages/foldkit-zloz/src/editor.ts:423-442",
+        "apps/zloz-team/src/editor/share-frame.ts:32-41",
+        "packages/foldkit-zloz/src/group-presentation.ts:16-24, 59-74",
+        "packages/foldkit-zloz/src/effect-ui.ts:238",
+        "p13 MODE=count: nodeObjectsChanged 1, edgeObjectsChanged 0 (drag); 0, 0 (pan)",
+        "probe p12 re-run, part B table: 1000 / 0 / 1 / 1 / 499 nodes, 498 edges"
+      ]
+    },
+    {
+      "id": "frame-L2-group-header-style",
+      "verdict": "confirmed",
+      "corrections": "Reproduced: NESTED=1 HEADER=1 gives 20 nodeTitle misses per frame on drag and on pan, reason 'argument(s) 10 changed'; HEADER=0 gives 0. No app or experiment passes the option (grep for the word groupHeader in apps/*/src and experiments: no match; the demo uses groupHeaders layout data and groupHeaderMeasurementProbe, which are different things).",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:140, 198-215, 257-272 (read)",
+        "node_modules/effect/src/ui/View.ts:2217-2226, 2269-2279 (sameArgs uses ===)",
+        "p13 MODE=count CULL=0 NESTED=1 HEADER=1: lazyMisses 20, 'nodeTitle: argument(s) 10 changed x20', button.zloz-ui-node-title x20; HEADER=0: 0"
+      ]
+    },
+    {
+      "id": "frame-five-wrappers-correction",
+      "verdict": "confirmed",
+      "corrections": "Re-counted: div.zloz-ui-node x1000; g#edge x999; g x999; path x1999 (1,998 edge paths + the marker path); surface, world, svg, defs, marker x1 each = 5,002. The 'about 5 unmemoised wrapper elements per node' line in the established list is wrong and should be replaced by '1 wrapper per node and 4 elements per edge'. The u-zloz lead zloz-whole-layer-retention-dropped repeats the error.",
+      "evidence": [
+        "p13 MODE=count CULL=0 VARIANT=today: newElements 5002, newByKind as listed; CULL=1: 279 = 49 + 56 + 56 + 113 + 5",
+        "apps/zloz-demo/src/qualification/fixture.ts (via probe fixture: 1,000 nodes, 999 edges)"
+      ]
+    },
+    {
+      "id": "zloz-edges-rebuilt-every-frame",
+      "verdict": "confirmed",
+      "corrections": "Same finding as frame-edge-memo plus frame-edge-endpoint-linear-scan; merge them. The share quoted from the spike (edges 21%, node views 26%) is a dev-build CPU profile and understates edges: in the production build edges are about 58% of the view (16.6 of 28.5 ms here; 15.2 of 25.2 for the other reader) and nodes about 40%. The memo is not conditional on a node memo: measured alone it removes about 60% of the unculled frame. The 'safe only when the host passes no edgeGeometry, renderEdge or edgeAppearance closure' caveat is right in substance; more exactly, those functions must be memo arguments, so a host that rebuilds them per render misses every edge and one that keeps them stable gets their answers frozen per edge.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui.ts:285-312",
+        "packages/foldkit-zloz/src/effect-ui-edges.ts:30-80",
+        "packages/foldkit-zloz/src/geometry.ts:250-251, 272-275",
+        "packages/foldkit-zloz/src/editor.ts:1497",
+        "docs/spikes/zloz-drag-frame.md:38-45, 141-146 (run command has no production condition)",
+        "p13 production: EDGES=0 view 11.84 vs 28.47; VARIANT=edges-only view 11.62"
+      ],
+      "adjusted_impact": "medium",
+      "adjusted_effort": "S for the Map index, M for the memo"
+    },
+    {
+      "id": "zloz-group-surface-no-memo-no-culling",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by grep: effect-ui-group.ts has no h.lazy, viewportItems, viewportCulling or nodeView. The edge loop builds an EdgeSelected message and a keydown closure per edge per render (392-409) and calls edgeGeometry over the whole graph (383-391), so it also pays the two-scan endpoint lookup. This is already on record as open, not a new finding: EFFECT-UI-ROADMAP.md:124 ends 'this surface draws every node each frame, so 1,000 nodes is still slow'. Only zloz-demo's qualification and group-workbench routes and one experiment fixture use this surface; no product app does. The time figures are the spike's and were not re-measured.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-group.ts:288-300, 380-423 (read); grep for h.lazy|viewportItems|viewportCulling|nodeView: no match",
+        "apps/zloz-demo/src/qualification/main.ts:92",
+        "apps/zloz-demo/src/group-workbench/main.ts:1201",
+        "EFFECT-UI-ROADMAP.md:124",
+        "docs/spikes/zloz-drag-frame.md:57-64, 110-131"
+      ]
+    },
+    {
+      "id": "zloz-whole-layer-retention-dropped",
+      "verdict": "partly",
+      "corrections": "Same finding as frame-foldkit-layer-memo-not-ported; the corrections there apply. In particular: 'about five wrapper elements per node' is wrong, it is 1 wrapper element and 4 h.lazy lookups per node (the other 3,996 rebuilt elements are edges, which the FoldKit layer cache never covered); the FoldKit cache never applied during a drag, where today's per-node lazies do hit; and at fe2cb8f9 the zloz-demo editor did wire both caches behind a default-off toggle. 'Unrelated host Model changes' is a fair extra case: any Teams Model change re-runs graphSurface, but Teams is culled and passes shell callbacks, so it would not have qualified.",
+      "evidence": [
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts:1780-1832",
+        "git show fe2cb8f9:apps/zloz-demo/src/editor/view.ts:199-200, 4033-4036",
+        "packages/foldkit-zloz/src/effect-ui.ts:492",
+        "packages/foldkit-zloz/src/editor.ts:1383-1388",
+        "packages/foldkit-zloz/README.md:822",
+        "p13 MODE=count pan: div.zloz-ui-node x1000 of 5002 rebuilt"
+      ],
+      "adjusted_impact": "low",
+      "adjusted_effort": "M"
+    },
+    {
+      "id": "zloz-pointermove-not-coalesced",
+      "verdict": "partly",
+      "corrections": "The code facts are VERIFIED: the surface registers a native pointermove listener (input.ts:266-268, 511-530) inside a Mount stream (effect-ui-input.ts:8-18) and emits per event; upstream coalesces only element-level pointermove ('sent at most once per animation frame for each pointer, with its latest position', Html.ts:763-764; BrowserHost.ts:75-76). The benefit is UNVERIFIABLE here: nothing in the repo measures how many pointermove events a browser delivers per frame, and the spike's Chromium script times one synthetic move per frame. Two cautions for anyone acting on it: switching to the host's .on('pointermove') is not a drop-in, because upstream says that event's default cannot be cancelled while Zloz registers with passive: false and calls preventDefault for pinch (input.ts:267, 515-517); and the same listener also drives pinch, middle-button release and auto-pan, so a coalescer would have to sit inside movePointer only. Keep it as a question to measure in a browser, not a recommendation.",
+      "evidence": [
+        "packages/foldkit-zloz/src/input.ts:205-224, 266-269, 505-530 (read)",
+        "packages/foldkit-zloz/src/effect-ui-input.ts:1-18",
+        "node_modules/effect/src/ui/html/Html.ts:763-768",
+        "node_modules/effect/src/ui/html/BrowserHost.ts:75-76",
+        "grep requestAnimationFrame|getCoalescedEvents|pointerrawupdate in packages/foldkit-zloz/src: only input.ts:212, 224, 1028"
+      ],
+      "adjusted_impact": "unknown until measured in a browser",
+      "adjusted_effort": "S"
+    },
+    {
+      "id": "zloz-L2-group-header-title-miss",
+      "verdict": "confirmed",
+      "corrections": "Duplicate of frame-L2-group-header-style, which measured it (20 of 20 groups miss per frame with a header, 0 without). The closing remark is right and worth keeping: a host shell that returns a fresh title.style object or an unmemoised title.content misses the same way. Teams avoids it: its node shell returns title.content from its own h.lazy (native-node-shell.ts:36) and its group shell returns only class names (main.ts:2576-2579).",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:198-215, 257-272",
+        "node_modules/effect/src/ui/View.ts:2217-2226, 2269",
+        "apps/zloz-team/src/editor/native-node-shell.ts:26-36",
+        "p13 MODE=count NESTED=1 HEADER=1: 20 nodeTitle misses per frame"
+      ]
+    },
+    {
+      "id": "zloz-lazy-keys-and-sharing-sound",
+      "verdict": "partly",
+      "corrections": "Inside the package it holds: four call sites (effect-ui-nodes.ts:91, 198; effect-ui-ports.ts:132; effect-ui-resize.ts:41), JSON keys that include the surface id, node id and port id, module-level functions (nodeTitle :275, notationView effect-ui-notation.ts:117, socketButton effect-ui-ports.ts:56, widthButton effect-ui-resize.ts:72), 4,000 calls and 0 misses per frame re-counted. Teams' renderPort returns strings (main.ts:2563-2566). Two holes on the argument side, both from source and not probed: (1) the notation memo takes options.notationLabels and options.notationParts by reference, and apps/zloz-demo/src/editor/native-canvas.ts:312 passes `notationLabels: { badge: ..., hotspotStatus: ... }` as a new object on every render, so in the demo editor with architecture notation on, the notation memo cannot hit for any node; (2) the notation memo takes the presented `node`, which is a new object per render for a collapsed group (group-presentation.ts:21-23). The key cost is negligible: 4,000 JSON.stringify keys take 0.33 ms per frame against 0.035 ms for template strings (p14, production, median of 5x100 passes).",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:89-101, 198-215",
+        "packages/foldkit-zloz/src/effect-ui-ports.ts:120-150",
+        "packages/foldkit-zloz/src/effect-ui-resize.ts:36-48",
+        "apps/zloz-demo/src/editor/native-canvas.ts:257-312",
+        "apps/zloz-team/src/editor/main.ts:2563-2566",
+        "p13 MODE=count CULL=0: lazyCalls 4000, lazyMisses 0",
+        "probe p14-checker-builder-chain-cost.ts: lazy keys 0.327 vs 0.035 ms"
+      ]
+    },
+    {
+      "id": "zloz-whole-node-memo-or-components",
+      "verdict": "partly",
+      "corrections": "The decision is on record and its conclusion for Teams stands (EFFECT-UI-ROADMAP.md:121-123; spike 7-8, 80-92): culled, the node memo saves about 0.4-0.7 ms and Teams' per-render closures would make it miss every node. Two of the recorded reasons need correcting. (1) 'The editor is a new value after every event' is not a blocker: passing per-node scalars instead of the editor hits 999 of 1,000 nodes during a drag (re-counted: 1 miss per frame). The real blocker is the host callbacks and the options object. (2) The spike's numbers (5/40/5 ms; node views 26%, edges 21%) come from a dev-build run (its command line has no production condition, zloz-drag-frame.md:141-146), and they led it to treat nodes and edges as equal halves. In production edges are the larger part (about 58% of the view), and the edge memo is not covered by the 'not adopted' decision and does not need the callback promise. So 'rejected' is right for the node memo and for per-node components, and should not be read as covering edges.",
+      "evidence": [
+        "EFFECT-UI-ROADMAP.md:121-123",
+        "docs/spikes/zloz-drag-frame.md:1-8, 36-50, 78-92, 141-146",
+        "docs/spikes/per-node-atoms.md:1-8",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:78-138",
+        "apps/zloz-team/src/editor/main.ts:2554-2590",
+        "p13 MODE=count VARIANT=whole-edges CULL=1: 3 misses per drag frame (wholeNode x1, edgeMemo x2); VARIANT=whole STABLE=0: 1000 misses"
+      ]
+    },
+    {
+      "id": "zloz-L7-host-supplied-id",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: no h.id call anywhere in packages/foldkit-zloz/src; h.id is idOf(instance path, name, key) (View.ts:2296-2299) and its doc says repeated roots need distinct keys (2111-2115). The host id is load-bearing beyond the DOM id: it is the element key (effect-ui.ts:426), `${id}-surface` (427), data-flow-surface (433), the SVG marker id (282, 477) and the first element of every h.lazy key. The last one matters: Teams calls graphSurface from three places in one app (main.ts:2542, history-review.ts:283, questmancer/board.ts:23) and all lazies of one component instance share one store keyed by first argument (View.ts:2265-2268), so two surfaces showing the same node ids would evict each other's entries without a per-surface id. h.id could only add uniqueness across two instances of the same host component, at the cost of changing a DOM id hosts can target.",
+      "evidence": [
+        "grep 'h\\.id(' packages/foldkit-zloz/src: no match",
+        "node_modules/effect/src/ui/View.ts:2111-2115, 2262-2285, 2296-2299",
+        "packages/foldkit-zloz/src/effect-ui.ts:282, 425-433, 477",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:93, 200",
+        "packages/foldkit-zloz/README.md:808-810"
+      ]
+    }
+  ],
+  "original_leads": [
+    {
+      "label": "L2",
+      "verdict": "confirmed",
+      "note": "Real, measured and harmless here. effect-ui-nodes.ts:210 spreads a new style object whenever resolveHeader (257-272) returns one, and h.lazy compares arguments with ===, so the title memo misses once per drawn expanded group with a header on every render: 20 of 20 groups per frame on the nested 1,000-node fixture, 0 without the option (my re-run). Cost is one button per group per frame. No app or experiment in the repo passes groupHeader to graphSurface, so it only affects outside consumers of the package. Fix would be passing the header's position and size as primitives.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:140, 198-215, 257-272",
+        "node_modules/effect/src/ui/View.ts:2217-2226, 2269",
+        "p13 MODE=count NESTED=1 HEADER=1: 'nodeTitle: argument(s) 10 changed x20'; HEADER=0: 0 misses",
+        "grep for the word groupHeader in apps/*/src and experiments: no match"
+      ]
+    },
+    {
+      "label": "L7",
+      "verdict": "partly",
+      "note": "The facts are right and the implied criticism is not. Zloz never calls h.id and the README asks for a document-unique canvas id. That is the correct design for a view function: h.id derives from the component instance's path, so it cannot tell apart two surfaces drawn by one component, which Teams does (board, history review, Questmancer board). The host id also namespaces the h.lazy cache keys, the SVG marker id and data-flow-surface. Nothing to change.",
+      "evidence": [
+        "grep 'h\\.id(' packages/foldkit-zloz/src: no match",
+        "node_modules/effect/src/ui/View.ts:2111-2115, 2296-2299",
+        "packages/foldkit-zloz/src/effect-ui.ts:282, 425-433, 477",
+        "packages/foldkit-zloz/README.md:808-810",
+        "apps/zloz-team/src/editor/main.ts:2542; history-review.ts:283; questmancer/board.ts:23"
+      ]
+    }
+  ],
+  "missed": [
+    "The per-edge memo is separable and is the better first step: alone it took the unculled 1,000-node drag from view 28.5 to 11.6 ms (about -60% net), with 2 misses per frame even when the host rebuilds its options object every render. Readers only reported it combined with the node memo, which is the part that needs a new public promise and is already recorded as 'not adopted'. Probe: probes/p13-checker-edge-memo-alone.ts (VARIANT=edges-only).",
+    "Chained .attr() is the slow way to use this renderer's builder, and Zloz uses it on its two hottest shapes. VERIFIED in View.ts:1536-1556: every .attr with a defined value copies the builder and the attribute record; .attrs({...}) copies once (View.ts:1562-1566). Measured in isolation (production, median of 5 runs x 100 passes after 300 warm-up, equal output checked, empty-loop control 0.001 ms): 1,000 node wrappers 3.83 ms chained against 2.78 ms with one .attrs; 1,000 edges (4 elements) 7.80 against 4.52 ms. That is about 4 ms of an unculled 1,000-node frame with no memo and no API change, the same order as the endpoint Map. Probe: probes/p14-checker-builder-chain-cost.ts. Not measured inside the real frame.",
+    "A host-side memo defeat exists today: apps/zloz-demo/src/editor/native-canvas.ts:312 passes notationLabels as a new object literal on every render, and that object is an argument of the notation h.lazy (effect-ui-nodes.ts:91-100), so the notation memo cannot hit in the demo editor whenever architecture notation is on. From source; not probed because the fixture has no architecture nodes.",
+    "Collapsed groups are new node objects on every render (group-presentation.ts:21-23). This qualifies the 'identity is preserved' finding, makes today's notation memo miss for collapsed groups that carry notation, and is a design constraint for any node or edge memo.",
+    "Culling does not cull edges for hosts with custom edges: viewportItems returns every edge when edgeGeometry, renderEdge or edgeEditing.renderLabel is set (viewport-culling.ts, keepCustomEdges branch; effect-ui.ts:258). In the repo that is zloz-demo's raised-edge design (native-canvas.ts:383) and its Alchemy view (native-alchemy.ts:42). Teams is not affected.",
+    "On drag frames the Effect UI adapter is ahead of the FoldKit one, which nobody stated: FoldKit's node and body caches were gated on gesture idle or pan (388008b3 foldkit.ts:1780-1795), so a FoldKit drag frame rebuilt every node in full, while today's four per-node lazies hit 4,000 of 4,000 during a drag. Neither adapter ever memoised edges.",
+    "Evidence limits that apply to every timing in this group. (a) All graphSurface timings are bun/JavaScriptCore on TestHost with no layout or paint; the only browser runs on record (docs/spikes/zloz-drag-frame.md:66-77) cover the group workbench, not graphSurface. The frozen-array slowdown in particular may be engine-specific. (b) Absolute times moved by 1.0x to 1.5x between the readers' session and mine on the same host (today unculled 29.2 ms reported, 37.5 and 43.9 measured); counts and ratios reproduced. (c) 'patch' is a residual (frame minus update minus view minus a frozen-view control) and absorbs GC from view garbage: 3.2 ms reported, 7-8 ms here. The view figures are the dependable ones. (d) TestHost's own settle costs 3.9-5.0 ms per frame at 9,002 elements, more than update and patch together.",
+    "The written record that the 'not adopted' decision rests on is a dev-build measurement: docs/spikes/zloz-drag-frame.md:141-146 runs without the production condition, and its profile shares (node views 26%, edges 21%) differ from the production split (nodes about 40%, edges about 58% of the view). EFFECT-UI-ROADMAP.md:123 quotes the 5 ms figure. The decision's conclusion for Teams survives; its numbers and its implied 'edges cost about the same as nodes' do not."
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "area": "Shared state, data loading, server rendering and hydration (Query, QueryPersistence, UiAtom, Subscription, Command, HtmlServer, HtmlHydrate)",
+  "summary": "Effect UI 4.2.0 has a full data layer (keyed query cache, stream queries, optimistic patches, persistence, scoped caches) and server rendering with DOM-adopting hydration. The repo uses the hydration half well: the Astro renderer already calls renderToHtml, serializeState and hydrateEffect with budget and static handling, and cross-island state goes through a shared AtomRegistry, as upstream recommends. It uses none of the data half: zero Query, `queries`, QueryPersistence or Router in apps, packages or experiments. The clearest gap is dataset-explorer, which used FoldKit's experimental keyed query before the port and now hand-writes a cache in its Model. Zloz's single Model with undo and delta replay matches upstream's state guidance; stream queries would not help the board graph. One latent renderer defect: no root `key` is passed, so two islands of one component would share `h.id` ids. Upstream has no streaming server render.",
+  "answers": [
+    {
+      "question": "1. What does a Query give that a hand-written Command plus Model state does not?",
+      "answer": "VERIFIED. One cache entry per query and encoded args, shared by every caller: in-flight fetches are joined, a stale entry is served at once and refetched on the next watcher, get, prefetch, host edge, interval or invalidation, and unwatched entries are collected after idleTimeToLive (5 minutes). It adds prefetch, invalidate (entry, query or tag), optimistic patch/patchAll and Command writes, plus per-component debounce, `waiting` with the previous Success kept, dropPrevious, queryMany and onChange. Fetches are interrupted when the Layer's Scope closes. It does NOT retry: \"Retries go inside the fetcher (Effect.retry); the cache never retries.\" Results stay out of the Model.",
+      "evidence": [
+        "node_modules/effect/src/ui/Query.ts:2-5 (one entry per query and args, shared in-flight fetches, refetch stale, collect unused)",
+        "node_modules/effect/src/ui/Query.ts:372-393 (key from encoded args, staleTime, idleTimeToLive, refetchInterval, tags, persist, no retries)",
+        "node_modules/effect/src/ui/Query.ts:248-279 (get joins in-flight fetch, prefetch, invalidate restarts a fetch in flight)",
+        "node_modules/effect/src/ui/Query.ts:307-328 (patch, patchAll, set)",
+        "node_modules/effect/src/ui/Query.ts:230-233 (fetches interrupted when the Layer's Scope closes)",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/10_component-queries.ts:33-63,102-105 (data stays out of the Model; queryMany, debounce, disable, waiting, dropPrevious, onChange)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. What are stream queries and stream writes, what does persisting the latest value do, and what must a consumer supply?",
+      "answer": "VERIFIED. Query.StreamService is a query whose entry follows a Stream: watchers with the same args share one entry and one open stream, each element replaces the value, it is fresh while open and closes idleTimeToLive after its last watcher. Writes are Command.Service runs with `optimistic: [Q.patch(...)]`; a patch holds only until the next element, so upstream's recipe adds a version overlay and `mode: \"queue\"` per row. `persist: true` with QueryPersistence.layerKvs saves Successes, stream emissions included, and restores them stale after a reload, offline too. The consumer supplies the Stream function (toLayer), JSON-encodable Schemas, versioned rows for the overlay, and a KeyValueStore with prefix, maxAge and version.",
+      "evidence": [
+        "node_modules/effect/src/ui/Query.ts:1303-1318 (shared entry and stream, no staleTime, fresh while open, closes after idleTimeToLive)",
+        "node_modules/effect/src/ui/Query.ts:1340-1351 (patch held until next element, overlay advice, idempotent patches)",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/20_stream-queries.ts:13-19 (one entry of rows per collection, not one per row)",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/30_stream-writes.ts:12-16,67-85 (why an overlay; queue + group; optimistic patch)",
+        "node_modules/effect/src/ui/QueryPersistence.ts:1-30 (what is saved, restored stale, batching, gotchas)",
+        "node_modules/effect/src/ui/QueryPersistence.ts:139-142 (prefix, maxAge, version)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. What are scoped query caches and reactive query arguments through reads?",
+      "answer": "VERIFIED in source; that they are new in 4.2.0 is taken from the brief (every declaration is tagged @since 4.2.0). Scoped caches: `Query.layer()` given through Component.provide serves that component and its descendants unless a nested provider supplies another. Under a keyed provide a key change disposes the cache, interrupts its fetches and starts empty; without Query.layer() a key change leaves the cache intact. Reactive args: a `queries` entry's `args` function receives `$.reads` beside model, props and the other entries' results, \"and reruns when an owner's shared value changes\". Returning undefined disables the entry. Separately, every mount builds its own cache.",
+      "evidence": [
+        "node_modules/effect/src/ui/Query.ts:2035-2050 (Query.layer through Component.provide; keyed provide creates a new, empty cache)",
+        "node_modules/effect/src/ui/Component.ts:5310-5316 (key change leaves the cache intact unless Query.layer() is supplied through the keyed provide)",
+        "node_modules/effect/src/ui/Component.ts:3813-3842 (queries doc: args can access $.reads and reruns; reads in the args type; debounce, restore, dropPrevious, onChange)",
+        "node_modules/effect/src/ui/Component.ts:4324-4331 (args reading another entry's result; undefined disables)",
+        "node_modules/effect/src/ui/internal/runtime.ts:691-707 (each mount makes its own cache cell and adds it to the context)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. What does the state guidance recommend about where state lives, and what is the restore option?",
+      "answer": "VERIFIED. \"Give each value one authoritative source... Nobody outside decides it: the component's Model.\" Shared owners: \"The state is its ordinary Model, so every change is logged and replayable... Keep it small: every reader re-renders when it changes.\" Atoms: \"State only the tree uses still belongs in a Model.\" Data: \"Fetched data stays in the query results, never in the Model.\" So one editor Model holding graph and undo is the endorsed shape; server-pushed data is where upstream would use a stream query. `restore` is `false | (model, props) => Model`: what the Router saves per history entry for Back, forward and reload. It runs on save, hydration does not read it, and it is unrelated to undo.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/05_state/10_who-owns-the-state.ts:11-28",
+        "node_modules/effect/ai-docs/src/90_ui/05_state/40_shared-state.ts:16-18,87-89",
+        "node_modules/effect/ai-docs/src/90_ui/05_state/60_sharing-atoms.ts:12-17,65-68",
+        "node_modules/effect/ai-docs/src/90_ui/05_state/70_history-restore.ts:11-18,49-59",
+        "node_modules/effect/src/ui/Component.ts:3945-3964 (restore option: runs when the Router saves; hydration doesn't read it)",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:3-4"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. How does server rendering carry state to the browser, does hydration adopt or rebuild, and how do Queries interact?",
+      "answer": "VERIFIED. renderToHtml returns html plus `state`: each instance's path mapped to its Schema-encoded Model, settled query entries under `~query`, plus `~deferred`, `~reported`, `~static`, `~key` and optional `~props`. The page embeds it with serializeState. Hydration adopts: \"Each instance adopts its server Model, query results and DOM nodes. The shipped query results aren't fetched again.\" Until `adopted` completes or the Router first navigates, a watch, get or prefetch over a hydrated entry doesn't fetch, even when stale. On the server only queries fetch; Commands, other Subscriptions and onMount wait. With `static: true` entries hydrate stale and refetch once. Redacted entries are omitted. A failed or over-budget child is rebuilt on the client.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/HtmlServer.ts:5-14,80-87 (what runs on the server; contents of state)",
+        "node_modules/effect/src/ui/html/HtmlHydrate.ts:2-4,840-854 (adopts nodes and Models; cache hydrates from ~query; fetch-free window)",
+        "node_modules/effect/ai-docs/src/90_ui/09_server/20_hydration.ts:16-24,41-44",
+        "node_modules/effect/ai-docs/src/90_ui/09_server/10_server-rendering.ts:33-45",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:138-144,150-158,172-174 (budget misses, static, state is public)",
+        "node_modules/effect/src/ui/Query.ts:16-19 (Redacted entries omitted from dehydration)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "6. Is there streaming or deferred server rendering, and what does it need from the integration?",
+      "answer": "VERIFIED: no streaming. \"Rendering waits until nothing is in flight or the budget is spent, then serialises once.\" Deferral exists only as one deadline: `budget` (default 500 ms) limits waiting on Layers and fetches. A fetch that misses is not shipped and the client fetches it after hydration. A Layer that misses, or is marked `{ server: false }`, renders the child's `fallback` and the client builds that instance fresh (recorded as `~deferred`). The integration has to pass a budget, embed the state and hydrate with it. Our renderer already passes `budget` and `static: isPrerendered`. A grep of HtmlServer.ts and HtmlServerHttp.ts for stream, chunk, defer and suspense finds only the budget lines.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/HtmlServer.ts:5-7 (serialises once)",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:138-144 (budget default 500 ms; misses)",
+        "node_modules/effect/src/ui/Component.ts:5336-5340 ({ server: false })",
+        "node_modules/effect/ai-docs/src/90_ui/09_server/20_hydration.ts:37-39",
+        "packages/astro-effect-ui/src/server.ts:42-50 (static and budget passed)",
+        "packages/astro-effect-ui/src/server.ts:57-76 (non-hydrating island that deferred or failed is reported, and fails a prerender)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "7. What would a one-component-per-island integration need to call, and what does it lose against a single app root?",
+      "answer": "VERIFIED that ours calls them: server `HtmlServer.renderToHtml(component, props, { static, budget })` and `serializeState`; client `HtmlHydrate.hydrateEffect(...)` then `yield* hydrated.adopted`, with `BrowserHost.mountEffect` for client:only. An island declaring `queries` should therefore get server data with no refetch (INFERRED: no island declares any). Losses against one root: each mount builds its own query cache, so no entry sharing or de-duplication between islands (INFERRED from runtime.ts); `head: false`; no Router, so no history restore; `shares`/`reads` owners stop at the island, though Atoms cross it (ADR 0135). One omission: no root `key` is passed, which upstream asks for on repeated mounts of one component to avoid id collisions.",
+      "evidence": [
+        "packages/astro-effect-ui/src/server.ts:42-50,78-80",
+        "packages/astro-effect-ui/src/client.ts:103 (options are { head: false, fallback }), 128 (mountEffect), 142-151 (hydrateEffect, adopted), 175-179 (one ManagedRuntime shared by islands)",
+        "node_modules/effect/src/ui/internal/runtime.ts:329-362,691-707 (cache cell per mount)",
+        "node_modules/effect/src/ui/html/BrowserHost.ts:441-453 (head option; key: distinct keys for repeated mounts to avoid element id collisions)",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:160-162 (distinct key when the same root renders more than once in a document)",
+        "docs/adr/0135-share-state-between-islands-with-atoms.md:39-42"
+      ],
+      "certainty": "verified for the calls and the missing key; inferred for per-island cache consequences and for queries working through the renderer"
+    },
+    {
+      "question": "8. What do Subscriptions and Commands give for lifecycle: cancellation, latest-wins, keyed concurrency, spans?",
+      "answer": "VERIFIED. Subscriptions are keyed Streams diffed after each update: a key that disappears has its Scope closed first, then the new key starts. Deps are joined into the key, the builder sees only its deps, and it never runs on the server. Commands take `mode` \"concurrent\" (default), \"switch\" (latest wins: earlier runs are interrupted and a cut run delivers nothing) or \"queue\", grouped by instance, name and `group` args. `Command.interrupt(C, group?)` cancels. There is no drop mode. Each run has span coordinates, handed to `Command.map` and continued with `Command.withParentSpan`. Here, web and zloz-demo use switch and interrupt; Teams' editor uses keyed Subscriptions and default-mode `Command.make` only.",
+      "evidence": [
+        "node_modules/effect/src/ui/Subscription.ts:2-14,160-170",
+        "node_modules/effect/src/ui/Command.ts:190-215 (modes, groups, no ignore mode), 304-308, 392-441 (SpanContext, withParentSpan), 900-904 (invalidates, optimistic, writes), 2518 (skipOnRestore), 2525-2562 (interrupt)",
+        "docs/spikes/teams-save-trace.md:19-26 (probe: a run has a span; Command.map receives it; withParentSpan continues the trace)",
+        "apps/web/src/apps/request-diagnostics/command.ts:31 and update.ts:67 (mode 'switch', Command.interrupt)",
+        "apps/zloz-demo/src/editor/update.ts:185,203 and group-workbench/main.ts:331,703",
+        "apps/zloz-team/src/editor/main.ts:3877-3919 (keyed Subscriptions with run deps); grep of apps/zloz-team/src: 34 Command.make, mode/interrupt only in server/create-diagram.ts"
+      ],
+      "certainty": "verified"
+    }
+  ],
+  "leads": [
+    {
+      "id": "data-1",
+      "title": "dataset-explorer replaced FoldKit's library keyed query with a hand-written cache in the Model",
+      "kind": "regression from FoldKit",
+      "claim": "Before the cutover packages/dataset-explorer/src/query.ts built its query with `define` from 'foldkit/experimental/query' (name, args, data, error, toKey, execute). Today the same file hand-writes it: an `Entry` struct (snapshot, pending, error), a `Cache` record in the Model, a `CompletedFetch` message carrying a generation, and update.ts compares `previous.pending === generation` to drop obsolete results. This is a regression in leverage, not in behaviour: retained data while refreshing and stale-result rejection were kept by hand. Effect UI's Query.Service plus a `queries` entry provides the keyed entry, joined in-flight fetch, `waiting` with the previous Success and invalidation that this code reimplements. Repo-wide there are zero uses of Query.Service, StreamService, `queries: {` or QueryPersistence in apps, packages and experiments. READMEs and CLAUDE.md still call this package the 'KeyedQuery' example although no such module remains.",
+      "evidence": [
+        "git show fe2cb8f9:packages/dataset-explorer/src/query.ts lines 4 and 70-78 (import { define } from 'foldkit/experimental/query'; DatasetQuery = define({...toKey, execute}))",
+        "packages/dataset-explorer/src/query.ts:75-106 (Entry, Cache, Completion, DatasetQuery object, status)",
+        "packages/dataset-explorer/src/update.ts:39-57 (pending: args.revision; generation; accepted = previous.pending === generation)",
+        "node_modules/effect/src/ui/Query.ts:2-5,372-393",
+        "apps/web/README.md:18 and apps/promo/README.md:28,156 (still say KeyedQuery)",
+        "git grep counts over apps/*.ts packages/*.ts experiments/*.ts (non-test): 'Query\\.Service|StreamService|InfiniteService' 0, 'queries: {' 0, 'QueryPersistence' 0"
+      ],
+      "benefit": "Removes a hand-kept cache, generation counter and completion message from one package, gives it server-fetched data that hydrates without a refetch, and makes the repository's one 'query example' demonstrate the renderer's query layer instead of bypassing it.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Read the current query.ts and the generation lines of update.ts; read the same file at fe2cb8f9 with git show; ran git grep for Query API names across apps, packages and experiments; read Query.ts module and Service docs.",
+      "confidence": "high"
+    },
+    {
+      "id": "data-2",
+      "title": "Astro renderer passes no root key, so two islands of one component share h.id ids (bears on L7)",
+      "kind": "defect",
+      "claim": "h.id derives an id from the instance path, name and key, and a root's path is `/<name>` unless a `key` is given. Upstream says to use distinct keys for repeated mounts of the same component in one document 'to avoid element id collisions' (mount option) and when rendering the same root more than once in a document (renderToHtml option). packages/astro-effect-ui passes no key on either side: renderToHtml gets only { static, budget } and the mount options are { head: false, fallback }. Four non-test files call h.id for SVG clip, gradient and hatch ids. The defect is latent: I did not find a page that places one of those components twice. On L7: confirmed that no non-test .ts file under packages/* calls h.id; and adding h.id to Zloz would not make two same-component islands unique until the renderer supplies a key. The Zloz README wording was not checked.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/BrowserHost.ts:449-453",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:160-162,202,213",
+        "node_modules/effect/src/ui/View.ts:1295-1305 and Component.ts:4894 (id: View.idOf(owner.path, name, key))",
+        "packages/astro-effect-ui/src/server.ts:42-50",
+        "packages/astro-effect-ui/src/client.ts:103",
+        "h.id callers: apps/web/src/apps/complexity-field/view.ts:51, apps/web/src/apps/data-science/view.ts:287, apps/web/src/ui/phyllotaxis-chart/index.ts:284, apps/zloz-team/src/editor/coupling/effect-ui.ts:36"
+      ],
+      "benefit": "Unique ids per island without each host inventing one; makes h.id a usable answer for Zloz's canvas id and for chart clip paths when a page repeats a component.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the key docs in BrowserHost.ts and HtmlServer.ts, the idOf doc in View.ts, and the renderer's server.ts and client.ts; git grep for 'key:' in the renderer's src returned nothing; git grep for h.id( across apps and packages. Not run in a browser.",
+      "confidence": "medium"
+    },
+    {
+      "id": "data-3",
+      "title": "The Astro renderer already uses the full server-render and hydration path",
+      "kind": "already good",
+      "claim": "packages/astro-effect-ui calls HtmlServer.renderToHtml with `static: isPrerendered` and the app's `budget`, embeds the state with HtmlServer.serializeState, hydrates with HtmlHydrate.hydrateEffect and waits for `adopted`, falls back to BrowserHost.mountEffect only for a fresh (client:only or rebuilt) island, and fails a prerender when a non-hydrating island rendered nothing or failed. That is every call upstream's hydration guide names, so DOM, Model and `~query` adoption are available to any island with no renderer change. Passing `static` for prerendered pages matches upstream's rule that CDN-held HTML should hydrate its query entries stale.",
+      "evidence": [
+        "packages/astro-effect-ui/src/server.ts:37-50,57-80",
+        "packages/astro-effect-ui/src/client.ts:117-151",
+        "node_modules/effect/ai-docs/src/90_ui/09_server/20_hydration.ts:16-24",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:150-158"
+      ],
+      "benefit": "Nothing to change; the ceiling on server-fetched data is that no component declares `queries`, not the integration.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read server.ts in full and client.ts lines 90-185 against the hydration guide and the HtmlServer and HtmlHydrate docs. Whether a renderer test covers an island with `queries` was not checked.",
+      "confidence": "high"
+    },
+    {
+      "id": "data-4",
+      "title": "Zloz's single Model for graph, undo and collaboration matches upstream guidance; stream queries would not help the board",
+      "kind": "already good",
+      "claim": "Upstream's rule is that state nobody outside decides belongs in the component's Model, that Model-held state is 'logged and replayable', and that Atoms are for state code outside the tree also writes. Zloz keeps the graph in one Model behind a pure reducer that Undo and delta replay are written against, and the roadmap and ADR 0135 record that choice. Upstream's recipe for server-pushed rows (a stream query with optimistic patches) needs versioned rows and a hand-written overlay, holds data outside the Model and offers nothing for undo, so moving the board graph to it would trade a working contract for more code.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/05_state/10_who-owns-the-state.ts:11-16",
+        "node_modules/effect/ai-docs/src/90_ui/05_state/40_shared-state.ts:16-18",
+        "node_modules/effect/ai-docs/src/90_ui/05_state/60_sharing-atoms.ts:12-14",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/30_stream-writes.ts:12-16",
+        "EFFECT-UI-ROADMAP.md:121",
+        "docs/adr/0135-share-state-between-islands-with-atoms.md:52"
+      ],
+      "benefit": "Confirms the current ownership model; rules out a costly rewrite.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read the four state guides and the stream-write recipe; read the roadmap entry and ADR decision 7. Did not read the Zloz reducer itself.",
+      "confidence": "high"
+    },
+    {
+      "id": "data-5",
+      "title": "State shared between islands goes through UiAtom and one AtomRegistry, as upstream recommends",
+      "kind": "already good",
+      "claim": "Teams shares the board title and the motion preference between islands with UiAtom.share, with the AtomRegistry supplied by the renderer's one client runtime layer. Upstream says to use an Atom when code outside the tree reads and writes the state and to provide one registry instead of a fresh one per mount. The renderer builds the app layer once and runs every island in it. The DOM-event channel this replaced is recorded as removed.",
+      "evidence": [
+        "apps/zloz-team/src/board-title.ts:16",
+        "apps/zloz-team/src/board-motion.ts:16",
+        "packages/astro-effect-ui/src/client.ts:175-179",
+        "node_modules/effect/ai-docs/src/90_ui/05_state/60_sharing-atoms.ts:12-17,65-68",
+        "EFFECT-UI-ROADMAP.md:122"
+      ],
+      "benefit": "Nothing to change.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "git grep for UiAtom. in apps and packages; read the renderer's client runtime construction, the Atom guide and the roadmap entry.",
+      "confidence": "high"
+    },
+    {
+      "id": "data-6",
+      "title": "The roadmap's reason for deferring queries is partly met in 4.2.0",
+      "kind": "missed opportunity",
+      "claim": "EFFECT-UI-ROADMAP.md line 136 defers queries until 'placeholder query data, stream persistence, lazy prefetch' and others land, to be reassessed 'against an actual Teams route or query'. In the installed 4.2.0, stream queries accept `persist`, prefetch exists, a changed-args entry keeps its last Success with `waiting`, and upstream documents a list-to-detail preview recipe. Data-ready navigation and navigation guards were not checked. Any reassessment should target Teams data that is not the board graph (lists, membership, saved-board snapshots); I did not read what Teams loads, so the size of the win is unknown.",
+      "evidence": [
+        "EFFECT-UI-ROADMAP.md:136",
+        "node_modules/effect/src/ui/Query.ts:1413,1435 (persist on StreamService options), 269-273 (prefetch)",
+        "node_modules/effect/src/ui/QueryPersistence.ts:16-17 (stream emissions are saved)",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/10_component-queries.ts:102-105",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:15-17"
+      ],
+      "benefit": "Lets the owner close or re-date a roadmap item on evidence; possible reload-while-offline display of last data for Teams lists.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "Read the roadmap line and grepped Query.ts for persist and prefetch; read QueryPersistence header and the data guides. Teams' loading code was not read.",
+      "confidence": "low"
+    },
+    {
+      "id": "data-7",
+      "title": "Command and Subscription lifecycles are used as designed; Teams' editor relies on Model run counters instead of Command modes",
+      "kind": "non-issue",
+      "claim": "apps/web and apps/zloz-demo declare `mode: 'switch'` and issue Command.interrupt for cancellable work. Teams' editor keys its Subscriptions on room and run deps and gates the beforeunload guard on a Model predicate, which is the documented 'while' pattern. In apps/zloz-team/src the only `mode:` or Command.interrupt site is server/create-diagram.ts; the editor's Commands are default-concurrent with stale results rejected by run and generation fields in the Model. Upstream explicitly allows that ('Keep what update needs to know in the Model'). Whether `switch` or `queue` would let any guard be deleted was not established.",
+      "evidence": [
+        "apps/web/src/apps/request-diagnostics/command.ts:31",
+        "apps/zloz-demo/src/group-workbench/main.ts:331,703",
+        "apps/zloz-team/src/editor/main.ts:3862-3919",
+        "node_modules/effect/src/ui/Command.ts:190-209",
+        "node_modules/effect/src/ui/Subscription.ts:2-14"
+      ],
+      "benefit": "Rules out a lifecycle gap; a later pass could check individual Teams Commands for `switch` or `queue`.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "git grep for mode:, Command.interrupt, Command.<fn>( and Subscription.make across apps and packages; read Teams' subscriptions function; read the Mode and Subscription docs.",
+      "confidence": "medium"
+    },
+    {
+      "id": "data-8",
+      "title": "History restore and the Router do not apply to this repository",
+      "kind": "non-issue",
+      "claim": "The `restore` option only takes effect when the Router saves a history entry. No file in apps, packages or experiments uses Router, BrowserRouter or Route.union, and no component sets `restore` (the two grep hits for 'restore:' are a layout request id and a canvas test recorder). Astro owns navigation and the document head (`head: false` in the renderer), so Back and forward rebuild islands from the server's state; Astro's transition:persist is the renderer's documented way to keep an island.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/05_state/70_history-restore.ts:11-18",
+        "node_modules/effect/src/ui/Component.ts:3945-3964",
+        "git grep 'Router\\.|BrowserRouter|Route\\.union' over apps/*.ts packages/*.ts experiments/*.ts (non-test): 0 files",
+        "apps/zloz-demo/src/editor/alchemy-layout.ts:389 and packages/foldkit-viz/test/canvas-recorder.ts:20 (unrelated 'restore:' hits)",
+        "packages/astro-effect-ui/README.md:349,501-502"
+      ],
+      "benefit": "Rules out restore, Command.skipOnRestore and per-query restore as things to adopt.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the history-restore guide and the restore option docs; ran the greps named in evidence; read the README lines.",
+      "confidence": "high"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "Repository usage of the query layer (apps, packages, experiments; non-test .ts)",
+      "variant": "current main",
+      "metric": "files matching Query.Service / StreamService / InfiniteService; 'queries: {'; QueryPersistence; Router / BrowserRouter / Route.union",
+      "value": "0; 0; 0; 0",
+      "note": "git grep, this run"
+    },
+    {
+      "case": "Repository usage of shared Atoms",
+      "variant": "current main",
+      "metric": "files using UiAtom.",
+      "value": "2 in apps/zloz-team, 1 in experiments/effect-ui-atom-nodes",
+      "note": "git grep, this run"
+    },
+    {
+      "case": "Teams (apps/zloz-team/src, non-test) Command API use",
+      "variant": "current main",
+      "metric": "call sites",
+      "value": "Command.make 34, Command.map 3, Command.focus 3; files with mode: or Command.interrupt: 1 (server/create-diagram.ts)",
+      "note": "git grep, this run"
+    },
+    {
+      "case": "Per-node state, 1,000 nodes, one moved for 100 frames",
+      "variant": "one Model / one Atom per node / one Model with whole node memoised",
+      "metric": "node views built; time",
+      "value": "100,000 and about 400 ms / 100 and about 215 ms / 100 and about 240 ms",
+      "note": "On record at EFFECT-UI-ROADMAP.md:121, not re-measured"
+    },
+    {
+      "case": "Upstream defaults",
+      "variant": "effect 4.2.0",
+      "metric": "query idleTimeToLive; server render budget; persistence write batch",
+      "value": "5 minutes; 500 ms; 1 second",
+      "note": "Query.ts:379-380, HtmlServer.ts:138, QueryPersistence.ts:18"
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "Moving the Zloz board graph into a stream query or an Atom family",
+      "why": "Upstream puts tree-only state in the Model (60_sharing-atoms.ts:12-14) and the reducer contract that Undo and delta replay rely on is written against it (EFFECT-UI-ROADMAP.md:121). A stream query needs versioned rows plus a hand-written overlay to stop optimistic writes flashing back (30_stream-writes.ts:12-16) and gives nothing for undo."
+    },
+    {
+      "what": "QueryPersistence on its own",
+      "why": "It saves only Successes of queries marked persist (QueryPersistence.ts:1-7,16-17). With no queries in the repository there is nothing for it to save; it only becomes relevant after a query is adopted, and it needs a per-user prefix because signed-out entries are not cleared (QueryPersistence.ts:27-28)."
+    },
+    {
+      "what": "Router, history restore, Command.skipOnRestore",
+      "why": "Astro owns navigation; restore only runs when the Router saves a history entry (70_history-restore.ts:11-18) and no Router exists here."
+    },
+    {
+      "what": "HtmlServerHttp.layerHttp, HtmlServerVite and Markdown islands",
+      "why": "They assume Effect owns the HTTP server, the document and the Vite build. Astro owns all three; upstream says to call renderToHtml directly when the server doesn't use HttpRouter (HtmlServer.ts:128-130), which the renderer does."
+    },
+    {
+      "what": "Streaming or out-of-order server rendering",
+      "why": "It does not exist in 4.2.0: the render serialises once after the budget (HtmlServer.ts:5-7). There is nothing to adopt beyond the budget the renderer already passes."
+    },
+    {
+      "what": "Scoped query caches (Query.layer through a keyed Component.provide)",
+      "why": "Only matters when query data depends on a selected service (Component.ts:5310-5316). No component declares queries or a keyed provide."
+    },
+    {
+      "what": "Trying to share one query cache between islands",
+      "why": "Each mount adds its own cache cell to its context (internal/runtime.ts:691-707), so a cache in the app layer would be shadowed (inferred, not tested). Atoms are the supported cross-island channel and are already in use."
+    }
+  ],
+  "open_questions": [
+    "Does any renderer test hydrate an island that declares `queries`, proving server-fetched data arrives with no refetch through astro-effect-ui? Not checked; the claim is inferred from the calls the renderer makes.",
+    "Can a Query.Cache provided in the client runtime layer be shared by several mounts? The mount adds its own CacheKey at internal/runtime.ts:704-707, which suggests not; not run.",
+    "On the server, is the 'per-request cache' effectively per island because the renderer calls renderToHtml once per island? Inferred; if so two islands using one query fetch it twice per page.",
+    "Does any page place the same h.id-using component twice today (duplicate ids now, not only latent)? The page grep showed two matches per page, likely an import and one use; not confirmed.",
+    "Why did the port hand-write dataset-explorer's cache instead of using Query.Service: a deliberate choice for the downloadable standalone project, or an oversight? No ADR or spike mentions it (grep of docs/spikes, docs/adr and docs/assessments for Query.Service found only the save-trace spike).",
+    "What does Teams load by Command at mount besides the board (lists, membership), and would those be simpler as queries? apps/zloz-team/src/editor/main.ts is about 4,000 lines and was not read for this.",
+    "L5: Teams casts its Model at apps/zloz-team/src/editor/main.ts:3921-3925 ('fields that are opaque to the host schema'). The server ships each instance's Schema-encoded Model (HtmlServer.ts:80-81), so whether opaque fields survive the server-to-client round trip unchanged is unverified. zloz-demo's Schema.Unknown workbench was not checked.",
+    "L7: the Zloz README's instruction to pass a unique canvas id was not opened; only the absence of h.id( in packages/* was confirmed.",
+    "L1, L2, L3, L4 and L6 are outside this area and were not examined.",
+    "Whether scoped caches and reads in query args are new in the 4.2.0 release specifically cannot be told from source: every declaration in effect/ui is tagged @since 4.2.0."
+  ]
+}

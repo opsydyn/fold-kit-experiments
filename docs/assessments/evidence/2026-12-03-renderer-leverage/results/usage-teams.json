@@ -1,0 +1,389 @@
+{
+  "area": "apps/zloz-team, the collaborative board",
+  "summary": "The Teams board is one 3,963-line component with a 56-field Model and no child components; it keeps FoldKit's structure almost line for line. Memoisation inside the canvas works: the per-node, per-port and per-connection h.lazy calls hit, with no real misses on hover. Three things do not work well. (1) Every pointer move over the canvas, hover included, makes a new Model and re-renders the whole board for 0 host operations: 7.2 ms at 250 nodes/500 edges and 12.8 ms at 1,000/2,000 (production, test host). FoldKit did the same. (2) The assessment inspector rebuilds one option per edge on every render. (3) FoldKit's whole-canvas memo was dropped in the port, and one h.lazy cannot restore it, because Effect UI discards nested lazy entries on an outer hit. L1 is confirmed but costs one or two buttons per render. Queries and stream persistence would not pay here; kit menus would, for accessibility only.",
+  "answers": [
+    {
+      "question": "1. What is the component structure: how many components, how large is the board Model, what does one island contain?",
+      "answer": "VERIFIED. The diagram page has three islands: Appearance, BoardSettings and TeamsBoard, sharing two Atoms through `reads`. The board is one component with no children. Its Model has 56 top-level fields and its message union spans main.ts:249-375 (roughly 95 tags, not counted exactly). Four sub-models are embedded and forwarded by hand with Got* messages: assessment, boardImport (whose `child` is the Model of DiagramImport, a real component elsewhere), opy and coupling. `view` is one function (main.ts:3063-3744) plus the history review, which replaces the whole view. First render at 250 nodes/500 edges: 5,902 elements and 1,763 h.lazy calls.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:168-233 (Model), 249-375 (Message), 3927-3963 (component, reads)",
+        "apps/zloz-team/src/editor/main.ts:308,322,370,373 (Got* forwarding); 194-200 (boardImport.child)",
+        "apps/zloz-team/src/likec4/main.ts:58 (DiagramImport component)",
+        "apps/zloz-team/src/pages/app/[teamId]/diagrams/[diagramId].astro:31-41; src/layouts/Shell.astro:51",
+        "probes/teams-board-lazy-and-rebuild-counts.ts (first render: surface 4,758, canvas rest 518, outside 626)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. Lead L1: list every h.lazy call with its function and first argument. Which calls share a first argument within one render and so evict each other?",
+      "answer": "L1 CONFIRMED by running the real view (dev build). There are 18 call sites (listed in evidence). Four are keyed on a boolean: overviewToggleView, boardControlsView, svgLauncherView and iconPickerToggleView. With nothing selected, 1 miss per render: svgLauncherView(true) loses to boardControlsView(true). With a node selected, 2: iconPickerToggleView(false) also loses to overviewToggleView(false). Each loser rebuilds one button every render. No other collision appeared at 250 or 1,000 nodes. Control: two calls sharing `true` gave 10 misses in 10 renders; distinct string keys gave 0. FoldKit's per-site createLazy slots could not collide, so this arrived with the port.",
+      "evidence": [
+        "main.ts:2611,2624 cameraButton(label string); 2628 overviewToggleView(boolean); 3134 commandBarView(activeBoardCommand string); 3156 boardControlsView(boolean toolsOpen); 3264 sourceExportPanelView(review object); 3275 svgPanelView(review object); 3362 addNodeButton('add-node'); 3418 layoutLauncherView(layoutMethod string); 3428-3429 sourceExportLauncherView('mermaid'/'likec4'); 3430 svgLauncherView(boolean); 3536 aggregateView(graph object); 3550 workshopJourneyPanel(graph object); 3559 evolutionInspectorView(evolution object); 3657 iconPickerToggleView(boolean)",
+        "apps/zloz-team/src/editor/native-connections.ts:51 button(edge id); native-node-shell.ts:36 drawTitle(node object)",
+        "node_modules/effect/src/ui/View.ts:2266-2279 (key is args[0]; an earlier call of the render keeps the key)",
+        "probes/teams-board-lazy-and-rebuild-counts.ts",
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts lines 2388-2882 (one createLazy() per site)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. During a node drag, which messages fire per pointer move, what does update do for each, and which parts of the view are rebuilt outside the Zloz surface?",
+      "answer": "VERIFIED. One message per move: ObservedEditorInput{PointerMoved}, from the ZlozSurfaceInput mount stream. update copies the editor, runs bridgeEvent, and returns a new Model with `editor` and `cursor`. A hover move does the same: only `editor.past`/`future` identities and `cursor` change. So every move runs the whole view once. Per render at 250 nodes/500 edges during a drag: 919 lazy calls, 3.7 misses, 8.5 host operations. New element objects: surface 819 of 1,623; rest of the canvas 12 of 518; outside the canvas 575 of 631. Toolbars, tool rail and inspector are rebuilt entirely; 501 of those elements are assessment `<option>`s.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2103-2224 (2149 editor copy, 2157-2165 new Model and cursor)",
+        "apps/zloz-team/src/editor/bridge.ts:98 (fresh past/future arrays)",
+        "packages/foldkit-zloz/src/effect-ui-input.ts:8-18; packages/foldkit-zloz/src/input.ts:511",
+        "probes/teams-board-lazy-and-rebuild-counts.ts",
+        "probes/teams-board-frame-timing.ts (fields changed by a hover move: editor.past, editor.future; Model.editor, Model.cursor)",
+        "probes/teams-board-outside-rebuild-breakdown.ts"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. How do collaboration updates arrive, and what re-renders when a remote change lands?",
+      "answer": "Document changes arrive on two keyed WebSocket subscriptions (`board-feed-a`/`b`) as ObservedFrame, ObservedDelta or ObservedCaughtUp. Presence is polled: a 3 s tick posts presence and the reply becomes SucceededPresence. Each landing replaces the Model, so the single board view runs once. Measured for presence: 1 view, 838 lazy calls, 2 misses (both L1 collisions), 1.35 host operations when a peer cursor moved. An identical peer list still renders, for 0 host operations, because SucceededPresence always spreads the Model. ObservedTick returns the same Model and renders nothing. A remote rename was not probed; the repository's own test bounds it at 16 button creations out of more than 1,000.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:3816-3846 (liveFeed), 3911-3916 (tick), 705-733 (SendDiagramPresence), 1820-1843, 1896-1923",
+        "apps/zloz-team/src/editor/protocol.ts:118-185 (deltaStream)",
+        "apps/zloz-team/test/view-work.test.ts:79-101,163-167",
+        "probes/teams-board-lazy-and-rebuild-counts.ts"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. Which server interactions are hand-written Commands with loading and failure state held in the Model? Which would map onto a Query or stream query, and which would fight the collaboration model?",
+      "answer": "All of them: the app uses no Query. Board: LoadSharedDiagram, SubmitSharedEdit, SendDiagramPresence, UseIconLibrary, LoadSvgIcons, PrepareLikeC4, PrepareLayoutPreview. Elsewhere: assessment save (two), OPY review and decision save, board rename, three appearance saves, LikeC4 create, Questmancer send. State sits in `connection`, `session.pending`, `icons.busy`, `layout`, and six `*Run` counters that guard stale replies. Clean Query fits (INFERRED): the team icon list, SVG icon images, the OPY review. Would fight: the diagram feed and edit submission. Upstream keeps fetched data out of the Model, while `update` here must merge confirmed frames with an in-flight gesture, a queued move and a rebase base in one step.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:477,526,566,599,645,683,705 (Commands); 172-227 (run counters, connection, session)",
+        "apps/zloz-team/src/editor/assessment.ts:184,201; opy.ts:134,186",
+        "apps/zloz-team/src/board-settings/main.ts:54; appearance/main.ts:52,62,73; likec4/main.ts:10; questmancer/main.ts:132",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:3-4 ('Fetched data stays in the query results, never in the Model')",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/30_stream-writes.ts:12-16,67-70"
+      ],
+      "certainty": "inferred"
+    },
+    {
+      "question": "6. How is reconnect and catch-up handled today, and what would upstream stream persistence replace?",
+      "answer": "VERIFIED today: the Model holds `connection` (Live, Reconnecting, Handoff, Denied), `socketRun`, `socketSlot`, `reconnectDelayMs`, `feedSeeds` and `feedProgress`. The feed subscription is keyed by room, run, delay and cursor, so bumping `socketRun` restarts it. Every 20 s a second socket opens in the other slot and is promoted once caught up. A disconnect bumps the run, waits 0 or 1,000 ms and refetches the snapshot. Deltas replay from a cursor with strict cursor and sourceVersion continuity, otherwise a resync. INFERRED: upstream `persist` only restores a query's last success after a reload, and Connectivity refetches on reconnect. Neither does cursor resume, lease handoff or retries, so they would replace almost nothing.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:3816-3846, 3896-3910, 1844-1894, 3745-3806, 1909-1913",
+        "apps/zloz-team/src/editor/protocol.ts:118-185",
+        "node_modules/effect/src/ui/Query.ts:383-385 (persist), 392 ('the cache never retries'), 1718-1722 (Connectivity)",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/20_stream-queries.ts:13-15,88-89"
+      ],
+      "certainty": "inferred"
+    },
+    {
+      "question": "7. Which lists and panels can grow long? How many rows in practice, and are any windowed?",
+      "answer": "None is windowed. Two grow with the edge count. The connection list keeps one button per edge mounted in a popover, each behind h.lazy: 12 of 518 elements rebuilt per render at 500 edges, so it is cheap. The assessment relationship `<select>` builds one `<option>` per edge with no memo: 2,001 of the 2,069 elements rebuilt outside the canvas at 2,000 edges. Find shows at most 20 results, but scans the whole graph on every render while open. Others are small: peers (uncapped), history versions (an option per retained sample), built-in icons (60), team icons (uncapped). Real board sizes are not on record here; 250 nodes/500 edges is the repository's test fixture.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2529-2534,2638 (connection list); 3116-3117,3244 (find); 3189 (peers)",
+        "apps/zloz-team/src/editor/native-connections.ts:51",
+        "apps/zloz-team/src/editor/assessment.ts:472,487-496",
+        "apps/zloz-team/src/editor/history-review.ts:177; evolution-view.ts:311; evolution.ts:68; team-icons.ts:75,154",
+        "probes/teams-board-outside-rebuild-breakdown.ts"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "8. Which menus, dialogs, popovers, tooltips, toolbars and tabs are hand-rolled, and what accessibility behaviour do they implement or miss?",
+      "answer": "All are hand-rolled; the kit is unused. The command bar is `role=toolbar` with native `popover=auto` menus, a roving tabindex held in the Model, ArrowLeft/Right, and focus moved by Commands through document.querySelector on fixed ids. It lacks Home/End, ArrowDown into items, item roving, typeahead and menu roles (bodies are `role=group`). Presence, connections, help and import use `<details>`: no Escape, light dismiss or focus return. Layout preview and SVG panels are `role=region` with Escape and no focus trap. Find is `role=search` with Escape. Icon sources are aria-pressed buttons, not tabs. No tooltips. The kit ships Menubar, Menu, Popover, Tabs and Dialog. Native popover behaviour was not tested.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2870-2915 (command bar), 466-472 and 388-393 (focus Commands), 3182,2635,2641,3375 (details), 2688-2697, 2796-2804, 3200-3212",
+        "apps/zloz-team/src/editor/team-icons.ts:110-120; src/board-settings/main.ts:172",
+        "ls node_modules/effect/src/ui/kit: Menubar.ts, Menu.ts, Popover.ts, Tabs.ts, Dialog.ts, ListNavigation.ts",
+        "node_modules/effect/ai-docs/src/90_ui/11_kit/LLMS.md:3-6"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "9. Lead L5: where is the Model cast or typed Schema.Unknown, and what does that cost in DevTools, logging and hydration?",
+      "answer": "L5 CONFIRMED for the Teams board, with low practical cost. The Model types `editor`, `historyReview`, `svg` and `feedSeeds[].frame` as Schema.Unknown; the exported type is patched by intersection and cast in `editor()` and `boardModel()`. Seven message fields are Unknown too, including a File. INFERRED cost: those fields get no decode validation, and a File cannot be encoded. In practice the inspector loads only in a dev build on localhost and already excludes ObservedEditorInput. The board is a `client:load` island; whether its Model is ever serialised for hydration was not checked. L6 also holds here: four Got* messages. L7: the board never calls h.id; every id is a fixed string.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:154,178,201,212 (Unknown), 234-238, 3921-3925 (casts), 254,257,262,264,279,290,306,324,326,362 (messages)",
+        "apps/zloz-team/src/effect-ui.client.ts:9-16,28-32; src/inspector-recording.ts:10",
+        "apps/zloz-team/test/coupling-play.test.ts:41-43 (coupling Model types source and projection as unknown)",
+        "node_modules/effect/src/ui/internal/stateRestore.ts:260"
+      ],
+      "certainty": "inferred"
+    },
+    {
+      "question": "10. What in main.ts would upstream guidance split into child components, and would that be a performance gain here or only a structural one?",
+      "answer": "Structural candidates, in order: DiagramImport (already a component, yet embedded and forwarded with GotBoardImportMessage), Assessment, OPY, the coupling map, the history review and the icon picker. Mostly structural. Panels read only a few stable values, so h.lazy gives the same skip more cheaply: the assessment panel fell from 5.6 to 1.85 ms per render at 2,000 edges. The canvas is the one place a child could beat h.lazy. Probe: an outer h.lazy drops the nested entries when it hits, so the next canvas render rebuilt all 100 inner rows (control 0). A child keeps its own lazy store (INFERRED), but its editor prop changes on every move, so pointer moves gain nothing.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:194-200,322,3018 (import), 3710-3723 (assessment call with a fresh options object and closure)",
+        "node_modules/effect/src/ui/View.ts:2178-2194 (entries a render did not use are dropped)",
+        "probes/teams-nested-lazy-sweep.ts",
+        "probes/teams-assessment-panel-cost.ts",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/LLMS.md:3-9"
+      ],
+      "certainty": "inferred"
+    }
+  ],
+  "leads": [
+    {
+      "id": "teams-hover-full-render",
+      "title": "Every pointer move over the canvas re-renders the whole board, even with no gesture",
+      "kind": "missed opportunity",
+      "claim": "A PointerMoved with no gesture in progress changes only `Model.cursor` and the identity of `editor` (its `past` and `future` arrays are rebuilt), yet triggers one full view call: 918 h.lazy calls, 1,395 rebuilt element objects and 0 host operations at 250 nodes/500 edges. It costs 7.2 ms per message there and 12.8 ms at 1,000/2,000 (production, test host). The FoldKit version had the same update code, so this is not a regression.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2149,2157-2165",
+        "apps/zloz-team/src/editor/bridge.ts:98",
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts lines 2134,2143 (same code under FoldKit)",
+        "probes/teams-board-frame-timing.ts",
+        "probes/teams-board-lazy-and-rebuild-counts.ts"
+      ],
+      "benefit": "Returning the same Model for a hover move, with the presence cursor kept somewhere the view does not read, would remove a 7 to 13 ms no-op render from every frame the pointer crosses the canvas. Effect UI renders nothing when update returns the same Model: the ObservedTick control measured 0 views.",
+      "impact": "high",
+      "effort": "M",
+      "how_verified": "Ran the real init/update/view on the test host. Counted views, lazy calls, new element objects and host operations over 20 hover moves. Timed 5 runs of 100 messages after a 40-message warm-up on the production build. Control: ObservedTick (same Model) gave 0 views and 0.39 ms.",
+      "confidence": "high"
+    },
+    {
+      "id": "teams-assessment-options-unmemoised",
+      "title": "The assessment inspector rebuilds one option per edge on every board render",
+      "kind": "missed opportunity",
+      "claim": "`Assessment.view` builds a Map over every edge and a `<select>` with one `<option>` per relationship on each call. main.ts calls it without h.lazy, with a fresh options object and an inline closure. At 2,000 edges, 2,001 of the 2,069 element objects rebuilt outside the canvas per render are these options. Behind h.lazy with a string key the panel costs 1.85 ms per render instead of 5.61 (empty render 1.24); at 500 edges 1.38 instead of 2.45. FoldKit had the same code.",
+      "evidence": [
+        "apps/zloz-team/src/editor/assessment.ts:440,472,487-496",
+        "apps/zloz-team/src/editor/main.ts:3706-3723",
+        "git show fe2cb8f9:apps/zloz-team/src/editor/assessment.ts lines 463-493",
+        "probes/teams-board-outside-rebuild-breakdown.ts",
+        "probes/teams-assessment-panel-cost.ts"
+      ],
+      "benefit": "About 3.8 ms per render at 2,000 edges and 1.1 ms at 500, on every pointer move. It needs the message-mapping closure hoisted (as `canvasEvent` already is at main.ts:2416) and the read values passed as arguments.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Tallied rebuilt elements outside .board-canvas by nearest id on a hover move. Timed the panel alone in three variants, one process each, production build, median of 5 runs of 200 renders after a 50-render warm-up.",
+      "confidence": "high"
+    },
+    {
+      "id": "teams-canvas-memo-dropped",
+      "title": "FoldKit's whole-canvas memo was dropped in the port, and one h.lazy cannot restore it",
+      "kind": "regression from FoldKit",
+      "claim": "At fe2cb8f9 the canvas was `sharedCanvas(canvasView, [...])`, a createLazy over ten arguments. Commit c2186334 calls `canvasView(...)` directly. A message that touches nothing the canvas reads (ChangedLabel) now makes 918 lazy calls, rebuilds 825 canvas element objects and costs 7.7 ms at 250 nodes/500 edges, for 0 host operations. Wrapping the call in a single h.lazy would backfire: Effect UI drops lazy entries a render did not use, so after one skipped render the next canvas render rebuilds every inner memo.",
+      "evidence": [
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts lines 2393, 3614-3625",
+        "apps/zloz-team/src/editor/main.ts:3466-3477",
+        "git log -S'sharedCanvas(canvasView' names c2186334 'refactor(teams): migrate the live board to Effect UI'",
+        "node_modules/effect/src/ui/View.ts:2178-2194",
+        "probes/teams-nested-lazy-sweep.ts (101 misses and 100 row calls after one skipped render; control without the outer lazy 0)"
+      ],
+      "benefit": "Typing in the label, find and assessment inputs would stop rebuilding the canvas (about 5 of the 7.7 ms per keystroke at 250 nodes). It needs a canvas child component or acceptance of one full rebuild after each skipped render, and it does not help pointer moves, which change the editor argument every time.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Read both versions, ran the ChangedLabel scenario on the real view, and ran a nested-lazy probe with a control. That a child component keeps its inner entries is inferred, not run.",
+      "confidence": "medium"
+    },
+    {
+      "id": "teams-lazy-boolean-keys",
+      "title": "L1 confirmed: boolean-keyed h.lazy calls evict each other, at trivial cost",
+      "kind": "defect",
+      "claim": "Four h.lazy calls in main.ts take a boolean first argument (lines 2628, 3156, 3430, 3657) and share one per-instance cache keyed by that argument. On the real view, svgLauncherView(true) misses on every render behind boardControlsView(true), and with a node selected iconPickerToggleView(false) also misses behind overviewToggleView(false). Each miss rebuilds one small button. FoldKit's per-site createLazy slots could not collide.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2628,3156,3430,3657",
+        "node_modules/effect/src/ui/View.ts:2266-2279",
+        "probes/teams-board-lazy-and-rebuild-counts.ts",
+        "apps/zloz-team/test/view-work.test.ts:165 (the repository's test already tolerates up to 3 button creations on an identical re-render)"
+      ],
+      "benefit": "Correctness of intent only: 1 or 2 buttons per render. A leading string key, as `addNodeButton` ('add-node', main.ts:3362) and the Zloz package already use, removes it.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Hooked the dev-only miss callback on the real board view and classified misses the way upstream's Scene does. Control: a two-call component gave 10 misses in 10 renders with a shared key and 0 with distinct keys.",
+      "confidence": "high"
+    },
+    {
+      "id": "teams-canvas-memos-hit",
+      "title": "Per-node, per-port and per-connection memos hit; nothing renders when the Model is unchanged",
+      "kind": "already good",
+      "claim": "On a hover move at 250 nodes/500 edges, 918 h.lazy calls produce 1 miss, which is the L1 collision. The 500-row connection list rebuilds 12 of 518 elements. With viewport culling the surface stays at 1,623 elements at both 250 and 1,000 nodes. ObservedTick returns the same Model and renders nothing. The inspector excludes ObservedEditorInput, and three islands share two Atoms through `reads`.",
+      "evidence": [
+        "probes/teams-board-lazy-and-rebuild-counts.ts",
+        "apps/zloz-team/src/editor/native-connections.ts:51",
+        "apps/zloz-team/src/editor/main.ts:1896-1899, 2550, 3934-3944",
+        "apps/zloz-team/src/inspector-recording.ts:10"
+      ],
+      "benefit": "No action. Windowing the connection list or adding row components would not pay.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Counted lazy calls, misses and rebuilt elements per region on the real view at 250 and 1,000 nodes.",
+      "confidence": "high"
+    },
+    {
+      "id": "teams-shell-title-keyed-on-node",
+      "title": "The node shell's title memo is keyed on the node object, so a moving node's title is rebuilt every drag frame",
+      "kind": "missed opportunity",
+      "claim": "`h.lazy(drawTitle, node, ...)` in native-node-shell.ts:36 passes the whole node. A dragged node is a new object each frame, so the call misses with no entry, and the package's nodeTitle memo then misses on its content argument (index 14). The probe saw 0.85 of each per drag frame for one dragged node. The package's own title memo passes id and label under a stable string key and would otherwise hit.",
+      "evidence": [
+        "apps/zloz-team/src/editor/native-node-shell.ts:36",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:198-215",
+        "probes/teams-board-lazy-and-rebuild-counts.ts (drag scenario)"
+      ],
+      "benefit": "One title subtree per dragged node per frame. It matters only for large multi-selection drags.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Miss reasons recorded during 20 drag frames on the real view.",
+      "confidence": "high"
+    },
+    {
+      "id": "teams-menus-hand-rolled",
+      "title": "Menus, popovers and tab-like switches are hand-rolled and miss parts of the keyboard patterns",
+      "kind": "missed opportunity",
+      "claim": "The command bar implements a roving tabindex through the Model plus focus Commands using document.querySelector on fixed ids. It has ArrowLeft/Right only: no Home/End, no arrow navigation or typeahead inside a menu, no menu or menuitem roles. Four `<details>` popovers have no Escape, light dismiss or focus return. The kit in effect 4.2.0 ships Menubar, Menu, Popover, Tabs and Dialog, and none is imported.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2870-2915, 466-472, 388-393, 3182, 2635, 2641, 3375",
+        "apps/zloz-team/src/editor/team-icons.ts:110-120",
+        "node_modules/effect/src/ui/kit (Menubar.ts, Menu.ts, Popover.ts, Tabs.ts, Dialog.ts)"
+      ],
+      "benefit": "Accessibility and less hand-written focus code (about six focus Commands and the activeBoardCommand Model field). No rendering gain.",
+      "impact": "medium",
+      "effort": "L",
+      "how_verified": "Read the view code and listed the kit directory. Did not run a screen reader or test native popover behaviour.",
+      "confidence": "medium"
+    },
+    {
+      "id": "teams-queries-do-not-fit-the-feed",
+      "title": "Stream queries and query persistence would not replace the board's feed, edit and reconnect logic",
+      "kind": "non-issue",
+      "claim": "The diagram feed, edit submission and reconnect are a domain protocol reconciled inside `update`: cursor and sourceVersion continuity, a two-socket lease handoff, pending and uncertain edits, queued moves, a rebase base. Upstream keeps query data out of the Model, never retries in the cache, and `persist` only restores a last success after a reload. Only peripheral reads (team icon list, SVG icon images, OPY review) are plain Query shapes.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:3745-3806, 1844-1894, 3816-3846",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:3-4",
+        "node_modules/effect/src/ui/Query.ts:383-385, 392"
+      ],
+      "benefit": "Rules out a large rewrite. The six `*Run` counters are the price of hand-written Commands and are small.",
+      "impact": "low",
+      "effort": "L",
+      "how_verified": "Read the update handlers, the protocol streams and the upstream Query documentation. Nothing was run.",
+      "confidence": "medium"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "Control: two h.lazy calls in one render, 10 renders",
+      "variant": "shared first argument (true, true) vs distinct ('a', 'b')",
+      "metric": "lazy misses",
+      "value": "10 vs 0",
+      "note": "Dev build. Shows the miss hook detects the collision and reports none without one."
+    },
+    {
+      "case": "Board first render, 250 nodes / 500 edges, owner",
+      "variant": "real view, before the surface is measured",
+      "metric": "elements (surface / rest of canvas / outside) and h.lazy calls",
+      "value": "4,758 / 518 / 626; 1,763 calls"
+    },
+    {
+      "case": "Hover PointerMoved, 250 nodes / 500 edges",
+      "variant": "real view, dev build, 20 messages",
+      "metric": "per render: views, lazy calls, misses, new elements of total by region, host operations",
+      "value": "1 view; 918 calls; 1 miss; surface 813 of 1,623; canvas rest 12 of 518; outside 570 of 626; 0 host operations"
+    },
+    {
+      "case": "Hover PointerMoved, 1,000 nodes / 2,000 edges",
+      "variant": "real view, dev build, 10 messages",
+      "metric": "per render: lazy calls, misses, new elements of total by region, host operations",
+      "value": "2,418 calls; 1 miss; surface 813 of 1,623; canvas rest 12 of 2,018; outside 2,070 of 2,126; 0 host operations"
+    },
+    {
+      "case": "Node drag PointerMoved, 250 nodes / 500 edges",
+      "variant": "real view, dev build, 20 messages, one node dragged",
+      "metric": "per render: lazy calls, misses, new elements by region, host operations",
+      "value": "919 calls; 3.7 misses (2 collisions, 0.85 drawTitle, 0.85 nodeTitle); surface 819, canvas rest 12, outside 575; 8.5 host operations"
+    },
+    {
+      "case": "NodeDragStarted and PointerReleased, 250 nodes / 500 edges",
+      "variant": "real view, dev build, 1 message each",
+      "metric": "lazy misses, host operations",
+      "value": "start: 7 misses, 42 operations; release: 170 misses (162 socketButton, disabled reason changed), 421 operations"
+    },
+    {
+      "case": "SucceededPresence, 250 nodes / 500 edges",
+      "variant": "peer cursor moved vs identical peers in a new array",
+      "metric": "views, lazy misses, host operations per message",
+      "value": "1 view, 2 misses, 1.35 operations vs 1 view, 2 misses, 0 operations"
+    },
+    {
+      "case": "ObservedTick (update returns the same Model)",
+      "variant": "real view",
+      "metric": "views per message",
+      "value": "0",
+      "note": "Control for the render counters."
+    },
+    {
+      "case": "Elements rebuilt outside .board-canvas on one hover move, 1,000 nodes / 2,000 edges",
+      "variant": "tally by nearest id",
+      "metric": "new element objects",
+      "value": "2,069 total, of which 2,001 are option elements under #assessment-inspector",
+      "note": "Total matches the 2,070 of the region counter."
+    },
+    {
+      "case": "Board message cost, 250 nodes / 500 edges",
+      "variant": "production build, test host, median of 5 runs of 100 messages after a 40-message warm-up",
+      "metric": "ms per message (view build / rest)",
+      "value": "ObservedTick control 0.39; ChangedLabel 7.66 (4.88 / 2.76); hover move 7.18 (4.55 / 2.59); drag move 7.66 (4.68 / 2.66)",
+      "note": "JavaScript only: no browser layout or paint. Includes test-host settle overhead, which is the control figure."
+    },
+    {
+      "case": "Board message cost, 1,000 nodes / 2,000 edges",
+      "variant": "production build, test host, median of 5 runs of 100 messages after a 40-message warm-up",
+      "metric": "ms per message (view build / rest)",
+      "value": "ObservedTick control 0.96; ChangedLabel 11.72 (7.37 / 4.34); hover move 12.81 (8.25 / 4.53); drag move 14.13 (8.39 / 4.75)"
+    },
+    {
+      "case": "Assessment inspector alone, nothing changed, 2,000 edges",
+      "variant": "empty render / unmemoised / behind h.lazy with a string key; one process each",
+      "metric": "ms per render, production, median of 5 runs of 200 after a 50-render warm-up",
+      "value": "1.24 / 5.61 / 1.85",
+      "note": "2,001 option elements mounted."
+    },
+    {
+      "case": "Assessment inspector alone, nothing changed, 500 edges",
+      "variant": "empty render / unmemoised / behind h.lazy with a string key; one process each",
+      "metric": "ms per render, production, median of 5 runs of 200 after a 50-render warm-up",
+      "value": "1.23 / 2.45 / 1.38"
+    },
+    {
+      "case": "Nested h.lazy: 100 inner rows inside one outer h.lazy",
+      "variant": "first render that changes the outer argument after one render where the outer hit",
+      "metric": "lazy misses and row function calls",
+      "value": "101 misses, 100 row calls; control without the outer lazy: 0 and 0",
+      "note": "Dev build. Consecutive outer misses cost 1 miss and 0 row calls."
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "Moving the diagram feed, edit submission or reconnect onto a stream query with optimistic writes",
+      "why": "`update` must reconcile confirmed frames with an in-flight gesture, a queued move and a rebase base in one synchronous step, with cursor and sourceVersion continuity and a two-socket lease handoff. Upstream keeps query data out of the Model and never retries in the cache."
+    },
+    {
+      "what": "Query `persist` / stream persistence for the board",
+      "why": "It only restores a query's last success after a reload. The board resumes from a server cursor and refetches the snapshot on any gap, so there is nothing for it to replace."
+    },
+    {
+      "what": "Windowing or per-row components for the connection list",
+      "why": "Each row is already an h.lazy hit: 12 of 518 elements are rebuilt per render at 500 edges and 12 of 2,018 at 2,000."
+    },
+    {
+      "what": "Wrapping the whole canvas in one h.lazy, as FoldKit's sharedCanvas did",
+      "why": "Effect UI drops the nested lazy entries when the outer call hits, so the next canvas render rebuilds every inner memo (probe: 101 misses against 0). Pointer moves change the editor argument every time anyway."
+    },
+    {
+      "what": "Splitting the inspector and tool panels into child components for speed",
+      "why": "h.lazy on the two or three heavy panels gives the same skip without events, props schemas or moving state. The split is worth judging on structure alone."
+    },
+    {
+      "what": "Bound children (Component.child) for the inspector modes",
+      "why": "Bound children all init with the parent and have their host nodes rebuilt on each placement. The inspector modes are cheap to rebuild and their state already lives in the board Model."
+    }
+  ],
+  "open_questions": [
+    "All timings are JavaScript on the test host with no browser layout or paint. Real-browser frame cost for a hover or drag move on a production board was not measured.",
+    "Real board sizes are unknown. The 2-edges-per-node fixture is the repository's own test fixture; the assessment option cost scales with edges and is small below a few hundred.",
+    "L4 was not checked for this app: whether the deployed Teams bundle resolves the 'production' condition and so skips effect/ui's dev checks.",
+    "A canvas child component was not built. Whether it keeps its inner lazy entries across skipped parent renders is inferred from the per-instance store, and the cost of deep props equality on a large editor state was not measured.",
+    "Remote ObservedFrame and ObservedDelta rebuild counts were not probed; the answer relies on test/view-work.test.ts:163-167.",
+    "Whether native popover gives the focus return and Escape behaviour the comment at main.ts:2870 claims, and how `{ preventDefault: true }` behaves when a keydown handler returns undefined (main.ts:3205-3211), were not tested.",
+    "Whether the Astro renderer ever serialises the board Model (which would make the Schema.Unknown fields matter for hydration) was not checked.",
+    "The message union size (roughly 95 tags) was estimated from the line range, not counted."
+  ]
+}

@@ -1,0 +1,349 @@
+{
+  "area": "Hosts, mounts, canvas drawing, the widget kit, virtualization, testing and DevTools",
+  "summary": "Mounts and DevTools are used well. The kit, the virtualizer, Canvas and most of the test host are unused, and for Zloz that is mostly the right call: Canvas repaints a whole scene and has no hit testing, VirtualList windows a scroll container and not a pan/zoom plane, and a separate host would gain nothing. Three real gaps. The tech radar consumed five @foldkit/ui widgets before the cutover and now hand-rolls all five, although effect/ui/kit has headless equivalents that keep our CSS. The FoldKit-era `Lazy.expectAllReused` test became a hand-rolled button counter, and `expectLazyReused`, which would name the suspected boolean-key collisions in the Teams board (L1), is used nowhere. Story, Story.explore, Story.fromLog and Renderer.slowPhases have no uses. The kit, Canvas, mounts and test hosts are all marked unstable upstream.",
+  "answers": [
+    {
+      "question": "1. What is html/Canvas.ts exactly, how does a component use it, and what does it not do?",
+      "answer": "A declarative, immediate-mode 2D vocabulary run by a Mount in the DOM host; not a retained scene and not a host. Shapes are Schemas: Rect, Circle, Path, Text, Image, Group. `Canvas.view(h, {width, height, shapes, onPointerDown/Move/Up})` returns the `h.canvas` builder carrying the `Canvas.Paint` stream mount. A changed scene clears and repaints every shape; scenes compare by Schema equivalence on each render. No hit testing: pointers report scene x,y only. Not provided: accessibility beyond the attributes and fallback children you chain, multi-line or measured text, dashes, gradients, clipping, and export other than calling `Canvas.paint` on your own context.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/Canvas.ts:433 (Shape union)",
+        "node_modules/effect/src/ui/html/Canvas.ts:655-667 (paint: clearRect then every shape)",
+        "node_modules/effect/src/ui/html/Canvas.ts:765-766 (args compare by Schema equivalence)",
+        "node_modules/effect/src/ui/html/Canvas.ts:795-866 (Paint mount; pointer report at 822-833)",
+        "node_modules/effect/src/ui/html/Canvas.ts:949-972 (view)",
+        "node_modules/effect/src/ui/html/Canvas.ts:329 (Text is one line)",
+        "node_modules/effect/ai-docs/src/90_ui/07_browser/30_canvas.ts:80-96",
+        "grep of Canvas.ts for isPointIn, hit, toDataURL, measureText, gradient, dash, clip: no matches"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. What is a Mount, its lifecycle, and how are its arguments delivered relative to the committed render in 4.2.0?",
+      "answer": "`Mount.make(name, {args}, body)` or `makeStream`; the view passes `Def(args)` to `.onMount`, one mount per element. The body runs once per element after it is committed, in a Scope that closes when the element goes. Later args arrive on a `changes` Stream, only when they differ by the args Schema's equivalence, published after the host commits; start, publish and close run synchronously with that commit. `beforeCommit: true` moves both to after render, before popovers and dialogs show. So a mount that measures reads the committed DOM directly, with no frame wait. Mounts never run on the server, and TestHost records them without running the body.",
+      "evidence": [
+        "node_modules/effect/src/ui/Mount.ts:385-403 (when to use, runs once after commit, changes published after host commit, synchronous with commit)",
+        "node_modules/effect/src/ui/Mount.ts:96-107 (paint option, beforeCommit)",
+        "node_modules/effect/src/ui/internal/mountRun.ts:128 (queued on tree.committing or tree.committed)",
+        "node_modules/effect/src/ui/internal/mountRun.ts:137-144 (commit publishes only when args differ)",
+        "node_modules/effect/ai-docs/src/90_ui/07_browser/10_mounts.ts:22-48, 70-80, 87-92"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. What must a Renderer.Host implement, and when does upstream say to use a Mount inside the DOM host versus a separate host?",
+      "answer": "Required: createElement, createText, setText, setAttr, setProp, insertBefore, remove, parentOf, nextOf, setEvents, and the fields elements, controlled, runsMounts. Optional: commit, head, visible, fits, hydration, removeChildren, events, viewTransition, unmounting, hot. It is installed with `Renderer.layer(host)`. Upstream describes a host as a render target swapped by Layer and names terminal and native as the other hosts; it describes a mount as work that needs an element's node or an imperative library such as a chart or a map. No document states a mount-versus-host rule in one place; reading it as 'mount for an island inside the page, host for a different node tree' is my inference.",
+      "evidence": [
+        "node_modules/effect/src/ui/Renderer.ts:234-268 (required members)",
+        "node_modules/effect/src/ui/Renderer.ts:280-301 (optional members)",
+        "node_modules/effect/src/ui/Renderer.ts:491 (layer)",
+        "node_modules/effect/src/ui/Renderer.ts:14-17 (Host is public, Layer swap)",
+        "node_modules/effect/ai-docs/src/90_ui/12_hosts/LLMS.md:3-8",
+        "node_modules/effect/src/ui/Mount.ts:385-387"
+      ],
+      "certainty": "verified for the interface; inferred for the mount-versus-host rule"
+    },
+    {
+      "question": "4. How is the kit consumed, what does a consumer write for Menu, ContextMenu, Dialog, Tooltip, Toolbar and Tabs, and can it be styled by existing CSS?",
+      "answer": "Headless only: 'The kit draws nothing you can see'. A consumer calls `Dialog(h, {props: {open}, onEmit: {RequestedOpen, RequestedClose, Settled}, view: (dialog) => ...})` and wraps its own builders in parts, such as `dialog.popup(h.div.class('popup'))`. Open state lives in the consumer's Model. Menu and ContextMenu take `items` plus item parts; Toolbar takes `items` and stacks with Menu and Tooltip triggers; Tabs adds ARIA, ids and roving focus. State shows as data attributes and CSS variables, so existing classes apply; popover parts need the browser's popover defaults reset. Stateful ones are instances that need a `key` when two sit under one parent.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/11_kit/10_dialog-form.ts:55-70, 117-123",
+        "node_modules/effect/ai-docs/src/90_ui/11_kit/20_styled-wrappers.ts:14-38, 62-70",
+        "node_modules/effect/src/ui/kit/Menu.ts:4-10, 41-49, 60-63, 72-76",
+        "node_modules/effect/src/ui/kit/ContextMenu.ts:4-9",
+        "node_modules/effect/src/ui/kit/Toolbar.ts:5-30",
+        "node_modules/effect/src/ui/kit/Tabs.ts:4-5",
+        "node_modules/effect/ai-docs/src/90_ui/11_kit/LLMS.md:3-6"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. What accessibility behaviour does the kit implement that a hand-rolled widget must reproduce?",
+      "answer": "Dialog: role, ids, initialFocus and finalFocus, inert background when modal, Escape to the topmost dialog, focus back to the trigger or the previously focused element. Menu: Enter, Space and arrows open; arrows, Home and End move; typeahead and filtering from `items`; `aria-activedescendant` with a filter. ContextMenu: Menu key and Shift+F10, 500 ms long press, always modal, focus returned on Escape or Tab. Toolbar and Tabs: one tab stop, arrows, Home and End, right-to-left swap, looping. Tooltip: opens on focus-visible without delay, Escape closes it wherever focus is, hover delays. This is read from the module documentation; I did not exercise the widgets.",
+      "evidence": [
+        "node_modules/effect/src/ui/kit/Dialog.ts:5, 24-25, 38, 47, 75-95",
+        "node_modules/effect/src/ui/kit/Menu.ts:9-10, 115-129",
+        "node_modules/effect/src/ui/kit/ContextMenu.ts:6-8, 36-52",
+        "node_modules/effect/src/ui/kit/Toolbar.ts:46-58",
+        "node_modules/effect/src/ui/kit/Tabs.ts:66-83",
+        "node_modules/effect/src/ui/kit/Tooltip.ts:11-18, 90-99"
+      ],
+      "certainty": "verified against documentation in the source; behaviour not run"
+    },
+    {
+      "question": "6. What do Virtualizer, VirtualList and VirtualGrid provide?",
+      "answer": "`Virtualizer` is host-free arithmetic: a Model, Messages for scroll offset and measured sizes, and `plan` giving the ranges to render and the space to leave. `VirtualList` is the headless DOM component: overscan windowing, measured variable sizes estimated from `itemSize` or `sizes`, stable `keys`, multi-lane flow or absolute layout, horizontal, sticky indices, followEnd. The focused item stays rendered and focus moves when it is removed; items carry position ARIA. `scrollTo` targets an Index, Key, Offset or End. `VirtualGrid` windows rows and columns with exact sizes only and no arrow-key movement. Both need a scrolling viewport, so neither applies to a transform-based pan/zoom surface.",
+      "evidence": [
+        "node_modules/effect/src/ui/Virtualizer.ts:2-12 (arithmetic only, apps use the kit component)",
+        "node_modules/effect/src/ui/Virtualizer.ts:45-50 (ScrollTarget: Index, Key, Offset, End)",
+        "node_modules/effect/src/ui/Virtualizer.ts:120-200 (Props: itemSize, sizes, measure, keys, overscan, scrollTo, followEnd, sticky, layout, horizontal)",
+        "node_modules/effect/src/ui/kit/VirtualList.ts:5-8, 18-36, 38-60",
+        "node_modules/effect/src/ui/kit/VirtualGrid.ts:5-9, 21-37, 52-58"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "7. What do the test hosts provide beyond mounting, and which would catch a memo regression or a message-space bug automatically?",
+      "answer": "Story: `update` driven by messages, no view. Story.explore: breadth-first over message and Command-result orders against an invariant, returns a shortest failing path; Story.check samples instead: these catch message-space bugs automatically. Story.fromLog: replays a recorded log and reports divergence. Scene: drives the real view purely, with expectMount, mounted and frame. expectLazyReused: renders twice and names each `h.lazy` miss with its reason; own view, one state, dev build only: this catches memo regressions automatically. Play: mounted on TestHost with real Commands. Steps: the shared cursor. Case: states as data for Plays and the workbench. TestQuery: cache harness. TestAnimationFrames: fake frames.",
+      "evidence": [
+        "node_modules/effect/src/ui/testing/Story.ts:2-9; exports at 613 (check), 845 (explore), 1142 (fromLog)",
+        "node_modules/effect/ai-docs/src/90_ui/10_testing/20_story-explore.ts:14-19, 37-44",
+        "node_modules/effect/ai-docs/src/90_ui/10_testing/95_timeline.ts:39, 59-72",
+        "node_modules/effect/src/ui/testing/Scene.ts:2-9, 402-414",
+        "node_modules/effect/src/ui/internal/scene.ts:782-837 (expectLazyReused and classifyLazyMiss reasons)",
+        "node_modules/effect/src/ui/testing/Play.ts:2-5; Steps.ts:2-8; Case.ts:2-6; TestQuery.ts:2-5",
+        "node_modules/effect/src/ui/html/testing/TestAnimationFrames.ts:2-6",
+        "node_modules/effect/ai-docs/src/90_ui/07_browser/30_canvas.ts:103-106"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "8. What does MessageLog record, what does host-neutral dispatch allow without a DOM, and what does DevTools provide in 4.2.0?",
+      "answer": "MessageLog is off by default and costs nothing when off; sinks are memory, socket and fanout. It records every Update with its source (DomEvent, Dispatch, Command, Subscription, Mount), the Command, mount, Subscription and Layer lifecycles, placement, props and query changes, emits and failures. `Renderer.instance(root, n)` returns the instance's message Schema and a `dispatch` that returns Updated, Failed or Ignored, and `instanceAt` maps a node to its instance, so an agent or a test can drive any instance with no DOM event. `@effect/ui-devtools` 4.2.0 adds an overlay (timeline, instance tree, causal chain, Model diff, Pick, Time travel) and an MCP server with sixteen tools; dispatch is off by default.",
+      "evidence": [
+        "node_modules/effect/src/ui/MessageLog.ts:2-12 (off by default, sinks)",
+        "node_modules/effect/src/ui/MessageLog.ts entry tags by grep: SessionStarted, Update, CommandStarted, CommandEnded, CommandInterrupted, CommandDropped, MountStarted, MountEnded, SubscriptionStarted, SubscriptionStopped, LayerPending, LayerReady, LayerFailed, Placed, Unplaced, PropsChanged, QueryChanged, FetchStarted, Emit, Failed",
+        "node_modules/effect/src/ui/Renderer.ts:806-820 (instanceAt), 834-840 (instance), 859-882 (ControlledInstance, Dispatched)",
+        "node_modules/@effect/ui-devtools/README.md (overlay, Pick, Time travel, MCP tool table, WebMCP)",
+        "node_modules/@effect/ui-devtools/package.json:4 (version 4.2.0)"
+      ],
+      "certainty": "verified"
+    }
+  ],
+  "leads": [
+    {
+      "id": "kit-1",
+      "title": "The tech radar used five framework widgets under FoldKit and now hand-rolls all five",
+      "kind": "regression from FoldKit",
+      "claim": "At fe2cb8f9 apps/tech-radar imported Combobox, Popover, Tooltip, Disclosure and Switch from @foldkit/ui. Today no file in apps/* or packages/* imports effect/ui/kit, and the radar wires the same widgets by hand: a CSS tooltip, a role=combobox input, role=switch, a native popover, role=dialog. effect/ui/kit ships Combobox, Popover, Tooltip, Collapsible, Switch and Dialog as headless parts that take our own builders and classes.",
+      "evidence": [
+        "git grep '@foldkit/ui' fe2cb8f9: apps/tech-radar/src/radar/three/message.ts:1, model.ts:1, search.ts:11, update.ts:1, view.ts:1",
+        "git show fe2cb8f9:apps/tech-radar/src/radar/three/view.ts lines 206-220 (Tooltip.view), 366 (Switch.view), 618 (Disclosure.view), 965-993 (Popover.view)",
+        "apps/tech-radar/src/radar/three/view.ts:207-224 (hand-rolled tooltip: aria-hidden span, Escape only from the button's keydown)",
+        "apps/tech-radar/src/radar/three/view.ts:228-230, 244-262 (combobox: ArrowDown, ArrowUp, Escape; no Home or End match)",
+        "apps/tech-radar/src/radar/three/view.ts:398, 901, 1124",
+        "git grep 'effect/ui/kit' over apps, packages, experiments, tools: no matches",
+        "node_modules/effect/src/ui/kit/ lists Combobox.ts, Popover.ts, Tooltip.ts, Collapsible.ts, Switch.ts, Dialog.ts"
+      ],
+      "benefit": "Restores framework-owned keyboard, focus and positioning behaviour for five widgets and removes tooltip and search state (dismissedTooltip, LeftTooltip, DismissedTooltip, MovedSearch) from the radar's own Model, without changing its CSS.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Compared imports and call sites at fe2cb8f9 with the current view.ts by git grep and line reads; listed the kit directory. Did not run either version, so whether behaviour actually got worse is not established.",
+      "confidence": "medium"
+    },
+    {
+      "id": "kit-2",
+      "title": "The framework's lazy-reuse assertion was dropped in the port and its replacement is not used anywhere",
+      "kind": "regression from FoldKit",
+      "claim": "apps/zloz-team/test/view-work.test.ts at fe2cb8f9 called `Lazy.expectAllReused` from foldkit/test. The current test replaces it with a Proxy that counts `h.button` reads and asserts a budget. `expectLazyReused` exists on Scene in 4.2.0 and has zero uses in the repository, so nothing asserts that Zloz's 4,000 per-frame lazy calls keep hitting, or says why when one stops.",
+      "evidence": [
+        "git show fe2cb8f9:apps/zloz-team/test/view-work.test.ts lines 8 and 364-381 (Lazy.expectAllReused, counts[1] toBe 3)",
+        "apps/zloz-team/test/view-work.test.ts:126-165 (Proxy button counter; repeated <= 3, buttonCount <= 16)",
+        "git grep expectLazyReused over apps, packages, experiments, tools, docs: no matches",
+        "node_modules/effect/src/ui/testing/Scene.ts:402-414",
+        "node_modules/effect/src/ui/internal/scene.ts:782-837 (reports changed argument, shared first argument, changed function, missing entry)"
+      ],
+      "benefit": "A one-line step on an HtmlScene of a fixture component names every missed memo and its cause. It complements the existing counter, which still covers reuse across a state change; expectLazyReused covers only one state of the component's own view and needs a non-production build.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read both versions of the test and the expectLazyReused implementation; grepped for uses.",
+      "confidence": "high"
+    },
+    {
+      "id": "kit-3",
+      "title": "L1: four h.lazy calls in the Teams editor are keyed by a boolean",
+      "kind": "defect",
+      "claim": "apps/zloz-team/src/editor/main.ts passes a boolean as the first argument to h.lazy at 2628 (minimap != null), 3156 (toolsOpen), 3430 (exportDocument !== undefined) and 3657 (model.icons.open). With the cache keyed by first argument alone, any three of these drawn in one render must contain two that share a key, so at least one rebuilds every render. The affected subtrees are small chrome controls, not per-node content.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2628, 3156-3159, 3430, 3657-3660",
+        "node_modules/effect/src/ui/internal/scene.ts:827-829 (miss reason 'first argument shared with an earlier call (otherFn)', which confirms entries are found by first argument whatever the function)"
+      ],
+      "benefit": "Small: restores memo hits on four toolbar-level subtrees. The larger value is that kit-2's assertion would have reported it.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Call sites read directly. The collision is inferred from the established keying rule and the classifier's wording; I did not run a render to observe the misses, and did not confirm all four calls share one lazy store.",
+      "confidence": "medium"
+    },
+    {
+      "id": "kit-4",
+      "title": "Story, Story.explore, Story.fromLog and Renderer.slowPhases have no uses",
+      "kind": "missed opportunity",
+      "claim": "No file in apps, packages, experiments or tools calls Story.make, Story.explore, Story.check, Story.fromLog or Renderer.slowPhases. Tests in the Zloz, web and viz workspaces render through HtmlServer.renderToHtml (58 calls), BrowserHost.mountEffect (17), HtmlScene.make (9) and HtmlPlay.make (5). Message-order behaviour of the Teams board is examined by a hand-written probe in experiments/teams-save-trace.",
+      "evidence": [
+        "git grep for 'Story\\.(make|explore|fromLog|parts)', 'Story\\.check', 'slowPhases' over apps, packages, experiments, tools: no matches",
+        "git grep -o tally over packages/foldkit-zloz/test, apps/zloz-team/test, apps/zloz-demo, apps/web, packages/foldkit-viz",
+        "experiments/teams-save-trace/probe.ts (uses TestHost only)",
+        "node_modules/effect/ai-docs/src/90_ui/10_testing/20_story-explore.ts:14-19",
+        "node_modules/effect/src/ui/Renderer.ts:616-672"
+      ],
+      "benefit": "Story.explore searches every order of messages and Command results for the Teams save and sync paths and prints a shortest failing path; Story.fromLog replays a log from a bug report; slowPhases reports an update, view or flush over budget in the running app. Applies to the app components, not to the Zloz package, whose reducers are plain functions.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Grep counts and reading the upstream examples. I did not inspect the Teams update to size its Command-result space, so the benefit is inferred.",
+      "confidence": "medium"
+    },
+    {
+      "id": "kit-5",
+      "title": "Zloz's mounts follow the upstream pattern",
+      "kind": "already good",
+      "claim": "The Zloz surface, minimap and placement inputs are scoped stream mounts with acquireRelease; label and group-header measurement are one-shot mounts on keyed hidden probes, so each request measures a committed DOM; edge-label focus follows the `changes` stream. This is the shape upstream documents, and 4.2.0's post-commit argument delivery means none of them needs a frame wait.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-input.ts:8-27",
+        "packages/foldkit-zloz/src/effect-ui-measurement.ts:32-54, 63-73",
+        "packages/foldkit-zloz/src/effect-ui-edge-editing.ts:42-48",
+        "packages/foldkit-zloz/src/effect-ui-placement.ts:9-15",
+        "node_modules/effect/ai-docs/src/90_ui/07_browser/10_mounts.ts:22-48",
+        "node_modules/effect/src/ui/Mount.ts:389-403"
+      ],
+      "benefit": "Nothing to change.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read each mount definition and compared with the upstream example and the Mount documentation.",
+      "confidence": "high"
+    },
+    {
+      "id": "kit-6",
+      "title": "Hand-rolled Teams command bar and Zloz context panel cover the essentials by using the platform",
+      "kind": "non-issue",
+      "claim": "The Teams command bar is role=toolbar with one roving tab stop and ArrowLeft/ArrowRight, and its menus are native popover=auto panels, so light dismiss, Escape and focus return come from the browser. Zloz's context panel opens on the Menu key and Shift+F10, closes on Escape with focus returned to the surface, and is a labelled role=group. Compared with the kit's Menu they lack arrow-key movement between items, typeahead, and Home/End. The Zloz panel holds number inputs, so the kit's Menu roles would not fit it anyway.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2879-2889 (roving tabindex and arrows), 2891-2902 (popover=auto menu), 2913-2916 (role=toolbar)",
+        "packages/foldkit-zloz/src/input.ts:734-743",
+        "packages/foldkit-zloz/src/effect-ui.ts:561-566",
+        "packages/foldkit-zloz/src/effect-ui-context-menu.ts:22-34, 43-52",
+        "node_modules/effect/src/ui/kit/Menu.ts:115-129"
+      ],
+      "benefit": "Rules out a kit rewrite of Zloz's own chrome as a priority. Adopting Menubar in the Teams app alone would add item navigation and typeahead, at the cost of depending on an API marked unstable.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "Read the markup and key handlers; compared with the kit's documented keyboard behaviour. Not tested with a screen reader.",
+      "confidence": "medium"
+    },
+    {
+      "id": "kit-7",
+      "title": "No mount declares the paint option, so canvas content is not redrawn in DevTools time travel",
+      "kind": "missed opportunity",
+      "claim": "A mount's optional `paint` callback is what draws its node on the inert copy DevTools paints for time travel; without it the node stays as the view rendered it. No Mount.make or Mount.makeStream in apps/*/src or packages/*/src passes `paint`, so foldkit-viz's plot canvases and the explore WebGL layer would be empty in that copy. Zloz is unaffected because its surface is DOM.",
+      "evidence": [
+        "node_modules/effect/src/ui/Mount.ts:96-101",
+        "git grep '^\\s*paint:' over apps/*/src and packages/*/src: only Model fields in apps/promo/src/examples/bars and packages/effect-three-samples/src/sculpture",
+        "packages/foldkit-viz/src/effect-ui/plot.ts:128-150 (canvas layers painted by caller-supplied mounts)",
+        "node_modules/@effect/ui-devtools/README.md (Time travel section)"
+      ],
+      "benefit": "Time travel and the agent's show_entry would show charts as they were. Only matters where the inspector is wired, which today is the Teams board and the effect-three samples.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the Mount option documentation and grepped every mount definition.",
+      "confidence": "high"
+    },
+    {
+      "id": "kit-8",
+      "title": "DevTools is wired correctly in the Teams board",
+      "kind": "already good",
+      "claim": "apps/zloz-team loads @effect/ui-devtools by dynamic import only when import.meta.env.DEV is true, a named environment flag is set and the host is local, and passes a recording exclusion list. A production build takes the other branch at build time. The repository's .mcp.json and the dev:effect-ui-tools script expose the MCP server that 4.2.0 documents.",
+      "evidence": [
+        "apps/zloz-team/src/effect-ui.client.ts:9-18, 27-31",
+        "package.json:132 (dev:effect-ui-tools)",
+        "apps/zloz-team/test/inspector-recording.test.ts:3",
+        "node_modules/@effect/ui-devtools/README.md"
+      ],
+      "benefit": "Nothing to change. FoldKit's devtools were a different protocol; the agent-facing get_state, diff_state and dispatch tools are a gain from the move.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the client entry and the package README. The MCP endpoint was not reachable in this session, so the tools were not exercised.",
+      "confidence": "high"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "Imports of effect/ui/kit in apps, packages, experiments, tools",
+      "variant": "current tree",
+      "metric": "files",
+      "value": "0",
+      "note": "git grep"
+    },
+    {
+      "case": "Framework UI widgets consumed by apps/tech-radar",
+      "variant": "fe2cb8f9 (FoldKit) vs current",
+      "metric": "widget modules imported",
+      "value": "5 vs 0",
+      "note": "Combobox, Popover, Tooltip, Disclosure, Switch from @foldkit/ui"
+    },
+    {
+      "case": "Uses of Canvas.view, Canvas.Paint, Virtualizer, VirtualList, VirtualGrid",
+      "variant": "current tree",
+      "metric": "files",
+      "value": "0",
+      "note": "git grep"
+    },
+    {
+      "case": "Uses of expectLazyReused, Story.make/explore/check/fromLog, Renderer.slowPhases, onAnimationFrame, keySequences",
+      "variant": "current tree",
+      "metric": "files",
+      "value": "0",
+      "note": "git grep over apps, packages, experiments, tools"
+    },
+    {
+      "case": "Test entry points in packages/foldkit-zloz/test, apps/zloz-team/test, apps/zloz-demo, apps/web, packages/foldkit-viz",
+      "variant": "current tree",
+      "metric": "call occurrences",
+      "value": "HtmlServer.renderToHtml 58; BrowserHost.mountEffect 17; HtmlScene.make 9; HtmlPlay.make 5; TestHost.layer 4",
+      "note": "git grep -o tally"
+    },
+    {
+      "case": "Files defining a mount (Mount.make or Mount.makeStream)",
+      "variant": "current tree",
+      "metric": "files per workspace",
+      "value": "apps/web 12; apps/promo 12; packages/foldkit-zloz 4; apps/zloz-demo 4; packages/foldkit-viz 3; apps/zloz-team 1",
+      "note": "none passes the paint option"
+    },
+    {
+      "case": "Teams view-work reuse test, 250 nodes with 500 connection and 500 port buttons",
+      "variant": "FoldKit Lazy.expectAllReused vs current Proxy counter",
+      "metric": "buttons rebuilt on a repeated render",
+      "value": "asserted exactly 3 vs asserted at most 3 (and at most 16 after a rename)",
+      "note": "budgets written in the tests, not measured by me"
+    },
+    {
+      "case": "@stability unstable markers",
+      "variant": "effect 4.2.0",
+      "metric": "count per module",
+      "value": "kit/Menu.ts 27; kit/Dialog.ts 17; kit/VirtualList.ts 14; html/Canvas.ts 37; testing/Scene.ts 17; Mount.ts 21",
+      "note": "no stable markers in Menu.ts, Mount.ts or Component.ts"
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "Canvas.view for the Zloz surface or its minimap",
+      "why": "It repaints the whole scene on any change, compares the full shape list by Schema equivalence on every render, and has no hit testing, so every node, port and handle would lose its DOM button, focus and ARIA (Canvas.ts:665-667, 765-766, 822-833). Zloz already costs 6 host operations per drag frame."
+    },
+    {
+      "what": "Canvas.view for foldkit-viz plots",
+      "why": "The plot adapter already keeps a painted canvas and a WebGL points layer alive across SVG overlay changes through caller-supplied mounts (packages/foldkit-viz/src/effect-ui/plot.ts:128-150). Canvas has no dashes, gradients or clipping and would re-validate large mark lists by deep comparison."
+    },
+    {
+      "what": "VirtualList or VirtualGrid for the Zloz canvas",
+      "why": "Both window items inside a scrolling viewport laid out in rows or exact-size cells (VirtualList.ts:38-46; VirtualGrid.ts:38-44). Zloz is a transform-based pan/zoom plane and already has its own viewport culling (packages/foldkit-zloz/src/viewport-culling.ts)."
+    },
+    {
+      "what": "A custom Renderer.Host for Zloz",
+      "why": "A host is for a different node tree such as a terminal or native views (12_hosts/LLMS.md:3-8). Zloz renders ordinary DOM and its imperative parts already sit in mounts."
+    },
+    {
+      "what": "Using the kit inside the published foldkit-zloz package",
+      "why": "Every kit module is marked unstable, the package exports plain view functions that hosts place in their own component, and stateful kit parts are instances that need keys from that host. The context panel also holds inputs, which the Menu roles do not allow."
+    },
+    {
+      "what": "TestAnimationFrames and HtmlSubscription.keySequences",
+      "why": "No component in the repository subscribes to animation frames or page-wide key sequences through Effect UI (grep found none). Zloz binds keys on its own surface element inside a mount, which is the right scope for a library."
+    }
+  ],
+  "open_questions": [
+    "Did the tech radar's hand-rolled tooltip, combobox, popover, disclosure and switch lose behaviour relative to @foldkit/ui (collision-aware positioning, hover delays, Home/End, focus return)? Neither version was run.",
+    "L1: do the four boolean-keyed h.lazy calls in the Teams editor share one lazy store in the same render? Running expectLazyReused on the board would settle it; I only read the call sites.",
+    "The Teams board keeps a complete connection list of about 1,000 buttons mounted at 250 nodes (apps/zloz-team/test/view-work.test.ts:126-127). I could not confirm whether it sits in a scroll container and would suit VirtualList, or is kept whole on purpose.",
+    "L4 is not settled here: the Teams inspector is gated on import.meta.env.DEV, which says nothing about whether shipped bundles resolve effect's 'production' condition.",
+    "L2, L3, L5, L6 and L7 fall outside this area and were not examined.",
+    "The cost of Canvas.Paint's Schema-equivalence comparison on large scenes was not measured.",
+    "Whether upstream intends to stabilise the kit, mounts and test hosts before our npm-published packages could reasonably depend on them is not stated in the 4.2.0 source."
+  ]
+}

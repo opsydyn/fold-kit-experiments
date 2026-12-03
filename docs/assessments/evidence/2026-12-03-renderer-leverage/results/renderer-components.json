@@ -1,0 +1,283 @@
+{
+  "area": "component definition and composition",
+  "summary": "VERIFIED: a 4.2.0 component is defined in two steps. The first takes name, Schemas, queries, slots, reads, shares, restore and children; the second takes init, update, view or parts, subscriptions and head. A parent composes by calling a child with its own h: props go down, events come up through onEmit. Upstream endorses plain view functions of h for stateless markup, so Zloz's export style is legitimate for drawing. VERIFIED by search: apps/* and packages/* contain no child-component calls, onEmit, $.emit, slot declarations, headless parts, bound children, Component.lazy, Feature or kit imports. Each island is one component around a FoldKit-shaped reducer and view functions; FoldKit's h.submodel boundaries were flattened, not converted. Since the 30 November snapshot the composition API changed in two places: h.keepAlive became children/Component.child/childMany, and Definition.logic was added. INFERRED: the largest unused lever is child components with events, not headless or lazy.",
+  "items": [
+    {
+      "name": "Two-step definition surface",
+      "detail": "VERIFIED. Step one (`Html.component({...})`) takes name, props, model, message, events, queries, slots, reads, shares, restore, children; `Component.define` also takes elements. Step two (`.make({...})`) takes init, update, view or parts, subscriptions, head. Mounts, features, layers and keepAlive are not definition options: mounts attach to an element with `.onMount`, features are `Feature.Service`, layers are `Component.provide`, and keepAlive is absent from the 4.2.0 source. Observed: 83 `Html.component(` calls (61 in apps, 22 in packages).",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:3787-3983",
+        "node_modules/effect/src/ui/Component.ts:3252-3308",
+        "node_modules/effect/src/ui/Component.ts:4471-4473",
+        "node_modules/effect/src/ui/html/Html.ts:2186-2212",
+        "node_modules/effect/src/ui/View.ts:1640-1696"
+      ],
+      "status": "Nothing to do: every island already starts here."
+    },
+    {
+      "name": "Placing a child and passing props",
+      "detail": "VERIFIED. A component is a function of the parent's `h`: `Child(h, { key?, props, onEmit?, onFailure?, fallback?, slots? })`. Each instance gets its own Model and Scope at path `Name[key]`; list rows need keys; a changed key remounts from `init`; two calls resolving to one path are one instance. A parent cannot send a child a message, so controlled state goes down as props. Observed: no such call in apps/* or packages/*; one in an experiment.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:1599-1638",
+        "node_modules/effect/src/ui/View.ts:292-322",
+        "node_modules/effect/src/ui/View.ts:385-403",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/10_children.ts:34-63",
+        "experiments/effect-ui-atom-nodes/measure.ts:127"
+      ],
+      "status": "Consumer must extract a sub-area into its own component with a props Schema. Not used today."
+    },
+    {
+      "name": "Reporting up: events, $.emit, onEmit",
+      "detail": "VERIFIED. The child declares an `events` Schema and returns `$.emit(Events.Saved({...}))`; the parent's `onEmit` is one function or one handler per tag, returning its own message or `undefined`. Each child is also a failure boundary (`onFailure`, `fallback`). Upstream: 'There is no `Got*` wrapper: a parent never sees a child's messages, only its events.' Observed: 0 `onEmit`, 0 `.emit(`; 25 lines match `Got*` (tests included). The Teams board runs `Assessment.update` itself and wraps its commands with `Command.map`.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:996-997",
+        "node_modules/effect/src/ui/View.ts:389-421",
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/20_naming.ts:36-43",
+        "apps/zloz-team/src/editor/main.ts:308",
+        "apps/zloz-team/src/editor/main.ts:1710-1723",
+        "apps/zloz-team/src/editor/main.ts:3710-3722"
+      ],
+      "status": "Give sub-modules an `events` Schema and map them in the parent. Not used; CLAUDE.md:185 and AGENTS.md:98 still prescribe `Got*`."
+    },
+    {
+      "name": "Plain view functions of h",
+      "detail": "VERIFIED. Upstream: 'A stateless wrapper is a plain function, not a component: it has no Model and no messages, and renders as part of its caller's view', typed `Html.H<M>`. It 'can't hold state, run Commands or be loaded lazily'. It still has `h.id` (path-derived ids), `h.lazy` and `h.isRunning`. Zloz: 186 parameters typed `Html.H<...>`, none structural, with `(request) => M` callbacks like the kit's `onToggle`. Zloz never calls `h.id`; its README asks hosts for a unique canvas ID.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/60_view-functions.ts:11-21",
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/60_view-functions.ts:74-77",
+        "node_modules/effect/src/ui/html/Html.ts:2086-2124",
+        "node_modules/effect/src/ui/View.ts:2081-2115",
+        "packages/foldkit-zloz/src/effect-ui-audit.ts:29-55",
+        "packages/foldkit-zloz/README.md:5024-5025"
+      ],
+      "status": "Already how Zloz ships; used well for stateless drawing. Optional small gain: call `h.id` inside the view functions."
+    },
+    {
+      "name": "Tools for large components: Def slices, fragments, $.combine",
+      "detail": "VERIFIED. An unexported `XDef` types `XDef.update(tag, f)` slices, whole-message updates, `XDef.view` and `XDef.fragment((h, ...args) => ...)`; `$.combine` folds slices; a record `update` has no default key, so a new tag fails to compile until handled. Observed: none used. `TeamsBoard` is declared at line 3927 of a 3,963-line file, has 89 message tags, and delegates to an external `update(model, message)` of about 1,955 lines that returns `{ model, commands }`.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:2984-3060",
+        "node_modules/effect/src/ui/Component.ts:1184-1211",
+        "node_modules/effect/ai-docs/src/90_ui/fixtures/notes/components/NoteEditor.ts:63-149",
+        "node_modules/effect/ai-docs/src/90_ui/fixtures/notes/components/NoteEditor.ts:230-233",
+        "apps/zloz-team/src/editor/main.ts:249-375",
+        "apps/zloz-team/src/editor/main.ts:1107",
+        "apps/zloz-team/src/editor/main.ts:3927-3963"
+      ],
+      "status": "Keep the definition in a const and write slices against it. INFERRED: organisation and exhaustiveness only, no runtime effect."
+    },
+    {
+      "name": "Slots",
+      "detail": "VERIFIED. The definition lists `slots: ['summary', 'body']`; its view places `h.slots.summary` once per render; the parent passes `slots: { summary: ... }` written with its own `h`, so handlers send the parent's messages and services resolve from the parent. A parent re-render patches only slot content; the child's view does not run. Unplaced content unmounts. A component cannot have both slots and parts. Observed: no `slots: [` or `h.slots.` in apps/packages; only the Astro renderer fills a root's slots.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:3852-3853",
+        "node_modules/effect/src/ui/Component.ts:4247-4255",
+        "node_modules/effect/src/ui/Component.ts:2239-2266",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/40_slots.ts:16-62",
+        "node_modules/effect/ai-docs/src/90_ui/fixtures/kit/Collapsible.ts:12-41",
+        "packages/astro-effect-ui/src/slots.ts:18-24"
+      ],
+      "status": "The child must be a normal component that owns the frame; declare names and place outlets. Not used in app code."
+    },
+    {
+      "name": "Headless components (parts)",
+      "detail": "VERIFIED. `make({ init, update, parts })`: `parts(p, model)` returns plain values and `p.part(tag, decorate)` decorators that add ids, refs, ARIA and handlers; the caller supplies `view: (parts) => markup`. `p.child` builds one headless component on another. Limits: not a `Mountable` (no root, page or feature), cannot be lazy or bound, takes no slots, re-renders whenever its consumer does, and rows must be Schema data in props. Observed: no `p.part(` and no `effect/ui/kit` import in any tracked file.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:1762-1856",
+        "node_modules/effect/src/ui/Component.ts:2005-2128",
+        "node_modules/effect/src/ui/Component.ts:3123-3154",
+        "node_modules/effect/ai-docs/src/90_ui/fixtures/kit/Listbox.ts:167-251",
+        "node_modules/effect/ai-docs/src/90_ui/03_headless/10_drawing-a-headless-component.ts:34-98",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/60_code-splitting.ts:87-88"
+      ],
+      "status": "A library exports a component finished with `parts`; the host wraps it in a small normal component. Not used."
+    },
+    {
+      "name": "Bound children: children, Component.child, Component.childMany, h.children",
+      "detail": "VERIFIED. New in 4.2.0, replacing the snapshot's `h.keepAlive`. `children: ($) => ({ a: Component.child(C, {...}), many: Component.childMany(C, { keys, props, onEmit }) })`, placed with `h.children.a()` or `h.children.many(key)`. A bound child starts with its parent and keeps Model, query results, Subscriptions and in-flight Commands while unplaced; its nodes are removed, so focus, scroll and uncontrolled text are lost. Its requirements join the parent's. Upstream: 'don't bind a long list's rows to save a render'.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:3965-3982",
+        "node_modules/effect/src/ui/Component.ts:3601-3672",
+        "node_modules/effect/src/ui/Component.ts:6826-6958",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/50_bound-children.ts:14-28",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/50_bound-children.ts:105-120",
+        "/root/.bun/install/cache/@T@sha512-ea67b71dce22dc195e1c10f750e2abdd@@@1/src/Component.ts:3313-3340"
+      ],
+      "status": "Add `children` to the definition; needs child components first. 0 uses here, and nothing called `h.keepAlive` before either."
+    },
+    {
+      "name": "Component.lazy and code splitting",
+      "detail": "VERIFIED. `Component.lazy(name, () => import('./Page.ts').then((m) => m.Page))` is called like the component; `fallback(result)` gets `Initial` while loading and `Failure`; `.preload()` starts the load; one load per app, and a failed one retries on the next mount. It needs the `import()` to be the module's only static reference, no single `manualChunks` vendor chunk for effect, and a reload on `vite:preloadError`. The server waits for the load. Only components can be lazy.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:6649-6728",
+        "node_modules/effect/src/ui/internal/lazy.ts:54-82",
+        "node_modules/effect/src/ui/internal/lazy.ts:103-131",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/60_code-splitting.ts:13-38",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/60_code-splitting.ts:77-88",
+        "EFFECT-UI-ROADMAP.md:49"
+      ],
+      "status": "Not used. INFERRED: Astro already gives each island its own entry, so the gain is limited to panels inside one large island."
+    },
+    {
+      "name": "Component.provide (Layers per component)",
+      "detail": "VERIFIED. `Component.provide(layer, options?)` returns the same component with `R` narrowed. A Layer value is built once per Env and shared; `{ local: true }` or a function of props builds per instance; `{ key, layer }` reselects on a key change; `onFailure` is required when the Layer can fail; `{ server: false }` skips server rendering. Convention: `XNoDeps` is bare, `X` is provided, and entry modules provide platform Layers only. Observed: 4 call sites, all in packages/effect-three-samples.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:4963-4984",
+        "node_modules/effect/src/ui/Component.ts:5268-5340",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/20_providing-layers.ts:32-76",
+        "packages/effect-three-samples/src/editor/main.ts:20",
+        "packages/effect-three-samples/src/room/main.ts:27"
+      ],
+      "status": "Pipe the component through it. Used partly; it pays off once I/O is written as `Command.Service` classes."
+    },
+    {
+      "name": "Feature.Service (swappable child)",
+      "detail": "VERIFIED. A service that holds only the props and events Schemas. A parent calls `NoteActivity.render(h, { key, props, fallback })` and requires only that service; the app or a story chooses the implementation with `NoteActivity.toLayer(Impl)`. `fallback` is required because the Layer may still be building. Upstream: use it 'when the parent shouldn't pick the implementation', and use `Component.lazy` for chunking. Observed: 0 uses.",
+      "evidence": [
+        "node_modules/effect/src/ui/Feature.ts:1-41",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/30_feature-services.ts:17-50"
+      ],
+      "status": "Define the service and provide a Layer. Not used. INFERRED: no need unless stories or per-customer variants swap implementations."
+    },
+    {
+      "name": "Definition.logic and Html.component(logic, extra)",
+      "detail": "VERIFIED API, INFERRED fit. New since the snapshot. `XDef.logic({ init, update, subscriptions, head })` is a component with an empty view, testable with Story. `Html.component(logic, { message?, model? }).make({ view, update? })` finishes it, with the logic's handlers running first. The result is a normal Mountable, so it can be an island root, which a headless component cannot. Logic cannot have shares or parts; hosts cannot add props, queries, reads, slots or events.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:3061-3117",
+        "node_modules/effect/src/ui/Component.ts:3311-3437",
+        "node_modules/effect/src/ui/Component.ts:4612-4706",
+        "node_modules/effect/ai-docs/src/90_ui/12_hosts/10_sharing-logic.ts:43-56",
+        "node_modules/effect/ai-docs/src/90_ui/12_hosts/10_sharing-logic.ts:83-97",
+        "docs/spikes/per-node-atoms.md:49-53"
+      ],
+      "status": "A library would export a Logic and the app would draw it. Not used; it would replace Zloz's reducer-in-the-host-Model contract, which per-node-atoms.md treats as public API."
+    },
+    {
+      "name": "Project structure guidance",
+      "detail": "VERIFIED. One component per file with the Commands it runs ('never in a shared `commands/` folder'); `kit/` for headless or slotted parts no feature owns; `components/` shared; `pages/` one file per route; `domain/` and `queries/` behind `#` imports; entry modules define no components. There is no numeric size limit: a component 'too large for one `make` call' is split into Def-typed slices, fragments and a view. Our islands use main, message, model, update and view files.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts:14-67",
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/10_entry-module.ts:12-18",
+        "node_modules/effect/src/ui/Component.ts:4152-4159",
+        "apps/zloz-demo/src/editor/main.ts:5-9"
+      ],
+      "status": "Convention only. Used partly: per-island folders exist, but the split is FoldKit's reducer and view split, not Def-typed slices."
+    }
+  ],
+  "answers": [
+    {
+      "question": "1. Every option a component definition accepts",
+      "answer": "VERIFIED. Definition step: name (path and log name); props, model, message, events (Schemas); queries (named queries and their args); slots (names a parent may fill); reads (shared owners it reads); shares (what a headless owner shares, receives, collects); restore (what history saves); children (bound children); elements (vocabulary, supplied by Html.component). make step: init; update (function or per-tag record); view, or parts for headless; subscriptions (keyed Streams); head. Not options in 4.2.0: mounts (element `.onMount`), features (`Feature.Service`), layers (`Component.provide`), keepAlive (absent from the source).",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:3787-3983",
+        "node_modules/effect/src/ui/Component.ts:3123-3308",
+        "node_modules/effect/src/ui/Component.ts:4145-4181",
+        "node_modules/effect/src/ui/Component.ts:4471-4473",
+        "node_modules/effect/src/ui/Mount.ts:1-36",
+        "node_modules/effect/src/ui/Feature.ts:1-41",
+        "node_modules/effect/src/ui/Component.ts:5431"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. How a parent places a child and passes props; how a child reports back",
+      "answer": "VERIFIED. The parent calls the component with its own `h`: `NoteEditor(h, { key, props: { note }, onEmit: { Saved: (event) => Msg.SavedNote({ id: event.note.id }) }, onFailure, fallback })`. The child declares `events` and returns `$.emit(NoteEditorEvents.Saved({ note }))` from `update`. `onEmit` is a function or one handler per event tag, returning a parent message or `undefined`. A parent cannot send a child a message: 'State a parent must control goes down through props', or it re-keys the child to restart it.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:1599-1638",
+        "node_modules/effect/src/ui/View.ts:385-421",
+        "node_modules/effect/src/ui/Component.ts:996-997",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/10_children.ts:34-63",
+        "node_modules/effect/ai-docs/src/90_ui/fixtures/notes/components/NoteEditor.ts:241-242",
+        "node_modules/effect/ai-docs/src/90_ui/05_state/10_who-owns-the-state.ts:11-22"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. When upstream recommends a plain view function that takes h versus a component",
+      "answer": "VERIFIED quotes. 'A stateless wrapper is a plain function, not a component: it has no Model and no messages, and renders as part of its caller's view.' 'A view function can't hold state, run Commands or be loaded lazily. When it needs any of these, make it a component.' For libraries: 'A function published in a library types `h` by what it uses instead ... so it works in any host.' The kit itself: '`Switch` keeps no state, so it is a plain view function'. INFERRED: Zloz's drawing functions fit this; only its stateful parts (gestures, drafts) are component candidates.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/60_view-functions.ts:11-15",
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/60_view-functions.ts:74-77",
+        "node_modules/effect/src/ui/html/Html.ts:2086-2098",
+        "node_modules/effect/ai-docs/src/90_ui/11_kit/20_styled-wrappers.ts:11-17",
+        "node_modules/effect/src/ui/kit/Switch.ts:234-244",
+        "packages/foldkit-zloz/src/effect-ui-audit.ts:70-74"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. What headless components and slots are, and how a library would use them to let a host app control markup",
+      "answer": "VERIFIED. Headless: finished with `parts` instead of `view`; it owns Model, update, keyboard and ARIA, and the caller writes `view: (listbox) => listbox.trigger(h.button).children(...)`. Slots: the child owns frame and state, declares `slots: [...]`, places `h.slots.name`; the parent fills them with its own `h`. Upstream: 'Use slots when the child owns the frame and its state ... a headless component when the parent draws all of the markup ... A component can't have both.' A library exports the component; the host supplies every element, class and child. Alternative: export a `Logic`.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/03_headless/LLMS.md:3-5",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/40_slots.ts:16-20",
+        "node_modules/effect/ai-docs/src/90_ui/03_headless/10_drawing-a-headless-component.ts:69-97",
+        "node_modules/effect/ai-docs/src/90_ui/fixtures/kit/Listbox.ts:5-12",
+        "node_modules/effect/src/ui/Component.ts:1762-1809",
+        "node_modules/effect/src/ui/Component.ts:3143-3154"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. What lazy components and code splitting are, and what they need from the bundler or host",
+      "answer": "VERIFIED. `Component.lazy(name, () => import('./X.ts').then((m) => m.X))` returns a callable with the loaded component's props, events, slots and requirements; the module loads on first render, on `.preload()`, or when bound; `fallback` receives `Initial` or `Failure`. Needs: the `import()` as the only reference to the module (type imports are fine); no single `manualChunks` vendor chunk for effect; a reload on Vite's `vite:preloadError`; the page's own Layers provided inside its module. The server waits for the load; hydration keeps server nodes meanwhile. Headless components and view functions cannot be lazy.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:6649-6698",
+        "node_modules/effect/src/ui/Component.ts:6722-6728",
+        "node_modules/effect/src/ui/internal/lazy.ts:103-131",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/60_code-splitting.ts:13-33",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/60_code-splitting.ts:77-88"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "6. What the project structure guidance says about component size and file layout",
+      "answer": "VERIFIED. Layout: App.ts, routes.ts, domain/, queries/ (one Query per file), kit/ ('headless or slotted parts no feature owns'), components/, one folder per feature with services/ and components/, pages/ ('one file per route'). 'Commands live in the file of the component that runs them, never in a shared `commands/` folder.' A component provides its own domain Layers; `X` is provided, `XNoDeps` bare; entry modules define no components. Size: no numeric limit; a component 'too large for one `make` call' keeps an unexported `XDef` and writes update slices, fragments and view against it.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts:14-36",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts:52-67",
+        "node_modules/effect/ai-docs/src/90_ui/01_basics/10_entry-module.ts:12-18",
+        "node_modules/effect/ai-docs/src/90_ui/fixtures/notes/components/NoteEditor.ts:63-70",
+        "node_modules/effect/src/ui/Component.ts:4152-4159"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "7. What changed in component composition between the standalone snapshot era and 4.2.0 that a consumer who migrated on 2 December might not be using yet",
+      "answer": "VERIFIED by diffing the cached 30 November snapshot (INFERRED to be 6679263) against 4.2.0. Changed: `h.keepAlive` is gone; `children` + `Component.child`/`childMany` + `h.children` replace it, and unplaced children now lose their host nodes. Added: `Definition.logic` with `Html.component(logic, extra)`, and `PropsInput` for root props. Unchanged: slots, `parts`/`p.child`, `Component.lazy`, `Feature`, `provide`, `fragment`, `Html.H`, `forward`; the guidance (no `Got*`, library `h` typing, structure) already existed in one index.md. Our code used none of the changed APIs before or after, so the gap predates 2 December.",
+      "evidence": [
+        "/root/.bun/install/cache/@T@sha512-ea67b71dce22dc195e1c10f750e2abdd@@@1/src/Component.ts:3313-3340",
+        "/root/.bun/install/cache/@T@sha512-ea67b71dce22dc195e1c10f750e2abdd@@@1/src/View.ts:300-330",
+        "/root/.bun/install/cache/@T@sha512-ea67b71dce22dc195e1c10f750e2abdd@@@1/src/Renderer.ts:229",
+        "/root/.bun/install/cache/@T@sha512-ea67b71dce22dc195e1c10f750e2abdd@@@1/ai-docs/src/10_ui/index.md:252-258",
+        "/root/.bun/install/cache/@T@sha512-ea67b71dce22dc195e1c10f750e2abdd@@@1/ai-docs/src/10_ui/index.md:479-481",
+        "node_modules/effect/src/ui/Component.ts:3965-3982",
+        "node_modules/effect/src/ui/Component.ts:6851-6856",
+        "node_modules/effect/src/ui/Component.ts:3061-3117",
+        "node_modules/effect/src/ui/Component.ts:2300-2302",
+        "EFFECT-UI-ROADMAP.md:104"
+      ],
+      "certainty": "verified for the API diff; inferred that the cached copy is exactly snapshot 6679263"
+    }
+  ],
+  "surprises": [
+    "VERIFIED by search: apps/* and packages/* have no parent-to-child component composition at all (0 `onEmit`, 0 `.emit(`, 0 `Child(h, {...})` calls). At fe2cb8f9 the FoldKit code did have runtime child boundaries: `h.submodel` in apps/zloz-demo/src/editor/main.ts:80-101, apps/promo/src/examples/comparison/view.ts:36 and apps/tech-radar/src/radar/three/view.ts:217,254,990. Those were flattened into one component per island, so on this one axis the Effect UI code uses less of the renderer's composition than the FoldKit code did.",
+    "VERIFIED: the zloz-demo editor's root Model stores the whole workbench as `Schema.Unknown` and casts it back (apps/zloz-demo/src/editor/main.ts:13, 77, 146); the Teams board also casts its Model for fields 'opaque to the host schema' (apps/zloz-team/src/editor/main.ts:3921-3925). Upstream says Schemas exist 'so the runtime can log, serialise and hydrate them' (NoteEditor.ts:7-8). INFERRED: logging, hydration and history restore see an untyped blob there.",
+    "VERIFIED: CLAUDE.md:185 and AGENTS.md:98 prescribe `Got*` for a 'Submodel result'. Upstream said 'There is no `Got*`' already in the snapshot's docs (index.md:257) and repeats it in 4.2.0 (01_basics/20_naming.ts:39-40). The repo convention contradicts upstream guidance and has done since before the 4.2.0 move.",
+    "VERIFIED: EFFECT-UI-ROADMAP.md:70 and :131 describe `keepAlive: true` on a component, written inside `h.keepAlive`, as the current mechanism. The installed 4.2.0 source has zero non-Atom `keepAlive` occurrences; the mechanism is `children` with `Component.child`/`childMany`. Those two roadmap entries are stale (line 104 of the same file already notes the removal).",
+    "VERIFIED by grep: upstream's own kit ships 13 of 55 modules with no component definition, and `Switch` is a plain function of `h` with a `view: (parts) => ...` option (kit/Switch.ts:234-244). Exporting view functions from a library is upstream practice for stateless widgets, so Zloz's style is not in itself a missed opportunity.",
+    "VERIFIED: no tracked non-markdown file imports `effect/ui/kit` (git grep returns 0 files), so none of the headless kit components are in use anywhere.",
+    "VERIFIED: a headless component 'isn't a `Mountable`, so it can't be a root, a page or a feature' (Component.ts:1768-1769). It therefore cannot be an Astro island by itself; a normal wrapper component is always needed.",
+    "VERIFIED: no composition guidance was new in 4.2.0. The same advice (no `Got*`, library `h` typing, project folders, lazy bundling rules) was in the snapshot's single index.md; 4.2.0 only split it into topic folders.",
+    "VERIFIED: Zloz's README tells hosts to 'Pass a unique canvas ID' (README.md:5025), yet every `h` handed to its view functions already offers `h.id(name, key)`, an id derived from the instance path that matches on server and client (View.ts:2110-2115). Zloz calls `h.id` zero times."
+  ],
+  "open_questions": [
+    "Is the cached copy at /root/.bun/install/cache/@T@sha512-ea67b71dce22dc195e1c10f750e2abdd@@@1 exactly snapshot 6679263? It is the newest of three cached snapshots and its `createElement(tag, props)` signature matches what the roadmap says of 6679263, but no commit hash is recorded in it.",
+    "Can Zloz's editor state, requests and results be written as Schemas? Component props, model and events all require one, and the demo host currently types the workbench as `Schema.Unknown`. I did not read Zloz's type definitions.",
+    "Would a headless or Logic-based Zloz perform acceptably on the canvas? A headless child re-renders whenever its consumer does. The only measurement on file (docs/spikes/per-node-atoms.md) compared per-node Atoms with memoised nodes, not parts or child components.",
+    "Does a child component per sub-area (assessment, coupling, inspector) cost or save render work compared with the single 89-tag Teams board component? That depends on kernel flush behaviour, which is another reader's area and was not measured.",
+    "Does Astro's per-island chunking make `Component.lazy` redundant here? I did not read how Astro bundles the islands, so that claim is inferred.",
+    "Does `Html.component(logic, extra)` pass through `astroComponent` and the renderer's slot wrapper unchanged? I read packages/astro-effect-ui/src/client.ts only as far as the activation signature.",
+    "How were the other pre-migration `h.submodel` sites replaced (tech-radar, promo comparison, the effect-three gizmos)? I read only the zloz-demo editor's replacement."
+  ]
+}

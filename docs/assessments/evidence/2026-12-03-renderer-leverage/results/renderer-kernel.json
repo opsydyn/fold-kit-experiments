@@ -1,0 +1,356 @@
+{
+  "area": "renderer kernel, dirty tracking and scheduling",
+  "summary": "Effect UI 4.2.0's kernel runs `update` synchronously per message and batches rendering per tree on a microtask, not an animation frame. An instance is dirty when its Model reference changes, or when props, query results, shared values or Command status change. Component boundaries are render boundaries in both directions: a child's message never re-runs the parent's view, and a parent render skips a child whose props are equal. Equality is shallow per key with a deep `Equal.equals` fallback, so equal-but-rebuilt props skip the render but pay a deep compare each time. A plain instance is one object plus its records: no Scope, fiber or closure. In a fake-host probe (kernel only, no DOM) 10,000 instances mounted in 30 ms and a parent re-render over them took about 1 ms. Events are delegated. Bound children (`Component.child`/`childMany`) are what 4.2.0 offers where `h.keepAlive` was.",
+  "items": [
+    {
+      "name": "Message pipeline: synchronous update, microtask render",
+      "detail": "VERIFIED (read and observed). `send` -> `receive` runs `update` synchronously and swaps the Model; `markDirty` queues the instance and `wake` schedules one `flush` per tree through `Promise.resolve().then`. The flush runs views and writes to the host immediately, then `host.commit` and after-commit callbacks. Three messages in one task produced one view run. The first mount flushes synchronously. Nothing waits for an animation frame.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:731-794",
+        "node_modules/effect/src/ui/internal/kernel.ts:844-856",
+        "node_modules/effect/src/ui/internal/kernel.ts:907-958",
+        "node_modules/effect/src/ui/internal/kernel.ts:2142-2147",
+        "node_modules/effect/src/ui/internal/runtime.ts:749-760",
+        "node_modules/effect/src/ui/internal/executor.ts:20-25",
+        "node_modules/effect/src/ui/html/HtmlCommand.ts:471-473",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: 3 parent messages in one task -> parentUpdate +3, parent view +1)"
+      ],
+      "status": "Automatic. Messages dispatched in one task share a render; do not expect per-frame batching."
+    },
+    {
+      "name": "Dirty check is Model reference identity",
+      "detail": "VERIFIED (read and observed). `if (next.model !== inst.model)` is the only test after `update`; there is no structural or schema comparison. An update returning the same reference renders nothing. `$.evolve` and `UiStruct.evolve` return the same struct when every field is `Object.is`-equal, so they keep the skip; an unconditional spread always dirties.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:785-788",
+        "node_modules/effect/src/ui/UiStruct.ts:61-73",
+        "node_modules/effect/src/ui/Component.ts:1246-1250",
+        "node_modules/effect/src/ui/Component.ts:1434-1444",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: update returning the same model ref -> no view run)"
+      ],
+      "status": "Return the existing Model (or use `$.evolve`) on no-op messages; never spread unconditionally."
+    },
+    {
+      "name": "Flush order: shallowest first, each instance once",
+      "detail": "VERIFIED. The dirty batch is sorted by depth. A parent whose patch finds changed child props renders that child inline and clears its flag, so the batch loop skips it. The loop repeats until nothing is dirty and no `beforeCommit` work is queued, so cascades land in the same microtask. Closed instances are skipped.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:919-958",
+        "node_modules/effect/src/ui/internal/kernel.ts:1224-1250",
+        "node_modules/effect/src/ui/internal/kernel.ts:1737-1742"
+      ],
+      "status": "Automatic."
+    },
+    {
+      "name": "Child props: shallow per key, then deep Equal.equals",
+      "detail": "VERIFIED (read and observed). `applyProps` calls `propsEqual`: `===`, then per own key `===`; a field that differs by reference gets a primitive-field quick reject and then `Equal.equals`, deep for plain objects, arrays, Maps and Sets, by reference for functions. Not schema-based. Equal props leave `inst.props` on the old object, so the deep compare repeats every parent render: 0.65 ms for 1,000 cloned rows against 0.016 ms when elements are shared.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:1709-1715",
+        "node_modules/effect/src/ui/internal/equal.ts:15-31",
+        "node_modules/effect/src/ui/internal/equal.ts:47-67",
+        "node_modules/effect/src/Equal.ts:194-209",
+        "node_modules/effect/src/Equal.ts:262-347",
+        "scratch/kernel-probe/probe.mjs (observed: newObjStructEqualNested true, freshClosure false; 200 compares 133 ms cloned vs 3.3 ms shared elements)"
+      ],
+      "status": "Pass reference-stable fields (Model slices, not rebuilt copies). Never put a fresh closure in props."
+    },
+    {
+      "name": "Component boundary is a render boundary both ways",
+      "detail": "VERIFIED (read and observed). A child's message dirties only the child; the parent's view runs only if the child emits an event whose handler changes the parent's Model. A parent render does not run a child's view when `propsEqual` holds. Exceptions: a headless child whose view the parent writes renders on every parent render, and slot content is re-patched under the declarer without running the child's view.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:785-788",
+        "node_modules/effect/src/ui/internal/kernel.ts:815-841",
+        "node_modules/effect/src/ui/internal/kernel.ts:1718-1750",
+        "node_modules/effect/src/ui/internal/kernel.ts:1518-1555",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: child-only model change -> child view +1, parent view +0)"
+      ],
+      "status": "Give independently changing state its own component Model and keep that component's props stable."
+    },
+    {
+      "name": "Identical-node short-circuit and h.lazy",
+      "detail": "VERIFIED (read; not exercised in a probe). `patch` returns at once when the new node is the same object as the last; for an element it only re-applies controlled properties, cached by `rec.plain`. `h.lazy(fn, ...args)` returns the previous node when `fn` and every argument are `===`, keyed by the first argument and stored on the instance. It skips building and patching the subtree, including a child placement's props comparison.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:1673-1680",
+        "node_modules/effect/src/ui/internal/kernel.ts:1771-1791",
+        "node_modules/effect/src/ui/internal/kernel.ts:969-986",
+        "node_modules/effect/src/ui/View.ts:2116-2133",
+        "node_modules/effect/src/ui/View.ts:2258-2289"
+      ],
+      "status": "Declare `fn` at module level, give each call its own first argument, and pass only ===-stable arguments."
+    },
+    {
+      "name": "renderAbove: dirty ancestors render before a descendant's update",
+      "detail": "VERIFIED (read and observed). Before an instance's `update`, and before a subscription or query result is delivered, the kernel renders dirty ancestors synchronously, topmost first, so the receiver has current props or is already unmounted. The receiver itself is only marked dirty if its props changed. It is a no-op inside a render or when nothing is dirty. Slotted instances are matched by path prefix over the dirty list.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:754-755",
+        "node_modules/effect/src/ui/internal/kernel.ts:861-894",
+        "node_modules/effect/src/ui/internal/kernel.ts:1739-1742",
+        "node_modules/effect/src/ui/internal/subscriptionRun.ts:220-224",
+        "node_modules/effect/src/ui/internal/queryRun.ts:433",
+        "node_modules/effect/src/ui/internal/queryRun.ts:530",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: child message while parent dirty -> parent view ran before the microtask)"
+      ],
+      "status": "Automatic. It costs an extra synchronous parent render only when a descendant receives a message while an ancestor is dirty in the same task."
+    },
+    {
+      "name": "Instance cost at rest",
+      "detail": "VERIFIED (read); numbers observed once on a fake host, kernel only, raw runnables. A plain instance is one `Instance` object (18 initialised fields), its `Rec`s and its last view tree. No Scope, fiber, closure or Map; `env` is shared with the owner. Measured under the production condition: 3-4 microseconds to mount, about 1.9 KB with a four-node view, 10,000 unmounted in 2 ms, a parent re-render over 10,000 unchanged children about 1 ms, one child's message about 0.02 ms at any N.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:347-365",
+        "node_modules/effect/src/ui/internal/kernel.ts:376-423",
+        "node_modules/effect/src/ui/internal/kernel.ts:1013-1036",
+        "node_modules/effect/src/ui/internal/kernel.ts:1382-1437",
+        "node_modules/effect/src/ui/internal/kernel.ts:1267-1324",
+        "scratch/kernel-probe/scale-probe.mjs (observed, production condition: N=10000 mount 29.9 ms, parent re-render 1.04-1.16 ms, one child message 0.011 ms, unmount 2.2 ms)"
+      ],
+      "status": "Automatic. Instances are cheap; the parent's O(N) view re-run is the cost to manage."
+    },
+    {
+      "name": "What does allocate per instance or per element",
+      "detail": "VERIFIED. Each running subscription takes a Scope and a fiber, and `onDocument`/`onWindow` add a native listener per subscription. Each element with `onMount` takes a `Running` object, a Scope and a forked fiber, and closes through another fork. A `Runs` table and closers appear on an instance's first Command. `subscriptions()` is re-evaluated after every update of that instance, changed Model or not.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/subscriptionRun.ts:40-158",
+        "node_modules/effect/src/ui/internal/subscriptionRun.ts:218-257",
+        "node_modules/effect/src/ui/html/internal/documentServices.ts:52-94",
+        "node_modules/effect/src/ui/internal/mountRun.ts:16-31",
+        "node_modules/effect/src/ui/internal/mountRun.ts:85-95",
+        "node_modules/effect/src/ui/internal/mountRun.ts:155-164",
+        "node_modules/effect/src/ui/internal/commandRun.ts:61-71",
+        "node_modules/effect/src/ui/internal/commandRun.ts:569",
+        "node_modules/effect/src/ui/Component.ts:2655-2665"
+      ],
+      "status": "Keep subscriptions and `onMount` on one owner, not on each of 1,000 rows."
+    },
+    {
+      "name": "Bound children (Component.child / childMany)",
+      "detail": "VERIFIED. `children` on the definition returns bindings; each instance starts with the owner (`bindChild`: init, Commands, sync, no view) and lives until its entry goes. The view places it with `h.children.name()`. Unplaced, it keeps Model, Subscriptions and Commands, and its nodes go at flush end. `children()` is re-evaluated after every owner update, and `childMany` rebuilds each key's binding and compares its props then.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/boundRun.ts:57-110",
+        "node_modules/effect/src/ui/internal/boundRun.ts:136-223",
+        "node_modules/effect/src/ui/internal/boundRun.ts:313-333",
+        "node_modules/effect/src/ui/internal/boundRun.ts:367-442",
+        "node_modules/effect/src/ui/internal/kernel.ts:1095-1139",
+        "node_modules/effect/src/ui/internal/kernel.ts:1226-1230",
+        "node_modules/effect/src/ui/Component.ts:4939-4948",
+        "node_modules/effect/src/ui/Component.ts:6826-6869",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/50_bound-children.ts:21-28"
+      ],
+      "status": "Declare `children` and place with `h.children`. For tabs and panels; upstream says not for a long list's rows."
+    },
+    {
+      "name": "Event delegation",
+      "detail": "VERIFIED. The DOM host adds one capture listener per event name on the root container. An element with handlers gets one symbol property pointing at its `Rec`; the handler is read from `rec.v.handlers` at dispatch, so re-rendering never touches listeners. A handler may be a message value, so no closure is needed. Delivery walks `composedPath()` and stops at the first element with a handler for that event name.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/internal/dom.ts:429-458",
+        "node_modules/effect/src/ui/html/internal/dom.ts:635-651",
+        "node_modules/effect/src/ui/html/internal/dom.ts:768-783",
+        "node_modules/effect/src/ui/html/internal/dom.ts:966-972",
+        "node_modules/effect/src/ui/internal/kernel.ts:438-451",
+        "node_modules/effect/src/ui/internal/kernel.ts:1859-1867",
+        "node_modules/effect/src/ui/View.ts:1501-1519"
+      ],
+      "status": "Automatic. Pass a message value to `.on` when no payload is needed; do not rely on an outer handler of the same event also firing."
+    },
+    {
+      "name": "pointermove is coalesced per frame for element handlers only",
+      "detail": "VERIFIED. Element-level `pointermove` is queued per pointer id and delivered once per `requestAnimationFrame`; `pointerdown`, `pointerup` and `pointercancel` send or drop the queued move first. Document and window subscriptions add a plain native listener and deliver every event, each followed by its own microtask flush.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/internal/dom.ts:185-187",
+        "node_modules/effect/src/ui/html/internal/dom.ts:475-515",
+        "node_modules/effect/src/ui/html/internal/dom.ts:653-659",
+        "node_modules/effect/src/ui/html/internal/dom.ts:673-677",
+        "node_modules/effect/src/ui/html/internal/documentServices.ts:52-94"
+      ],
+      "status": "A drag handled with `.on(\"pointermove\")` gets one message per frame; `onDocument(\"pointermove\")` is not throttled and renders once per native event."
+    },
+    {
+      "name": "Keyed list patch and cheap teardown",
+      "detail": "VERIFIED. `patchList` pairs a common prefix and suffix first, matches the middle by key (element key or child key), moves with a longest-increasing-subsequence pass, and uses `host.clear` (`textContent = \"\"`) when every old sibling goes. An instance with no live children, mounts or outlets is released without walking its records.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:1927-2051",
+        "node_modules/effect/src/ui/internal/kernel.ts:1879-1888",
+        "node_modules/effect/src/ui/internal/kernel.ts:1291-1292",
+        "node_modules/effect/src/ui/html/internal/dom.ts:1007-1010"
+      ],
+      "status": "Key siblings that can move, with `.key()` or a child `key`."
+    },
+    {
+      "name": "Dev build overhead and the always-on recorder hook",
+      "detail": "VERIFIED (read and observed). `#ui/dev` resolves to `devOn` unless the `production` condition is set: every view result is walked for path and key checks and mounts are tracked. In the fake-host probe the default condition was 1.7 to 2.8 times slower than production. The runtime always installs a recorder, so a draft object is allocated per update and per mount even with logging off.",
+      "evidence": [
+        "node_modules/effect/package.json:33-36",
+        "node_modules/effect/src/ui/internal/devOn.ts:8-51",
+        "node_modules/effect/src/ui/internal/devOff.ts:1-27",
+        "node_modules/effect/src/ui/internal/kernel.ts:773-784",
+        "node_modules/effect/src/ui/internal/kernel.ts:994-997",
+        "node_modules/effect/src/ui/internal/runtime.ts:559-586",
+        "node_modules/effect/src/ui/internal/runtime.ts:745",
+        "scratch/kernel-probe/scale-probe.mjs (observed: N=10000 mount 50.0 ms default vs 29.9 ms production; parent re-render 2.86 ms vs 1.04 ms)"
+      ],
+      "status": "Take measurements only from a build that resolves the `production` condition."
+    }
+  ],
+  "answers": [
+    {
+      "question": "1. How is a message processed, from dispatch to DOM write? What batches work, and on what clock (microtask, animation frame, synchronous)?",
+      "answer": "A capture listener on the root container finds the innermost element with a handler, builds the message and calls `Kernel.send`. `receive` renders dirty ancestors, runs `update` synchronously, swaps the Model, marks the instance dirty and schedules one flush per tree on a microtask (`Promise.resolve().then`). The flush sorts dirty instances by depth, runs views and patches, writing to the DOM immediately, then `host.commit` and after-commit callbacks. The first mount flushes synchronously. Commands start when the outermost entry returns: 100 inline, the rest after a yield. Only element `pointermove` is coalesced per animation frame, before it becomes a message.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/internal/dom.ts:429-458",
+        "node_modules/effect/src/ui/html/internal/dom.ts:653-659",
+        "node_modules/effect/src/ui/internal/kernel.ts:731-794",
+        "node_modules/effect/src/ui/internal/kernel.ts:844-856",
+        "node_modules/effect/src/ui/internal/kernel.ts:907-958",
+        "node_modules/effect/src/ui/internal/kernel.ts:669-728",
+        "node_modules/effect/src/ui/internal/kernel.ts:2142-2147",
+        "node_modules/effect/src/ui/internal/runtime.ts:749-760",
+        "node_modules/effect/src/ui/internal/executor.ts:20-25",
+        "node_modules/effect/src/ui/html/HtmlCommand.ts:471-473",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: update count rises before the microtask, view count after; 3 messages -> 1 render)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. When exactly is a component instance marked dirty? Cite the model identity check and every other trigger.",
+      "answer": "In `receive`, only when `next.model !== inst.model` (reference). Other `markDirty` callers: root `setProps` with changed props; a bound child's changed props while it is placed; a parent's patch finding changed props for the instance currently receiving a message (otherwise the child renders inline without the flag); a query result change; a shared owner's value change, which marks every reader; a reader rebinding to another owner; an owner's collected reports changing; a Command run's status change (`redraw`); hydration and hot reload. `wake` without a dirty instance is used for failures, lazy loads, Layer builds and bound placements.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:785-788",
+        "node_modules/effect/src/ui/internal/kernel.ts:851-856",
+        "node_modules/effect/src/ui/internal/kernel.ts:1739-1742",
+        "node_modules/effect/src/ui/internal/kernel.ts:2151-2153",
+        "node_modules/effect/src/ui/internal/boundRun.ts:222",
+        "node_modules/effect/src/ui/internal/queryRun.ts:605-618",
+        "node_modules/effect/src/ui/internal/sharedRun.ts:129-136",
+        "node_modules/effect/src/ui/internal/sharedRun.ts:257-265",
+        "node_modules/effect/src/ui/internal/sharedRun.ts:386-389",
+        "node_modules/effect/src/ui/internal/commandRun.ts:522-524",
+        "node_modules/effect/src/ui/internal/hydrateRun.ts:508",
+        "node_modules/effect/src/ui/html/internal/hotOn.ts:390"
+      ],
+      "certainty": "verified (the call sites come from a grep of src/ui excluding kit/; kit widgets were not searched)"
+    },
+    {
+      "question": "3. When a parent component re-renders and places child component X with props, how are the props compared with the previous ones (reference, shallow, structural, schema-based)? Cite applyProps or its equivalent.",
+      "answer": "`patchChild` calls `applyProps(child, view.props)`, which calls `propsEqual(inst.props, props)`. It is `===` first. For two plain records it compares own keys with `===`; a field that differs by reference gets a quick reject when both are plain objects with a differing primitive field, then `Equal.equals`, which is deep and structural for plain objects, arrays, Maps, Sets and Dates, and by reference for functions. Non-plain props go straight to `Equal.equals`. The props Schema is not consulted. When equal, `inst.props` keeps the old object; when different it is replaced, `PropsChanged` is logged and `~sync` runs.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:1709-1715",
+        "node_modules/effect/src/ui/internal/kernel.ts:1737",
+        "node_modules/effect/src/ui/internal/equal.ts:15-31",
+        "node_modules/effect/src/ui/internal/equal.ts:47-67",
+        "node_modules/effect/src/Equal.ts:194-209",
+        "node_modules/effect/src/Equal.ts:262-347",
+        "scratch/kernel-probe/probe.mjs (observed: structurally equal nested objects, cloned arrays and equal Maps compare true; a fresh closure and an extra undefined key compare false)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. If the parent passes X the SAME props object by reference, does X's view run? What if it passes a NEW but structurally equal object?",
+      "answer": "Same reference: no. `propsEqual` returns at `a === b` and the child's view is not called. New but structurally equal object: also no, on two consecutive renders, but every field that differs by reference is deep-compared on each parent render because the old props object is retained: 0.65 ms for 1,000 cloned two-field rows, 0.016 ms when the array is new but its elements are shared. A fresh function in props always differs, so the view runs every time. A headless child whose view the parent writes renders regardless of props.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/equal.ts:15-17",
+        "node_modules/effect/src/ui/internal/kernel.ts:1709-1715",
+        "node_modules/effect/src/ui/internal/kernel.ts:1737-1742",
+        "node_modules/effect/src/Equal.ts:274-277",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: sameRef props parent 2 / child 1; new structurally equal props parent 3 then 4 / child 1; fresh closure child 2 then 3)",
+        "scratch/kernel-probe/probe.mjs (observed timings, single run, Node)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. Does a parent's view re-run when only a child's model changed? Does a child's view re-run when the parent re-renders with unchanged props for it?",
+      "answer": "No to both. A child's message marks only the child dirty; the parent's `update` runs only if the child emits an event and the parent's `onEmit` returns a message, and its view only if that changes its Model. A parent render reaches `patchChild`, and with equal props the child's view is not called. Exceptions: a headless child with a parent-written `view` renders on every parent render; slot content is re-patched under the declaring parent without running the child's view; shared-state readers and query results dirty the child independently of the parent.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:785-788",
+        "node_modules/effect/src/ui/internal/kernel.ts:815-841",
+        "node_modules/effect/src/ui/internal/kernel.ts:1718-1750",
+        "node_modules/effect/src/ui/internal/kernel.ts:1518-1523",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: child-only change -> child view +1, parent view +0; parent re-render with same props -> child view +0)",
+        "scratch/kernel-probe/scale-probe.mjs (observed: 40 parent re-renders over 10,000 children ran 0 child views)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "6. What does renderAbove do and when does it fire?",
+      "answer": "It renders the dirty ancestors of an instance synchronously, topmost first, before that instance handles a message, so `update` sees current props and an instance the parent would unmount is closed first (`receive` returns if it is). It fires at the start of every `receive`, before a subscription delivers, and in two query paths. It does nothing inside a render (`busy > 0`) or when the dirty list is empty. While it runs, a changed-props patch of the receiver marks it dirty in place of rendering it. With slotted instances it matches dirty instances by path prefix.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:754-755",
+        "node_modules/effect/src/ui/internal/kernel.ts:861-894",
+        "node_modules/effect/src/ui/internal/kernel.ts:1739-1742",
+        "node_modules/effect/src/ui/internal/subscriptionRun.ts:220-224",
+        "node_modules/effect/src/ui/internal/queryRun.ts:433",
+        "node_modules/effect/src/ui/internal/queryRun.ts:530",
+        "scratch/kernel-probe/kernel-probe.mjs (observed: parent dirty, then child message in the same task -> parent view ran before the microtask; with changed child props the child view ran once, in the flush)"
+      ],
+      "certainty": "verified (the two queryRun call sites were located by grep, not read in context)"
+    },
+    {
+      "question": "7. What does one component instance cost at rest (objects, closures, scopes, fibers)? Is there anything that would make 1,000 or 10,000 instances expensive to mount, hold or unmount?",
+      "answer": "One `Instance` object, a `Rec` per node, and the last view tree. No Scope, fiber, closure or Map until the instance uses Commands (a `Runs` table), subscriptions (Scope and fiber each), `onMount` elements (Scope and fiber each), queries, shared state, a provided Layer or `h.lazy`. Fake-host probe, kernel only: 3-9 microseconds to mount, about 1.9 KB each with a four-node view, 10,000 unmounted in 2 ms. Expensive at scale: the parent's view rebuilding N child nodes per render (about 1 ms per 10,000 before DOM work), per-row subscriptions or mounts, `childMany` over many keys, and the dev build.",
+      "evidence": [
+        "node_modules/effect/src/ui/internal/kernel.ts:376-423",
+        "node_modules/effect/src/ui/internal/kernel.ts:1013-1036",
+        "node_modules/effect/src/ui/internal/kernel.ts:1267-1324",
+        "node_modules/effect/src/ui/internal/kernel.ts:1382-1437",
+        "node_modules/effect/src/ui/internal/subscriptionRun.ts:218-257",
+        "node_modules/effect/src/ui/internal/mountRun.ts:16-31",
+        "node_modules/effect/src/ui/internal/commandRun.ts:61-71",
+        "node_modules/effect/src/ui/Component.ts:2655-2674",
+        "node_modules/effect/src/ui/html/Html.ts:2184",
+        "scratch/kernel-probe/scale-probe.mjs (observed, single run, Node, fake host, raw runnables without Component.make)"
+      ],
+      "certainty": "verified for the structure; the timings and bytes are one observation on a fake host and say nothing about DOM cost"
+    },
+    {
+      "question": "8. What are bound children (Component.child / Component.childMany, new in 4.2.0), how do they differ from placing a child in the view, and what replaced h.keepAlive?",
+      "answer": "A definition takes `children: ($) => ({...})` returning `Component.child(C, options)` or `Component.childMany(C, { keys, props })`. Each binding starts an instance with the owner, before any view places it, and ends when its entry goes or its key changes. The view places it with `h.children.name()` or `h.children.name(key)`. A child written in the view unmounts, losing its Model, when a render leaves it out; an unplaced bound child keeps Model, Subscriptions and Commands, and only its nodes go. `h.keepAlive` is absent from 4.2.0; our roadmap records that #11276 removed it, and this API is what the source offers in its place.",
+      "evidence": [
+        "node_modules/effect/src/ui/Component.ts:6826-6869",
+        "node_modules/effect/src/ui/Component.ts:6911-6958",
+        "node_modules/effect/src/ui/Component.ts:4939-4948",
+        "node_modules/effect/src/ui/internal/boundRun.ts:136-223",
+        "node_modules/effect/src/ui/internal/boundRun.ts:367-442",
+        "node_modules/effect/src/ui/internal/kernel.ts:1095-1117",
+        "node_modules/effect/src/ui/internal/kernel.ts:1295-1300",
+        "node_modules/effect/src/ui/View.ts:306-309",
+        "node_modules/effect/ai-docs/src/90_ui/02_composition/50_bound-children.ts:14-28",
+        "EFFECT-UI-ROADMAP.md:104",
+        "EFFECT-UI-ROADMAP.md:131"
+      ],
+      "certainty": "verified for the mechanism and for the absence of `h.keepAlive` in src/ui (grep); inferred that bound children are its replacement, from the roadmap note and the source, since #11276 itself was not read"
+    },
+    {
+      "question": "9. How are DOM events routed to messages (delegation, per-node listeners), and what does an event handler cost per element?",
+      "answer": "Delegated. The DOM host adds one capture listener per event name to the root container, on first use. An element with handlers gets one symbol-keyed property pointing at its `Rec`, set once; each render allocates its small `handlers` record and re-checks the names against a Set. The handler is read from the current view at dispatch, so listeners are never rebound. A handler can be a message value, with no closure and no payload built. Delivery walks `composedPath()` and stops at the first element that has a handler for that event name, even when that handler returns no message.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/internal/dom.ts:429-458",
+        "node_modules/effect/src/ui/html/internal/dom.ts:635-651",
+        "node_modules/effect/src/ui/html/internal/dom.ts:768-783",
+        "node_modules/effect/src/ui/html/internal/dom.ts:966-972",
+        "node_modules/effect/src/ui/internal/kernel.ts:438-451",
+        "node_modules/effect/src/ui/internal/kernel.ts:1859-1867",
+        "node_modules/effect/src/ui/View.ts:1501-1519",
+        "node_modules/effect/src/ui/View.ts:1213-1223",
+        "node_modules/effect/src/ui/internal/runtime.ts:412-422"
+      ],
+      "certainty": "verified (read; not exercised against a real DOM)"
+    }
+  ],
+  "surprises": [
+    "VERIFIED: props equality is deep and structural, not shallow. A rebuilt but equal props object does not re-render the child, but the old object stays as `inst.props`, so the deep compare is paid again on every parent render (equal.ts:15-31, kernel.ts:1709-1711).",
+    "VERIFIED: there is no animation-frame batching. Rendering flushes on a microtask, so every native event task that changes a Model renders. Only element-level `pointermove` is coalesced per frame; `onDocument`/`onWindow` listeners are not (dom.ts:485-506, documentServices.ts:52-94).",
+    "VERIFIED: an event is delivered to the innermost element that has a handler for that event name and goes no further, even if that handler returns no message. An outer `.on` of the same event never fires (dom.ts:635-651, 442-457).",
+    "VERIFIED and observed: a parent can render synchronously, outside the flush, when a descendant receives a message while the parent is dirty in the same task (`renderAbove`), so 'one render per flush' does not hold for ancestors.",
+    "VERIFIED: `~sync` runs after every update, changed Model or not, because `toNext` always returns a value. `subscriptions()` and `children()` are re-evaluated per message, and `childMany` builds a new binding and props per key each time (kernel.ts:772-793, 821; Component.ts:1434-1444, 2655-2665; boundRun.ts:77-104).",
+    "VERIFIED: the `View.Child` documentation says each child gets 'its own instance, Model and Scope' (View.ts:299), but the kernel allocates no Scope or fiber per instance. Scopes are made per subscription, Command run, element mount and provided Layer only.",
+    "VERIFIED: a headless child whose view is written by its parent re-renders on every parent render whatever its props (kernel.ts:1739). This applies to any kit widget used that way.",
+    "VERIFIED: a shared-state owner marks every reader dirty when its value changes; there is no per-reader selection at that point (sharedRun.ts:257-265).",
+    "VERIFIED: a child declared with no props gets one shared frozen object, so it always takes the `===` path (child.ts:32, 59).",
+    "Observed once: the default (dev) import condition made the kernel 1.7 to 2.8 times slower than `production` in the fake-host probe, before any DOM work."
+  ],
+  "open_questions": [
+    "Real DOM cost per instance. The timings here are from a fake host in Node with raw runnables, so they exclude DOM work and what `Component.make` adds per view call (a helper object) and per update (an update context and step).",
+    "Whether the bundles our apps ship resolve the `production` condition for `#ui/dev`, and so whether deployed pages run the dev checks. Not checked in this area.",
+    "What `h.keepAlive` did before #11276 removed it. It is not in the 4.2.0 source, so its behaviour cannot be compared with bound children from here.",
+    "How the old FoldKit runtime scheduled and compared; the FoldKit dist was not read in this area, so no before/after claim is made here.",
+    "Whether a props Schema is applied anywhere at placement outside the patch path (for example in dev or at hydration). None was found in kernel.ts, but Component.ts was not searched exhaustively for it.",
+    "The view-transition hold path (`transitions.hold`, `waits`) and the hydration `tree.holds` path were not traced; both can delay or skip a flush or a child patch.",
+    "`Equal.equals` caches object-pair results and documents that objects must not be mutated after their first comparison (Equal.ts:148-151). Whether any of our props carry objects mutated in place was not checked."
+  ]
+}

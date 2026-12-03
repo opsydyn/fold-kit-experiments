@@ -1,0 +1,388 @@
+{
+  "probe": "Renderer semantics of Effect UI 4.2.0 (effect/ui), established by running code on the test host: child props equality, parent/child isolation, h.lazy, same-node reuse, keyed list moves, Atom reads, bound children. Three additions: what the semantics cost per frame at 1,000 rows, the dev build against the production build, and h.lazy hit counts on the real Zloz surface.",
+  "method": "Twelve TypeScript probes run with bun 1.4.4 against effect 4.2.0 (the compiled dist/ that 'effect/ui' resolves to), mounted with TestHost.mount and driven with root.send, Locator.fire, registry.set and TestHost.settle. The repository was not written to (git status is empty).\n\nInstruments, all exact counts:\n- View calls: a counter inside each view function.\n- Host operations: host.operations(), which records every create, insert, remove, attr, prop and text call (TestHost.ts:293-337).\n- Whether a patch walked a subtree: `children` and `props` on view nodes replaced by counting getters. patchElement reads view.children (kernel.ts:1868); the identity return (kernel.ts:1675-1680) does not.\n- h.lazy misses on the Zloz surface: the dev-only Lazies.missed hook (View.ts:2168, 2276), classified as upstream's Scene.expectLazyReused does (internal/scene.ts:815-843).\n\nEvery count probe was run under the default (dev) conditions and under `bun --conditions=production`. P1, P2, P5, P6 and P7 print identical output in both. P3 and P4 differ only in getter reads, because the dev build walks each rendered tree to check child paths.\n\nTimings (P1b, P8, P9) are secondary. Each is the median of 7 or 9 measured runs after 1 or 2 warm-up runs, on a shared 4-core machine with BUN_OPTIONS=--smol set by the environment.\n\nLabels: VERIFIED means observed in a probe or read at the cited line; INFERRED is marked where used.",
+  "results": [
+    {
+      "case": "1a child props: same object by reference",
+      "variant": "5 parent re-renders",
+      "metric": "child view calls",
+      "value": "0",
+      "note": "VERIFIED. Parent view ran 5 times, 0 host ops. kernel.ts:1709-1715 (applyProps), equal.ts:16."
+    },
+    {
+      "case": "1b child props: new but structurally equal object",
+      "variant": "flat, nested object, array, 3 levels deep, plain class instance, Data.Class, Map",
+      "metric": "child view calls in 5 parent re-renders",
+      "value": "0 in every variant",
+      "note": "VERIFIED. Props are compared shallowly per key, then with Equal.equals on fields that differ by reference (equal.ts:15-31); Equal.equals is deep and structural in Effect 4 (Equal.ts:194-347)."
+    },
+    {
+      "case": "1c child props: one field differs",
+      "variant": "top-level field / nested field",
+      "metric": "child view calls in 5 parent re-renders",
+      "value": "5 / 5",
+      "note": "VERIFIED. This is the control: the counter moves when the view really re-runs."
+    },
+    {
+      "case": "1 extra: function-valued prop",
+      "variant": "new closure each render / same function reference",
+      "metric": "child view calls in 5 parent re-renders",
+      "value": "5 / 0",
+      "note": "VERIFIED. Functions compare by reference. A new onEmit handler object each render does not re-run the child (P2 step b), because only props are compared (kernel.ts:1737)."
+    },
+    {
+      "case": "1 extra: props key set changes",
+      "variant": "{label} alternating with {label, extra: undefined}",
+      "metric": "child view calls in 5 parent re-renders",
+      "value": "5",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "1b cost: comparing a 1,000-node graph passed as one prop",
+      "variant": "production build, time added per parent render over the same view without the child",
+      "metric": "median microseconds (9 runs of 200 renders, 2 warm-up)",
+      "value": "same reference 0; new record with the same node references 257; deep clone 1459; first node moved 147; last node moved 252",
+      "note": "VERIFIED timing, noisy (--smol, shared machine). The child's view ran 0 times in the first three cases and 200 of 200 in the two moved cases, whose figures include that view run."
+    },
+    {
+      "case": "2 child's own Model changes",
+      "variant": "click inside child A",
+      "metric": "view calls: parent / child A / sibling B / grandchild",
+      "value": "0 / 1 / 0 / 0",
+      "note": "VERIFIED. Only dirty instances render (kernel.ts:785-788, 851-856, 941-946)."
+    },
+    {
+      "case": "2 parent Model changes, child props unchanged",
+      "variant": "parent message; children get new but equal props objects and new onEmit objects",
+      "metric": "view calls: parent / child A / child B / slotted Frame / grandchild",
+      "value": "1 / 0 / 0 / 0 / 0",
+      "note": "VERIFIED. Frame's slot content changed and was patched (1 text op) without Frame's view running, as 02_composition/40_slots.ts:42-43 says."
+    },
+    {
+      "case": "2 extra: update returns the same Model reference",
+      "variant": "child A",
+      "metric": "view calls, any component",
+      "value": "0",
+      "note": "VERIFIED. kernel.ts:785 compares the Model with !==."
+    },
+    {
+      "case": "2 extra: update returns a new but equal Model",
+      "variant": "child A",
+      "metric": "child A view calls / host ops",
+      "value": "1 / 0",
+      "note": "VERIFIED. Models compare by identity only; props compare structurally."
+    },
+    {
+      "case": "2 extra: three messages before one flush",
+      "variant": "3 parent messages / 3 child clicks",
+      "metric": "view calls of the receiving component",
+      "value": "1 / 1",
+      "note": "VERIFIED on the test host. The browser scheduler was not exercised."
+    },
+    {
+      "case": "3 h.lazy, identical arguments by reference",
+      "variant": "1,000 rows, parent re-render",
+      "metric": "row function calls / .children reads by the runtime (production build) / host ops",
+      "value": "0 / 0 / 0",
+      "note": "VERIFIED. A hit skips the function call and the patch of that subtree. Control, same rows without h.lazy: 1000 / 2000 / 0."
+    },
+    {
+      "case": "3 h.lazy, new but equal object argument",
+      "variant": "every item replaced by a copy",
+      "metric": "row function calls / .children reads (production) / host ops",
+      "value": "1000 / 2000 / 0",
+      "note": "VERIFIED. Arguments compare with === only (View.ts:2217-2226, 2269). A miss rebuilds and patches the row, even though the host is asked for nothing."
+    },
+    {
+      "case": "3 h.lazy, one item changed / selection moved",
+      "variant": "1,000 rows",
+      "metric": "row function calls",
+      "value": "1 / 2",
+      "note": "VERIFIED, with 1 and 2 host ops."
+    },
+    {
+      "case": "3 h.lazy in the dev build",
+      "variant": "hit on all 1,000 rows",
+      "metric": ".children reads per render",
+      "value": "4000, against 6000 with no memo",
+      "note": "VERIFIED. The dev build walks every rendered tree, memoised or not, to check child paths (kernel.ts:994-997; paths.ts:160-180). The production build reads 0."
+    },
+    {
+      "case": "3 h.lazy trap: function declared inline",
+      "variant": "h.lazy((h, item, sel) => ..., item, sel)",
+      "metric": "row function calls per render",
+      "value": "1000",
+      "note": "VERIFIED. A new function never matches (View.ts:2269)."
+    },
+    {
+      "case": "3 h.lazy trap: calls that share a first argument",
+      "variant": "h.lazy(row, CONFIG, item, sel) for every row",
+      "metric": "row function calls per render",
+      "value": "999",
+      "note": "VERIFIED. The cache key is the first argument alone (View.ts:2266), so only the first call of a render keeps the entry (View.ts:2278-2279)."
+    },
+    {
+      "case": "3 h.lazy with a child component inside the memoised node",
+      "variant": "hit",
+      "metric": "row function calls / child view calls / .children reads (production)",
+      "value": "0 / 0 / 0",
+      "note": "VERIFIED. The identity return applies to any node (kernel.ts:1675-1680)."
+    },
+    {
+      "case": "4 same node object returned for a subtree",
+      "variant": "401-element subtree, production build",
+      "metric": ".children reads per re-render",
+      "value": "0, against 401 when the subtree is rebuilt each render",
+      "note": "VERIFIED. The patch returns at kernel.ts:1675 when prev === view."
+    },
+    {
+      "case": "4 behavioural check",
+      "variant": "children array of a reused node edited in place between renders",
+      "metric": "host text after re-render",
+      "value": "still \"old text\"; a new node object holding the same array writes \"new text\"",
+      "note": "VERIFIED. The skip is by node identity, not by contents."
+    },
+    {
+      "case": "4 first identity hit",
+      "variant": "401-element subtree",
+      "metric": "props reads on re-render 1 / 2 / 3",
+      "value": "401 / 0 / 0",
+      "note": "VERIFIED. The first hit scans the subtree once for controlled properties, then marks it plain (kernel.ts:1771-1791). The browser host declares controlled properties too (BrowserHost.ts:254)."
+    },
+    {
+      "case": "4 caching a builder instead of a node",
+      "variant": "module-level builder holding 200 built rows",
+      "metric": ".children reads on the cached rows per re-render",
+      "value": "0",
+      "note": "VERIFIED for the rows. INFERRED from View.ts:601, 641-658: the builder's root element is a new object each render, so one level is patched."
+    },
+    {
+      "case": "4 one node object used in two places",
+      "variant": "same 401-element node under two parents",
+      "metric": ".children reads per re-render (production)",
+      "value": "0",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "5 keyed list, move index 3 to index 1",
+      "variant": "1,000 keyed elements / through h.lazy / keyed components",
+      "metric": "host inserts",
+      "value": "1 / 1 / 1",
+      "note": "VERIFIED. Nothing created or removed; 0 row views and 0 lazy row calls."
+    },
+    {
+      "case": "5 keyed list, move end to start",
+      "variant": "same three variants",
+      "metric": "host inserts",
+      "value": "1 / 1 / 1",
+      "note": "VERIFIED. Start to end and index 1 to 3 are also 1."
+    },
+    {
+      "case": "5 keyed list, reverse",
+      "variant": "same three variants",
+      "metric": "host inserts",
+      "value": "999 / 999 / 999",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "5 keyed list, shuffle and swap",
+      "variant": "fixed-seed shuffle / swap first and last",
+      "metric": "host inserts against n minus longest increasing subsequence",
+      "value": "931 against 931 / 2 against 2",
+      "note": "VERIFIED. The diff keeps a longest increasing subsequence in place (kernel.ts:2041-2049, 2053-2074), so it makes the fewest moves possible."
+    },
+    {
+      "case": "5 controls",
+      "variant": "same order again / mount / remove one / insert one",
+      "metric": "host ops",
+      "value": "0 inserts / 2001 inserts / 1 remove / 2 creates and 2 inserts",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "5 unkeyed list, for contrast",
+      "variant": "move end to start / reverse",
+      "metric": "host ops",
+      "value": "0 inserts and 1000 text writes in each",
+      "note": "VERIFIED. Unkeyed rows pair by position."
+    },
+    {
+      "case": "6 Atom changes",
+      "variant": "App > [Wrapper > ReaderA], ReaderB, Bystander; write from outside the tree",
+      "metric": "view calls: App / Wrapper / ReaderA / ReaderB / Bystander",
+      "value": "0 / 0 / 1 / 1 / 0",
+      "note": "VERIFIED. Control: an App message that changes Bystander's prop gives 1 / 0 / 0 / 0 / 1."
+    },
+    {
+      "case": "6 Atom changes in a field one reader does not show",
+      "variant": "{a, b}: only b changes; ReaderA shows a",
+      "metric": "view calls: ReaderA / ReaderB",
+      "value": "1 / 1",
+      "note": "VERIFIED. No per-reader slice: every reader of the key is marked dirty (sharedRun.ts:257-264). `select` only picks a family member (UiAtom.ts:461-473)."
+    },
+    {
+      "case": "6 Atom set to an equal value",
+      "variant": "new object with equal contents / same reference",
+      "metric": "view calls, any component",
+      "value": "0 / 0",
+      "note": "VERIFIED. Deduplicated at AtomRegistry.ts:985 and again at sharedRun.ts:257."
+    },
+    {
+      "case": "6 three Atom writes before one flush",
+      "variant": "outside writer",
+      "metric": "view calls per reader",
+      "value": "1",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "6 Atom write from inside the tree",
+      "variant": "ReaderA click issuing SharedPair.set",
+      "metric": "view calls: App / Wrapper / ReaderA / ReaderB / Bystander",
+      "value": "0 / 0 / 1 / 1 / 0",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "6 Atom family",
+      "variant": "set member x / set member y",
+      "metric": "view calls: reader of x / reader of y",
+      "value": "1 / 0, then 0 / 1",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "7 bound child placed, parent Model changes, child given the same props",
+      "variant": "Component.child and Component.childMany",
+      "metric": "view calls: parent / bound `one` / bound `a` / ordinary child",
+      "value": "1 / 0 / 0 / 0",
+      "note": "VERIFIED. `children` was evaluated once for the parent update and gave new but equal props objects."
+    },
+    {
+      "case": "7 control: parent changes the props",
+      "variant": "title changes",
+      "metric": "view calls: `one` / `a` / unplaced `b` / ordinary child",
+      "value": "1 / 1 / 0 / 1",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "7 bound child keeps its Model while unplaced",
+      "variant": "`one` unplaced for 3 parent renders, then placed again",
+      "metric": "draft before and after / init calls",
+      "value": "1 and 1 / 0",
+      "note": "VERIFIED. Control: the ordinary child came back with draft 0 after 1 new init. childMany `a` also kept draft 1 after `b` took its place."
+    },
+    {
+      "case": "7 unplaced bound child",
+      "variant": "parent re-renders and props change while unplaced",
+      "metric": "view calls of the unplaced child",
+      "value": "0",
+      "note": "VERIFIED. It showed the latest props when placed again (kernel.ts:1224-1230; boundRun.ts:222)."
+    },
+    {
+      "case": "7 bound children start with the parent",
+      "variant": "childMany key `b`, never placed at mount",
+      "metric": "init calls at mount / `b` view calls at mount",
+      "value": "4 (one, a, b, plain) / 0",
+      "note": "VERIFIED. Every bound child runs whether or not it is shown (02_composition/50_bound-children.ts:27-28)."
+    },
+    {
+      "case": "7 host nodes of an unplaced bound child",
+      "variant": "switch `a` to `b` and back",
+      "metric": "host ops per switch",
+      "value": "2 creates, 2 inserts, 1 remove",
+      "note": "VERIFIED. Nodes are removed and built again (boundRun.ts:335-347)."
+    },
+    {
+      "case": "P9 cost of one frame, 1 of 1,000 rows changed, production build",
+      "variant": "synchronous drain, no settle",
+      "metric": "median microseconds per frame (9 runs of 300 frames, 2 warm-up)",
+      "value": "no memo 1641; wrapper rebuilt with body behind h.lazy 1171; whole row behind h.lazy 322; component per row with props from the parent 385; component per row on an Atom family 79",
+      "note": "VERIFIED timing; an earlier run gave 1913 / - / 359 / 421 / 89. Floors with the same Model and update: rows as one cached node 139, as 1,000 cached nodes 178."
+    },
+    {
+      "case": "P9 same, dev build",
+      "variant": "default bun conditions",
+      "metric": "median microseconds per frame",
+      "value": "no memo 1901; wrapper rebuilt 1567; whole row h.lazy 601; component per row 549; Atom family 85",
+      "note": "VERIFIED timing. The dev build adds most where memoisation saves most."
+    },
+    {
+      "case": "P8 the repository's spike script, dev against production",
+      "variant": "experiments/effect-ui-atom-nodes/measure.ts copied; one settle per frame",
+      "metric": "median ms per frame (7 rounds after 1 warm-up)",
+      "value": "dev 3.96 / 2.26 / 2.25; production 3.48 / 2.12 / 2.29 (one Model / whole node h.lazy / Atom per node)",
+      "note": "VERIFIED timing. About 2 ms per frame remains in every variant in both builds, as docs/spikes/per-node-atoms.md says of the harness."
+    },
+    {
+      "case": "P10 real Zloz surface, node drag, no culling",
+      "variant": "graphSurface with updateEditor, 1,000-node qualification graph, 20 frames",
+      "metric": "per frame: view calls / h.lazy calls / misses / element nodes in the view / new element objects the patch visits / host ops",
+      "value": "1 / 4000 / 0 / 9002 / 5002 / 6",
+      "note": "VERIFIED. Every h.lazy call hits during a drag. Control: starting the drag selects n1 and gives exactly 1 miss (nodeTitle, argument 4 changed)."
+    },
+    {
+      "case": "P10 real Zloz surface, node drag, culling on",
+      "variant": "1440 by 900 surface",
+      "metric": "per frame: view calls / h.lazy calls / misses / element nodes in the view / new element objects / host ops",
+      "value": "1 / 196 / 0 / 475 / 279 / 6",
+      "note": "VERIFIED."
+    },
+    {
+      "case": "P10 pointer move with no gesture",
+      "variant": "Zloz surface",
+      "metric": "view calls",
+      "value": "0",
+      "note": "VERIFIED. No view ran and no host op was issued. INFERRED: updateEditor returned the same editor, the only route to a silent update at kernel.ts:785."
+    }
+  ],
+  "observations": [
+    "Component boundaries isolate fully (VERIFIED). A child's own change renders only that child. A parent's change renders a child only when its props differ. Slot content and onEmit handlers can change without the child's view running.",
+    "Props compare by deep structural equality, Models by reference (VERIFIED). New but equal props never re-run a child. A new but equal Model does re-run its own view; returning the same Model reference is the only silent update.",
+    "Structural props equality has a price at scale (VERIFIED timing). Handing a 1,000-node graph to a child as one prop cost about 0.15 to 0.26 ms per parent render when the record was new, and about 1.5 ms when it was deep-cloned. A same-reference prop cost nothing.",
+    "h.lazy compares arguments with === and keys its cache by the first argument alone, per component instance (VERIFIED). A hit skips both the function and the patch. Three patterns defeat it: an inline function, a new but equal object argument, and two calls in one render that share a first argument.",
+    "Returning the same node object skips the subtree's patch wherever it sits (VERIFIED). The first hit scans the subtree once for controlled properties; later hits do nothing. A cached builder is not a cached node: its root is rebuilt each render.",
+    "The keyed diff makes the fewest possible moves (VERIFIED): 1 insert for a single move, 999 for a reverse of 1,000, 931 for the test shuffle. Elements, h.lazy rows and child components behave the same.",
+    "A shared Atom re-renders exactly its readers, once per flush, and never ancestors or siblings (VERIFIED). A reader re-runs on any change to the Atom's value, including a field it does not show; an equal value re-runs nobody.",
+    "Bound children keep their Model while unplaced and their views stay idle, but every bound child inits with the parent and its host nodes are rebuilt on each placement (VERIFIED). This suits tabs and panels; upstream warns against binding a long list's rows.",
+    "On the real Zloz surface, h.lazy is already fully effective during a drag: 4,000 calls per frame at 1,000 nodes, 0 misses (VERIFIED). What is left is about 5 unmemoised element objects per node per frame (5,002 of 9,002), cut to 279 by viewport culling. This matches docs/spikes/zloz-drag-frame.md.",
+    "Per-frame cost at 1,000 rows, production build (VERIFIED timing): the shape the spike calls 'One Model' (wrapper rebuilt, body behind h.lazy) took 1.17 ms, a whole-row h.lazy 0.32 ms, a component per row 0.39 ms, a component per row on an Atom family 0.08 ms. Moving from whole-row h.lazy to Atoms would save about 0.25 ms of a 16.7 ms frame, which supports the repository's decision against per-node Atoms.",
+    "The dev build walks every rendered view tree, memoised or not, to check child paths and sibling keys (VERIFIED). The repository's spike scripts run under default conditions, so they time the dev build. In P8 that did not change the ranking: dev was 14% slower on the unmemoised variant and within noise on the other two.",
+    "Upstream ships Scene.expectLazyReused, which reports h.lazy calls that miss on a repeat render with the reason (internal/scene.ts:784-810). A grep of packages, apps, docs, experiments and tools found no use of it (VERIFIED). It checks the property P10 measured by hand."
+  ],
+  "caveats": [
+    "Test host only. It has no layout, paint or real DOM. Host operation counts are what the renderer asks of a host; the browser host's handling of a move (insertBefore or moveBefore, html/internal/dom.ts:973-996) was read, not run.",
+    "Probes run the compiled dist/ of effect 4.2.0; line references are to src/ of the same package. That the two correspond is INFERRED from the version; the observed behaviour matched the source read at every cited line.",
+    "Timings were taken with BUN_OPTIONS=--smol (set by the environment) on a shared 4-core machine. Run-to-run spread was 15% to 40% of the median in most rows, so only differences of 2x or more should be relied on. Counts are exact.",
+    "P9 and P1b include a harness floor: the update's 1,000-key record spread, the test scheduler drain and the in-memory message log. P9's two floor rows (139 and 178 microseconds in production) bound it; the differences between variants are the meaningful part.",
+    "The .children getter proves the patch did not descend. It does not see the one-time controlled-property scan on a first identity hit, which the props getter in P4 measured separately.",
+    "P5 used rows with one root node each. INFERRED from kernel.ts:1346-1358: a row with several root nodes costs one insert per root node moved.",
+    "P6 covers UiAtom.share and UiAtom.family only. Component owners (shares, reads, onChange, collects) go through the same sharedRun code but were not run.",
+    "P7 did not test moving a placement between parents in one flush, lazy or feature bound children, or hydration.",
+    "P10 drags one node on one flat fixture through graphSurface. The group workbench route (groupSurfaceV3) and Teams' own view were not measured. Its count of new element objects pairs children by position, which holds only while the drag changes no order.",
+    "Nothing here compares with the FoldKit 0.171.0 runtime. This probe establishes Effect UI's side only.",
+    "The MCP server 'effect-ui' (the local DevTools endpoint) failed to connect with ECONNREFUSED. It was not needed, and no dev server was started."
+  ],
+  "controls": [
+    "P1: a differing field gave 5 child view calls and 5 text ops in 5 parent renders. The parent's own counter read 5 in every mode, so the parent did re-render each time.",
+    "P2: the child's counter moved on its own click and the parent's on its own message and on a child emit. An update returning the same Model reference gave 0 everywhere, against 1 for a new equal Model.",
+    "P3: the same rows without h.lazy called the row function 1,000 times per render and gave 2,000 .children reads (production), against 0 and 0 on a hit. A miss gave 1,000 and 2,000 again.",
+    "P4: a subtree rebuilt each render gave 401 .children reads, against 0 for the reused node. A new node object holding the edited children wrote the new text, where the reused node did not.",
+    "P5: the same order again gave 0 inserts and the mount 2,001. An independent longest-increasing-subsequence calculation in the probe matched the insert count in all seven reorder cases.",
+    "P6: a non-reader's counter moved when its own prop changed, and both readers' counters moved on an Atom write. Equal-value writes gave 0.",
+    "P7: a props change ran each placed child's view once. The ordinary child re-inited with draft 0 where the bound child kept draft 1.",
+    "P10: starting the drag produced exactly 1 miss with a named reason, so the hook detects misses. During the drag the wrapper also counted every h.lazy call, 4,000 a frame, so 0 misses is not an idle hook.",
+    "Dev against production: `bun --conditions=production` was confirmed to switch builds by the P3 read counts (4,000 against 0 on a lazy hit)."
+  ],
+  "script_paths": [
+    "probes/harness.ts",
+    "probes/p1-child-props-equality.ts",
+    "probes/p1b-props-equality-cost.ts",
+    "probes/p2-parent-child-isolation.ts",
+    "probes/p3-h-lazy.ts",
+    "probes/p4-same-node-reuse.ts",
+    "probes/p5-keyed-list-moves.ts",
+    "probes/p6-reads-shared-atom.ts",
+    "probes/p7-bound-children.ts",
+    "probes/p8-dev-vs-production-timing.ts",
+    "probes/p9-render-cost-per-strategy.ts",
+    "probes/p10-zloz-surface-lazy-misses.ts"
+  ],
+  "confidence": "High for the seven semantics and the Zloz h.lazy counts: each is an exact count with a working control, identical in the dev and production builds where the instrument allows, and consistent with the kernel source at the cited lines. Medium for the timings: the ordering and the differences of 2x or more are reliable, the absolute microseconds are not."
+}

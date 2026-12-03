@@ -1,0 +1,325 @@
+{
+  "area": "The Astro integration every app renders through, the effect-three adapter, and whether shipped bundles run the production build of effect/ui",
+  "summary": "The Astro integration uses the renderer as upstream documents it: HtmlServer.renderToHtml on the server, HtmlHydrate.hydrateEffect adopting the DOM in the browser, serialised state including query entries, one shared runtime, one scope per island. It blocks only Head (Astro owns it) and leaves `key`, streaming and mount query options unused. Nothing in it stops an island from holding child components, slots or lazy components: the integration itself renders a child with slots. L4: five of six local app builds resolve effect/ui's production module. The apps/web local build contains the dev module in client and server chunks, most likely because it was built with NODE_ENV preset (its smoke test does that). Deploys should be production, but nothing guards it. The effect-three adapter fits well: one Mount with Schema args, Effect UI gates changes, effect-three reconciles, and the frame loop never touches `update`.",
+  "answers": [
+    {
+      "question": "1. How does one island render on the server and hydrate in the browser? Which Effect UI entry points does the integration call? Is the DOM adopted (HtmlHydrate) or rebuilt?",
+      "answer": "Server: `HtmlServer.renderToHtml(component, props, {static: isPrerendered, budget})`, run by `Effect.runPromise` or a shared `ManagedRuntime` inside a span. With a client directive it emits `<div data-effect-ui-root>` plus `HtmlServer.serializeState` JSON. Browser: `HtmlHydrate.hydrateEffect(target, props, root, state, {head:false, fallback})`, then waits for `hydrated.adopted`. The DOM is adopted, not rebuilt. `BrowserHost.mountEffect` builds fresh only for `client:only` and for a kept island whose props changed. The island's Scope closes on `astro:unmount`. This matches upstream's documented usage.",
+      "evidence": [
+        "packages/astro-effect-ui/src/server.ts:19-20,42-55,79-83",
+        "packages/astro-effect-ui/src/client.ts:103,117-128,142-151,207-223",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:51-53,186-233,243-247",
+        "node_modules/effect/src/ui/html/HtmlHydrate.ts:765-797,822-827"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. Is one island exactly one component? Could a component inside an island place child components, slots or lazy components today, and does anything in the integration prevent it?",
+      "answer": "One Astro island starts one root. Nothing below the root is restricted: `renderToHtml` and `hydrateEffect` take the whole tree, state is keyed by instance path, and each instance adopts its own Model. The integration proves it itself: for Astro slots it renders the island as a child of an `AstroIsland` wrapper, passing `slots`, `fallback` and an `onMount` Mount. Limits: services must be declared through `defineIslands`; root props are treated as fixed; no `key` is passed. `Component.lazy` appears in 0 source files; nothing blocks it, but that path is not exercised (inferred).",
+      "evidence": [
+        "packages/astro-effect-ui/src/client.ts:191-206,216-217",
+        "packages/astro-effect-ui/src/slots.ts:65-105",
+        "packages/astro-effect-ui/src/component.ts:22-41",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:80-86",
+        "grep for Component\\.lazy over apps and packages sources (tests, dist, node_modules excluded): 0 files"
+      ],
+      "certainty": "verified that nothing prevents it and that child plus slots work; inferred for Component.lazy"
+    },
+    {
+      "question": "3. Which renderer capabilities does the integration pass through, and which does it block or leave unused: Queries with server-fetched data, query cache serialisation, streaming or deferred rendering, Head, lazy components, DevTools?",
+      "answer": "Passed through: settled query entries (`~query`) ride in the serialised state and hydrate the cache; `static` for prerendered pages; `budget`, Layers, `fallback` and `onError` via runtime modules; deferred instances are rebuilt in the browser. Blocked by design: Head (the server drops `rendered.head`, the client mounts with `head:false`). Unused: `key`, `includeProps`, mount `query` options, streaming (one awaited string per island). Each island has its own query cache, an upstream limit. DevTools is wired by the apps, not the integration. Only about one source file uses Query at all. The server Layer is process-wide, so request data must arrive as props.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/HtmlServer.ts:80-92,150-153,160-168",
+        "packages/astro-effect-ui/src/server.ts:42-51,56-83",
+        "packages/astro-effect-ui/src/client.ts:103,141-148",
+        "node_modules/effect/src/ui/html/HtmlHydrate.ts:826-827,852-854",
+        "node_modules/effect/src/ui/html/BrowserHost.ts:441-451",
+        "packages/astro-effect-ui/src/runtime.ts:20-33",
+        "packages/astro-effect-ui/README.md:349-350",
+        "docs/adr/0131-give-astro-effect-ui-islands-a-runtime-module.md:91-92",
+        "apps/zloz-team/src/effect-ui.client.ts:15"
+      ],
+      "certainty": "verified; the Query usage count is a grep estimate"
+    },
+    {
+      "question": "4. Lead L4: do shipped pages run the production build of effect/ui?",
+      "answer": "`#ui/dev` maps `production` to devOff and default to devOn. Vite 8.3.8's client conditions include `development|production`, resolved by `NODE_ENV === 'production'`; `astro build` sets NODE_ENV=production only when it is unset. No config or workflow overrides this. Local output: promo, three-promo, zloz-demo, zloz-promo and zloz-team contain effect/ui without dev-only strings (zloz-team's source map lists devOff.js). apps/web/dist contains devOn in client and server chunks although `MODE` is production. Inferred cause: it was built with NODE_ENV preset, as the smoke test does under `bun test`. Deployed pages: inferred production. Blocked by: no clean build allowed, no deployed file read.",
+      "evidence": [
+        "node_modules/effect/package.json:32-41",
+        "node_modules/effect/src/ui/internal/kernel.ts:10-14,957,1592,1870",
+        "node_modules/.bun/vite@8.3.8+1bb1ab5106ebdc8d/node_modules/vite/dist/node/chunks/node.js:696-704,29554-29557,37565-37571,37711",
+        "node_modules/.bun/astro@7.4.11+d4574ed0118ad051/node_modules/astro/dist/core/util.js:88-92 and core/build/index.js:37",
+        "packages/astro-effect-ui/src/index.ts:64-67 (no resolve.conditions)",
+        "apps/web/dist/client/_astro/Html.Ceb8pDWC.js contains 'two siblings share the key' (devOn.ts:20)",
+        "apps/web/dist/server/chunks/Html_CR8dhG8A.mjs.map lists effect/dist/ui/internal/devOn.js; the same dist has \"MODE\": \"production\"",
+        "apps/zloz-team/dist/server/chunks/Html_VCLPeyrP.mjs.map lists effect/dist/ui/internal/devOff.js",
+        "apps/web/test/integration/astro-page-smoke.test.ts:108 and apps/web/package.json:11",
+        ".github/workflows/deploy-cf.yml:59; grep for NODE_ENV in .github/workflows returned nothing"
+      ],
+      "certainty": "verified for the mechanism and for the six local outputs; inferred for the cause of the apps/web result and for deployed pages"
+    },
+    {
+      "question": "5. How does a component hand a scene to Three.js: through an element onMount, with what arguments, on what cadence? Who diffs the scene description between frames?",
+      "answer": "`EffectThreeUi.view(config, h)` is a plain view function: a typed `effect-three-scene` element with `.onMount(Mount.map(config.mount({scene, live}), onLifecycle))`. The Mount is `Mount.make('EffectThreeScene', {args: {scene: SceneDescription schema, live}}, (element, args, changes) => ...)`. The body runs once per element. Later args reach `changes` only when they differ by the args Schema's equivalence, after commit, latest-only. So the cadence is each component render that changed the scene, never each frame. Effect UI only answers 'did it change?'. effect-three's own reconciler computes the operations through `handle.update(scene)` and reports them as a `scene-reconciled` event.",
+      "evidence": [
+        "packages/effect-three-foldkit/src/view.ts:246-301",
+        "packages/effect-three-foldkit/src/element.ts:16-29",
+        "packages/effect-three-foldkit/src/mount.ts:31-66",
+        "node_modules/effect/src/ui/Mount.ts:95-97,335-337,392-403",
+        "packages/effect-three/src/browser/sceneHost.ts:126-145,169"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "6. What drives the Three.js frame loop, and do per-frame changes go through the component update loop?",
+      "answer": "A `requestAnimationFrame` scheduler shared by every scene on the page, or three's `setAnimationLoop` for WebGPU and XR, gated per scene by visibility. The kernel tick runs behaviours, the hover raycast and the render. Behaviours are data whose output is a pure function of elapsed time, with the stated oracle '600 frames, 0 update calls'. Per-frame changes therefore bypass `update`. Only events the app opts into re-enter it: gestures applied with `orbit` in `update`, pointer-move, XR poses. Overlay HTML is rendered by Effect UI but repositioned imperatively on each drawn frame.",
+      "evidence": [
+        "packages/effect-three/src/browser/dom/animationFrames.ts:2,13-23",
+        "packages/effect-three/src/browser/dom/webgpu.ts:120 and webgl.ts:117",
+        "packages/effect-three/src/browser/sceneHost.ts:163-178,196",
+        "docs/effect-three/PLAN.md:73,100,119,187,214,409",
+        "packages/effect-three-foldkit/src/view.ts:112-133,233-237"
+      ],
+      "certainty": "verified from source and PLAN.md; the tick itself (kernel/tick.ts) was not opened, so its order is as PLAN.md states"
+    },
+    {
+      "question": "7. Which Effect UI features does the adapter use, and which does it reimplement on its own side? Is its use of the renderer a good fit as it stands?",
+      "answer": "Uses: `Mount.make` with Schema args, the `changes` stream and the element Scope; `Mount.map`; `Html.customElement` typed events; `UiSchema.TaggedEnum`; keyed overlay children; view functions that take `h`. On its own side: scene diff and applier, frame scheduling, raycast pointer events re-dispatched as DOM CustomEvents, resize, pixel-ratio, visibility and reduced-motion observers, overlay placement, GPU resources. None has an HTML-renderer equivalent, so the fit is good. One cost: a scene re-derived on each render is deep-compared by Effect UI before effect-three diffs it; only shared references short-circuit.",
+      "evidence": [
+        "packages/effect-three-foldkit/src/mount.ts:54-72",
+        "packages/effect-three-foldkit/src/view.ts:246-301",
+        "packages/effect-three-foldkit/src/element.ts:16-29",
+        "packages/effect-three-foldkit/src/overlayView.ts (withOverlays, overlayLayer)",
+        "packages/effect-three/src/browser/sceneHost.ts:156-178,221-262",
+        "node_modules/effect/src/ui/Mount.ts:335-337",
+        "node_modules/effect/src/Equivalence.ts:152-153",
+        "node_modules/effect/src/internal/schema/toEquivalence.ts:52,96,141"
+      ],
+      "certainty": "verified for what is used and reimplemented; 'good fit' is a judgement"
+    }
+  ],
+  "leads": [
+    {
+      "id": "astro-1",
+      "title": "L4: a build started with NODE_ENV preset ships effect/ui's dev checks, and nothing guards against it",
+      "kind": "defect",
+      "claim": "The existing apps/web/dist is a minified build with MODE production that still contains effect/ui's dev module in both the client chunk and the worker chunk. Vite picks the `production` condition only when NODE_ENV is exactly 'production', and Astro leaves a preset NODE_ENV alone. apps/web's integration smoke test runs `bun run build` from inside `bun test`, which is the likely origin (inferred). No build script, config or workflow asserts which module was bundled.",
+      "evidence": [
+        "apps/web/dist/client/_astro/Html.Ceb8pDWC.js contains 'two siblings share the key' (only emitted by node_modules/effect/src/ui/internal/devOn.ts:20)",
+        "apps/web/dist/server/chunks/Html_CR8dhG8A.mjs.map lists effect/dist/ui/internal/devOn.js; the same dist contains \"MODE\": \"production\"",
+        "node_modules/.bun/vite@8.3.8+1bb1ab5106ebdc8d/node_modules/vite/dist/node/chunks/node.js:29554-29557,37711",
+        "node_modules/.bun/astro@7.4.11+d4574ed0118ad051/node_modules/astro/dist/core/util.js:88-92",
+        "apps/web/test/integration/astro-page-smoke.test.ts:108; apps/web/package.json:11"
+      ],
+      "benefit": "A one-line post-build check (grep the client chunks for a devOn-only string) would stop a dev-check bundle from being deployed or used for performance measurements. Earlier agents measured the dev build walking every rendered tree after each render.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Grepped all apps/*/dist for two devOn-only strings and for an always-present effect/ui marker; read both server source maps; read Vite's condition resolution and Astro's NODE_ENV handling; read the smoke test. Did not run a build. That `bun test` exports NODE_ENV=test is not verified from Bun's source.",
+      "confidence": "medium"
+    },
+    {
+      "id": "astro-2",
+      "title": "L4: a plain `astro build` resolves effect/ui's production module, so deployed pages should not run dev checks",
+      "kind": "non-issue",
+      "claim": "effect maps `#ui/dev` to devOff under the `production` condition. Vite's default client and server conditions include it when NODE_ENV is 'production', which `astro build` sets when unset. The integration and the app configs set no resolve conditions, and no workflow sets NODE_ENV. Five of the six local builds that contain effect/ui (promo, three-promo, zloz-demo, zloz-promo, zloz-team) carry no dev-only string, and zloz-team's worker source map lists devOff.js.",
+      "evidence": [
+        "node_modules/effect/package.json:32-41",
+        "node_modules/.bun/vite@8.3.8+1bb1ab5106ebdc8d/node_modules/vite/dist/node/chunks/node.js:696-704",
+        "packages/astro-effect-ui/src/index.ts:64-67",
+        "apps/zloz-team/dist/server/chunks/Html_VCLPeyrP.mjs.map lists effect/dist/ui/internal/devOff.js",
+        ".github/workflows/deploy-cf.yml:59 (bun run --filter @opsydyn/web build, no NODE_ENV)"
+      ],
+      "benefit": "Rules out the worry that every shipped page pays for dev tree walks. The remaining gap is the unguarded case in astro-1 and the unread deployed apps/web bundle.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read effect's package.json, Vite and Astro sources, the integration's Vite config and every app's astro config (grep for conditions); grepped local dist output. The deployed files themselves were not read; tech-radar has no local dist.",
+      "confidence": "medium"
+    },
+    {
+      "id": "astro-3",
+      "title": "Server render and hydration use the renderer's intended entry points; the DOM is adopted",
+      "kind": "already good",
+      "claim": "The integration calls HtmlServer.renderToHtml with `static` and `budget`, HtmlServer.serializeState, and HtmlHydrate.hydrateEffect, then awaits `adopted`. It rebuilds with BrowserHost.mountEffect only for client:only and for a kept island with new props. It shares one ManagedRuntime per side, wraps renders and activations in spans, and closes each island's Scope on astro:unmount. Query entries in the state pass through unchanged.",
+      "evidence": [
+        "packages/astro-effect-ui/src/server.ts:19-20,42-55,79-83",
+        "packages/astro-effect-ui/src/client.ts:128,142-151,178-179,207-214",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:51-53,80-83",
+        "node_modules/effect/src/ui/html/HtmlHydrate.ts:822-827,852-854"
+      ],
+      "benefit": "No change needed. Under FoldKit there was no equivalent adoption path to compare against in this area; that comparison belongs to the history agents.",
+      "impact": "high",
+      "effort": "S",
+      "how_verified": "Read server.ts, client.ts, slots.ts, runtime.ts, component.ts and index.ts in full, and the upstream doc comments for the three entry points.",
+      "confidence": "high"
+    },
+    {
+      "id": "astro-4",
+      "title": "The integration does not limit an island to a single component",
+      "kind": "non-issue",
+      "claim": "Islands being one component each is an application choice. The integration hands the whole tree to the renderer, and for Astro slots it already renders the island as a child component of an `AstroIsland` wrapper with `slots`, `fallback` and an onMount Mount, on the server and under hydration.",
+      "evidence": [
+        "packages/astro-effect-ui/src/slots.ts:65-105",
+        "packages/astro-effect-ui/src/client.ts:110-116,142-151",
+        "node_modules/effect/src/ui/html/HtmlServer.ts:80-86"
+      ],
+      "benefit": "Child components, slots and bound children can be adopted inside any island without touching the integration, if another area shows they would pay.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read slots.ts and the client and server paths that use withSlots; read the Rendered state description upstream. Component.lazy inside an island was not exercised.",
+      "confidence": "high"
+    },
+    {
+      "id": "astro-5",
+      "title": "Repeated islands of one component get no `key`",
+      "kind": "defect",
+      "claim": "Upstream says to pass distinct `key` options when the same root component is rendered more than once in one document, to keep root paths distinct and avoid element id collisions. The integration never passes `key` to renderToHtml or to the mount options, so two islands of one component on a page share the root path. This only matters for components that derive ids from the path (h.id); about four source files use it.",
+      "evidence": [
+        "node_modules/effect/src/ui/html/HtmlServer.ts:160-162",
+        "node_modules/effect/src/ui/html/BrowserHost.ts:449-451",
+        "packages/astro-effect-ui/src/server.ts:42-51",
+        "packages/astro-effect-ui/src/client.ts:103",
+        "grep for `key:` in packages/astro-effect-ui/src: no match"
+      ],
+      "benefit": "Correct label and aria references when a component using h.id appears twice on a page. Relevant to L7: Zloz avoids the problem only by not calling h.id and asking hosts for a unique canvas id.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "Read the upstream doc comments and the integration's two call sites. Did not read how h.id derives ids, and did not find a page that renders one such component twice.",
+      "confidence": "medium"
+    },
+    {
+      "id": "astro-6",
+      "title": "A kept island with new props is torn down and rebuilt, losing its Model",
+      "kind": "missed opportunity",
+      "claim": "When Astro hands a kept island new props, the integration disposes the runtime and mounts fresh, with the comment 'A root's props are fixed once it starts'. Upstream documents that the root returned by hydrateEffect can 'update its props with setProps'. The slots path would need more work, because props are captured in the wrapper's closure.",
+      "evidence": [
+        "packages/astro-effect-ui/src/client.ts:216-223",
+        "node_modules/effect/src/ui/html/HtmlHydrate.ts:749-754",
+        "packages/astro-effect-ui/src/slots.ts:86-91"
+      ],
+      "benefit": "An island persisted across view-transition navigations would keep its Model, subscriptions and DOM when only props change.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "Read client.ts and the hydrateEffect doc comment. Did not read Renderer.Root.setProps, and did not check whether any app persists islands with changing props.",
+      "confidence": "medium"
+    },
+    {
+      "id": "astro-7",
+      "title": "effect-three adapter: one Mount with Schema args is the right use of the renderer",
+      "kind": "already good",
+      "claim": "The adapter hands the scene to Three.js through a single Mount.make with a Schema for its args. The body runs once per element, later scenes arrive on the `changes` stream only when they differ, effect-three's own reconciler computes the operations, and the frame loop runs on a shared requestAnimationFrame scheduler without calling `update`. Events come back as typed custom-element events.",
+      "evidence": [
+        "packages/effect-three-foldkit/src/mount.ts:31-66",
+        "packages/effect-three-foldkit/src/view.ts:246-301",
+        "packages/effect-three/src/browser/sceneHost.ts:126-178",
+        "packages/effect-three/src/browser/dom/animationFrames.ts:13-23",
+        "docs/effect-three/PLAN.md:73,409"
+      ],
+      "benefit": "No change needed. The parts it implements itself (scene diff, frames, raycast events, observers) have no HTML-renderer counterpart.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read mount.ts, element.ts, view.ts and overlayView.ts, sceneHost.ts lines 126-264, and grepped PLAN.md.",
+      "confidence": "high"
+    },
+    {
+      "id": "astro-8",
+      "title": "A scene re-derived on every render is deep-compared by Effect UI before effect-three diffs it",
+      "kind": "missed opportunity",
+      "claim": "The mount args object `{scene, live}` is built anew in every view call, so the top-level `===` in `~sameArgs` never hits and the Schema-derived equivalence of SceneDescription runs on each render of the owning component. It short-circuits only where references are shared. A view that rebuilds an equal scene from the Model on each render pays a full walk of the description; one that keeps the scene, or its large parts, by reference pays close to nothing.",
+      "evidence": [
+        "packages/effect-three-foldkit/src/view.ts:297-301",
+        "node_modules/effect/src/ui/Mount.ts:335-337",
+        "node_modules/effect/src/Equivalence.ts:152-153",
+        "node_modules/effect/src/internal/schema/toEquivalence.ts:52,96,141",
+        "packages/effect-three-foldkit/src/view.ts:96 (comment: 'unchanged scenes cost nothing')"
+      ],
+      "benefit": "Guidance only: build the scene in `update` or keep unchanged sub-trees by reference, so renders unrelated to the scene cost a reference check. The size of the gain is unmeasured.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the adapter's view and mount, Mount's sameArgs, Equivalence.make and the derived-equivalence constructors. Did not measure, and did not check how the sample apps build their scenes.",
+      "confidence": "medium"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "Local build output searched for devOn-only string 'two siblings share the key'",
+      "variant": "apps/web",
+      "metric": "files containing it",
+      "value": "2 (dist/client/_astro/Html.Ceb8pDWC.js, dist/server/chunks/Html_CR8dhG8A.mjs)",
+      "note": "Same dist carries \"MODE\": \"production\"; server source map lists devOn.js"
+    },
+    {
+      "case": "Local build output searched for devOn-only string 'two siblings share the key'",
+      "variant": "apps/promo, three-promo, zloz-demo, zloz-promo, zloz-team",
+      "metric": "files containing it",
+      "value": "0 in each",
+      "note": "Each has an Html.* chunk containing the always-present marker 'effect/ui/html/Html/Host'; zloz-team server map lists devOff.js"
+    },
+    {
+      "case": "Client chunk holding effect/ui (Html.*.js), minified",
+      "variant": "per app",
+      "metric": "bytes",
+      "value": "web 248,659 (dev module); promo 233,684; three-promo 211,816; zloz-team 207,108; zloz-demo 192,341; zloz-promo 169,096",
+      "note": "Chunks hold different app code, so the differences are not the size of the dev module"
+    },
+    {
+      "case": "effect/ui dev module source",
+      "variant": "devOn.ts against devOff.ts",
+      "metric": "lines",
+      "value": "250 against 29"
+    },
+    {
+      "case": "Client directives in apps/**/*.astro",
+      "variant": "all apps",
+      "metric": "occurrences",
+      "value": "client:load 75; client:interaction 41; client:visible 11; client:only 2",
+      "note": "52 of 129 islands defer hydration and loading through Astro"
+    },
+    {
+      "case": "Renderer features used in apps and packages sources",
+      "variant": "grep, tests and build output excluded",
+      "metric": "files",
+      "value": "Component.lazy 0; Query about 1; UiAtom 2; defineIslands or runtime module 2 (both in apps/zloz-team)",
+      "note": "Pattern counts, approximate"
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "Letting islands write the document head through Effect UI's Head",
+      "why": "Astro owns the head and a page has many islands. The integration drops `rendered.head` and mounts with `head:false` on purpose (client.ts:103; README.md:349-350). Upstream prescribes `head:false` for a mount embedded in a page something else owns (BrowserHost.ts:443-448)."
+    },
+    {
+      "what": "Streaming or out-of-order server rendering of islands",
+      "why": "Astro's renderer contract takes one string per island (server.ts:56-83). Slow Layers and queries are already bounded by `budget`, and what misses it is deferred to the browser (HtmlServer.ts:138-144)."
+    },
+    {
+      "what": "HtmlServerHttp, HtmlServerVite and the Effect UI Router for these apps",
+      "why": "They serve whole Effect UI apps. Here pages and routing belong to Astro and each island is small."
+    },
+    {
+      "what": "`includeProps` on the server render",
+      "why": "Astro already serialises island props and hands them to the client renderer (client.ts:193-198), so the renderer need not encode them a second time."
+    },
+    {
+      "what": "Component.lazy as a general code-splitting tool inside islands",
+      "why": "Astro already splits per island and 52 of 129 directives defer loading (client:interaction, client:visible). It could only pay inside one very large island with rarely opened panels, which is another area's question."
+    },
+    {
+      "what": "A shared query cache across islands",
+      "why": "Upstream gives each mount its own cache and offers no way to provide one (ADR 0131:91-92). ADR 0135 already covers state shared between islands with Atoms, and almost no app code uses Query."
+    },
+    {
+      "what": "Routing Three.js per-frame animation through the component update loop",
+      "why": "PLAN.md designs against it (line 73: 600 frames, 0 update calls; line 409: behaviours are pure functions of elapsed time). The current split keeps Effect UI renders to Model changes only."
+    }
+  ],
+  "open_questions": [
+    "Does the deployed apps/web bundle contain the dev module? Settle it by searching the deployed _astro/Html.*.js for 'two siblings share the key', or by one clean `astro build` with NODE_ENV unset. I could not run a build or read deployed files.",
+    "What produced the existing apps/web/dist? The smoke test under `bun test` fits the evidence (MODE production with the dev module), but that Bun exports NODE_ENV=test to child processes was not verified from Bun's source.",
+    "apps/tech-radar has no local build output, so its resolution of `#ui/dev` under the Alchemy build is unverified.",
+    "Does any page render the same island component twice with h.id inside it, so that the missing `key` produces duplicate element ids? How h.id derives ids was not read.",
+    "Does Renderer.Root.setProps work on a hydrated root as the hydrateEffect doc comment implies, and does any app persist islands across navigations with changing props?",
+    "How do the effect-three sample apps build their scenes: in `update`, or anew in every view call? That decides whether the Schema-equivalence walk in astro-8 costs anything in practice.",
+    "Are `scene-gesture` and `scene-pointer-move` events coalesced per frame inside effect-three before they reach `update`? Effect UI coalesces only element-level pointermove, and these are custom events.",
+    "With MessageLog or DevTools on, is the whole SceneDescription encoded each time the mount is issued (Mount.ts:95-96 says the log encodes a mount's args)?"
+  ]
+}

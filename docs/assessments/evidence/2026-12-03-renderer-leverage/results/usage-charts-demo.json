@@ -1,0 +1,343 @@
+{
+  "area": "packages/foldkit-viz Effect UI adapters, the chart apps, and the Zloz demo workbenches",
+  "summary": "Charts use the renderer competently but narrowly. The Viz adapters are plain `h` functions with keys, which upstream endorses; nothing in them needs a component. The million-point example is the best renderer use I read: keyed canvases, tiny mount args, geometry cached outside the tree, and no render when the hovered row is unchanged. Against FoldKit there is one small regression: explore's histogram memo (L3, confirmed). No chart app calls `h.lazy`, uses Queries or places a child component; with a few dozen marks that mostly does not matter. The avoidable work is ours, not the renderer's: plot-panel reducers allocate a Model on no-op pointer moves, and a linked highlight recompiles the chart each render. The group workbench is still slow for domain reasons (one whole-document plan per move), then unmemoised, unculled view building; its plan cache misses when the demo's protection is on. L5 is confirmed for the demo, and wider than stated.",
+  "answers": [
+    {
+      "question": "1. How do the Viz adapters render: functions taking h that return SVG? Any keys, h.lazy, mounts?",
+      "answer": "VERIFIED. Plain functions of `h` that return SVG; the package defines no component. `plot/render.ts` is builder-agnostic and `effect-ui/plot.ts` adapts it over `h.el(tag)`; `plotChart` is just `plotFigure(builder(h), geometry, options)`. Keys: yes, on graphics, mark groups, facets, legend entries, points, bins and cells. `h.lazy`: none (grep finds 0 in src/effect-ui). Mounts: pass-through only. `plotCanvas` puts the caller's `onMount` on two keyed canvases, and `chartFrame` accepts an optional one. The adapter uses generic `h.el('svg')` with string attributes, not the typed `h.svg` / `h.circle` builders upstream's SVG example uses; that is a style difference, not a cost.",
+      "evidence": [
+        "packages/foldkit-viz/src/effect-ui/plot.ts:17-100 (builder over h.el, plotChart)",
+        "packages/foldkit-viz/src/effect-ui/plot.ts:114-165 (plotCanvas: keyed canvases with caller's onMount, SVG overlay)",
+        "packages/foldkit-viz/src/plot/render.ts:241,253,463,668,697 (h.Key on groups, graphics, legend entries, facets, marks)",
+        "packages/foldkit-viz/src/effect-ui/cartesian.ts:75,230,271,299,337,481 (optional onMount, keyed marks)",
+        "packages/foldkit-viz/src/effect-ui/orbit.ts:108,134",
+        "node_modules/effect/ai-docs/src/90_ui/07_browser/40_svg.ts:12,36 (h.svg, h.circle)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. For interactive charts: what updates per pointer move, does the view rebuild the whole chart for a one-mark change, and is geometry cached separately from the nodes?",
+      "answer": "VERIFIED by reading. Explore: a document pointermove stream sends MovedPointer; the same nearest row returns the same Model, so nothing renders. A new row re-runs the whole island view: toolbar, readout, overlay and the 48-bar histogram are rebuilt and diffed, while the canvases survive by key. Geometry is cached apart from nodes in module Maps of four entries. Plot panel (linked charts, comparison): one custom event per raw pointermove, so the renderer's per-frame pointermove coalescing does not apply (INFERRED); geometry is cached by spec identity, but a linked highlight builds a new spec each render, so it recompiles. Histogram-brush compiles both charts on every brush move, by design for a few dozen rows.",
+      "evidence": [
+        "apps/web/src/apps/explore/subscription.ts:45-48",
+        "apps/web/src/apps/explore/update.ts:59-62 (same row keeps the same Model)",
+        "apps/web/src/apps/explore/view.ts:61-92",
+        "apps/web/src/apps/explore/charts.ts:61-107 (compiled geometry and index kept per zoom)",
+        "apps/web/src/ui/plot-panel/pointer.ts:32,39 (CustomEvent per pointermove)",
+        "apps/web/src/ui/plot-panel/core.ts:140-158 (WeakMap keyed on spec)",
+        "apps/web/src/ui/plot-panel/presentation.ts:18-22,70-74,96 (fresh highlighted spec, plotTables per render)",
+        "apps/web/src/apps/histogram-brush/charts.ts:74-77",
+        "node_modules/effect/src/ui/html/Html.ts:763-766 (pointermove at most once per frame)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. Lead L3: confirm or refute, with before and after code. Other chart views that rebuild every mark on hover with no memo?",
+      "answer": "L3 CONFIRMED. Before: `const histogramSlot = createLazy()` and `histogramSlot(renderHistogram, [h, model.brushed, brush])`, commented 'hover renders reuse its VNode'. After: `plotChart(h, histogram(model.brushed), { overlay })` inline. Geometry is still cached, so the loss is building and diffing about 48 bars plus axes per hover-row change: probably well under a millisecond (INFERRED from the 1.6 ms per 1,000 rows probe). It was the only `createLazy` in chart code at fe2cb8f9, so it is the only memo regression. Today no file in apps/web, apps/promo, dataset-explorer, polars-summary or tech-radar calls `h.lazy` (grep: 0), so linked-charts, comparison, complexity-field and agent-analysis rebuild every mark on hover, as they did under FoldKit.",
+      "evidence": [
+        "git show fe2cb8f9:apps/web/src/apps/explore/view.ts lines 17-22 and 89 (createLazy slot around the histogram)",
+        "apps/web/src/apps/explore/view.ts:84-92 (inline plotChart, no memo)",
+        "apps/web/src/apps/explore/charts.ts:102-107 (histogram geometry cache)",
+        "apps/web/src/apps/explore/data.ts:32 (48 bins)",
+        "git grep -nE 'createLazy|createKeyedLazy|lazy\\(' fe2cb8f9 -- apps/web/src/apps apps/promo/src packages/foldkit-viz/src: 2 hits, both explore/view.ts",
+        "grep 'h\\.lazy\\(' over apps/web/src apps/promo/src packages/dataset-explorer/src apps/polars-summary/src apps/tech-radar/src: 0 hits",
+        "node_modules/effect/src/ui/View.ts:2118-2153 (h.lazy: fn gets h first; === on args; patch skipped for element-and-text nodes)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. How are very large datasets drawn (million points)? What does the renderer do there against our own code? Would html/Canvas.ts apply?",
+      "answer": "VERIFIED. Explore draws 1,000,000 points on a keyed `<canvas>` painted once by a `Mount.make` using foldkit-viz's `paintCanvas`, with a WebGL layer under `Mount.makeStream` that re-highlights when its args change and disposes on release. SVG carries only the hover overlay. The renderer's share is small: it keeps the keyed canvases, compares mount args by Schema equivalence and patches a few overlay elements. Packing, painting, GL and hit-testing are ours. `html/Canvas.ts` would not apply: its scene is an array of Schema shapes compared by equivalence every render and painted on a 2D context, which is the wrong shape for a million points. DuckDB keeps its million rows in WASM and draws binned counts as SVG.",
+      "evidence": [
+        "apps/web/src/apps/explore/data.ts:5 (POINT_COUNT = 1_000_000)",
+        "apps/web/src/apps/explore/mount.ts:46-62 (PaintScatter), 76-85 (webgl context), 91-121 (MountPointsLayer stream, acquireRelease)",
+        "packages/foldkit-viz/src/effect-ui/plot.ts:128-162",
+        "node_modules/effect/src/ui/Mount.ts:97,400-401 (args compared by Schema equivalence; changes published when they differ)",
+        "node_modules/effect/src/ui/html/Canvas.ts:2-9,751,772-773 (shapes as Schemas, 2D context, args compared each render)",
+        "apps/web/src/apps/duckdb/view.ts:59-76",
+        "grep getContext over apps/web/src apps/promo/src packages/foldkit-viz/src: only explore/mount.ts:81 (webgl), foldkit-viz canvas/plot.ts:367 and canvas/image.ts:175 (2d), promo wordcloud/command.ts:45 (text measuring)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. Is every chart island a single component? Are there islands holding several independent charts or panels that all re-render together on one hover?",
+      "answer": "VERIFIED. Yes, each island is one component (promo: 8 `Html.component` files for 11 example folders; no child placement anywhere, as established). Several hold more than one chart on one Model: explore (scatter and histogram), histogram-brush (two), linked-charts (two) and comparison (any number of panels). One hover re-runs the whole island view. Comparison's reducer returns the same Model when a panel is unchanged, but the plot panel allocates a new Model for a move over empty space with nothing active before or after, and linked-charts always returns `{ ...model, scatter }`. So those no-op moves re-render every chart in the island. Data sets are a few dozen rows, so the cost is small.",
+      "evidence": [
+        "apps/web/src/apps/explore/view.ts:57-93",
+        "apps/web/src/apps/histogram-brush/view.ts:44-49",
+        "apps/web/src/apps/linked-charts/view.ts:31-45",
+        "apps/web/src/apps/comparison/workbench-view.ts:132-134 (model.panels.map(panelView))",
+        "apps/web/src/apps/comparison/workbench-state.ts:114 (returns model when chart and linking unchanged)",
+        "apps/web/src/ui/plot-panel/core.ts:234-241 (inspect: next = {...model, active}; returned when both are None)",
+        "apps/web/src/apps/linked-charts/fold.ts:20-22,40,43-45 (always a new parent Model)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "6. Group workbench: what still runs per frame, and is the remaining cost in the renderer, in view building or in domain computation?",
+      "answer": "Update: one plan per pointer move (`gesturePlan` to `planGroupOperationV3`). View: `groupSurfaceV3` reads that plan from a WeakMap, then projects groups, copies the node list, computes every edge's geometry and builds every node, with no `h.lazy` and no culling (grep: 0). The demo view also runs `assessPortableCompatibilityV3` and two `working(state)` captures per render. Hole (VERIFIED by reading, not run): with protection on, `policy(state)` returns new closures per call and `samePolicy` compares with `Object.is`, so the view plans again. On record: 141 ms reducer and graph, 267 ms in Chromium at 1,000 nodes. Remaining cost is domain first, view building second, renderer least (INFERRED from the spike; I did not profile).",
+      "evidence": [
+        "packages/foldkit-zloz/src/group-workbench-v3.ts:257-275 (plans WeakMap, samePolicy with Object.is), 276-299 (planGesture), 301-307 (groupWorkbenchGraphV3), 715-722 (pointer move plans in the reducer)",
+        "packages/foldkit-zloz/src/group-operations-v3.ts:355-364 (build then reviewGroupEditorTransactionV3)",
+        "packages/foldkit-zloz/src/effect-ui-group.ts:294-301 (per-render projection), 368-396 (every group fill and edge built); grep 'h\\.lazy|cull' in this file: 0",
+        "apps/zloz-demo/src/group-workbench/main.ts:482-494 (working, policy build fresh values), 978-988 (options.policy, assessPortableCompatibilityV3 per render), 1031 (second working(state))",
+        "docs/spikes/zloz-drag-frame.md:28-32,116-131",
+        "EFFECT-UI-ROADMAP.md:124"
+      ],
+      "certainty": "inferred"
+    },
+    {
+      "question": "7. Where does the demo use Queries, and for what? Lead L5 for the demo.",
+      "answer": "VERIFIED: nowhere. No `queries:` declaration, `Query.make`/`Service` or `queryMany` exists in apps/zloz-demo, apps/web, apps/promo, packages/dataset-explorer or apps/polars-summary; zloz-demo's only hit is a Model field, `portChooserQueries`. Loading runs through Commands, a hidden-span `Mount.makeStream` with a manual revision for DuckDB, and a hand-kept cache in the Model for dataset-explorer, where upstream says fetched data stays out of the Model. L5 CONFIRMED and wider than stated: the group workbench Model is `Ready: { state: Schema.fromJsonString(Schema.Unknown) }` read through `as ReadyState` casts, and the editor Model has over twenty `Schema.Unknown` fields. What that costs at run time (logging, DevTools, hydration) I did not test.",
+      "evidence": [
+        "grep -E 'queries:|Query\\.(make|Service|StreamService|family)|queryMany' over apps and packages: hits only in apps/zloz-demo/src/editor/native-endpoints.ts:18 (a type field) and foldkit-dash URL commands",
+        "apps/zloz-demo/src/editor/view.ts:122 (queries: model.portChooserQueries)",
+        "apps/zloz-demo/src/group-workbench/main.ts:108-112 (Model), 154-383 (Commands), 500 and 977 (casts)",
+        "apps/zloz-demo/src/editor/model.ts:326-456 (Schema.Unknown fields: alchemyReview, pngReview, svgReview, placement, patchWorkbench, packetReader, savedModels, editions and more)",
+        "apps/web/src/apps/duckdb/view.ts:68-76 and apps/web/src/apps/duckdb/mount.ts:22-35",
+        "packages/dataset-explorer/src/query.ts:76-99 (Cache in Model, generation, CompletedFetch)",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:3-4"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "8. What do the chart apps do well with the renderer that the Zloz apps do not, and the reverse?",
+      "answer": "Charts do well (VERIFIED): geometry cached by key outside the node tree; the same Model returned for a no-op hover in explore; small mount args that key into that cache; a keyed canvas left alone while the overlay changes; a scoped GPU layer that follows arg changes; `h.id` for SVG gradient ids, which Zloz's group surface does not use (it takes a host `id`); typed custom-element events; typed Models. Zloz does well what charts never do: `h.lazy` with no misses and viewport culling on its main surface (established), though neither is on the group surface. Neither side uses child components, events or Queries, and both keep nested-panel messaging by hand.",
+      "evidence": [
+        "apps/web/src/apps/explore/charts.ts:61-107",
+        "apps/web/src/apps/explore/update.ts:61-62",
+        "apps/web/src/apps/explore/mount.ts:57-62,91-121",
+        "apps/web/src/apps/complexity-field/view.ts:49 (h.id('core'))",
+        "apps/web/src/ui/plot-panel/effect-ui.ts:18-25 (Html.customElement with event Schemas)",
+        "packages/foldkit-zloz/src/effect-ui-group.ts:293,335,340-341 (host-supplied id on the surface and its help text)",
+        "apps/zloz-demo/src/group-workbench/main.ts:981 (id: 'group-v3-canvas')",
+        "apps/web/src/ui/plot-panel/effect-ui.ts:38-39,58,65 (toParentMessage by hand)"
+      ],
+      "certainty": "verified"
+    }
+  ],
+  "leads": [
+    {
+      "id": "charts-1",
+      "title": "Group workbench plan cache misses when the host's policy holds functions built per call",
+      "kind": "defect",
+      "claim": "With the demo's 'Protect service and interface' on, policy(state) returns three new closures on every call; samePolicy compares entries with Object.is, so the plan the reducer stored never matches the policy the view passes, and planGroupOperationV3 runs in update and again in view on each pointer move. With protection off the policy is {} and the cache hits.",
+      "evidence": [
+        "apps/zloz-demo/src/group-workbench/main.ts:485-494 (policy builds closures when state.locked)",
+        "apps/zloz-demo/src/group-workbench/main.ts:635-655 (update passes policy(state)), 982 (view passes another policy(state))",
+        "packages/foldkit-zloz/src/group-workbench-v3.ts:261-275 (samePolicy, gesturePlan)",
+        "docs/spikes/zloz-drag-frame.md:106-108 ('when ... the policy holds the same functions')"
+      ],
+      "benefit": "Restores the single plan per frame for any host with a live policy. Teams builds its policy in its view too, per the spike, so the same miss is likely there if it uses this workbench.",
+      "impact": "medium",
+      "effort": "S",
+      "how_verified": "Read the cache, the policy helper and both call sites. Not run: no timing of the locked path exists.",
+      "confidence": "high"
+    },
+    {
+      "id": "charts-2",
+      "title": "What is left of a group workbench frame is domain work and unculled view building, not the renderer",
+      "kind": "missed opportunity",
+      "claim": "Per pointer move the workbench still runs one whole-document plan in update, then groupSurfaceV3 projects groups, copies the node list and builds every edge geometry and node with no h.lazy and no culling; the demo view adds assessPortableCompatibilityV3 and two captureModelDocumentV3 calls on a document that does not change during a gesture. Recorded 267 ms a frame in Chromium at 1,000 nodes against 40 ms for graphSurface without culling on the test host.",
+      "evidence": [
+        "packages/foldkit-zloz/src/group-workbench-v3.ts:715-716",
+        "packages/foldkit-zloz/src/effect-ui-group.ts:294-301,368-396",
+        "apps/zloz-demo/src/group-workbench/main.ts:482-484,988,1031",
+        "docs/spikes/zloz-drag-frame.md:28-32,116-131"
+      ],
+      "benefit": "Tells the owner where not to look: no renderer feature removes the plan. Culling (already on graphSurface) and hoisting the per-render document checks off the gesture path are the levers on the view side.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Read the reducer, the surface view and the demo view; numbers are from the spike on record. The split between plan, view building and patch after the fix is inferred, not profiled.",
+      "confidence": "medium"
+    },
+    {
+      "id": "charts-3",
+      "title": "Plot panel does avoidable work on pointer moves: new Model on no-op moves, and a recompile per render when linked",
+      "kind": "defect",
+      "claim": "(a) inspect() returns {...model, active} when both the old and new target are None, and linked-charts' updateScatter/updateHistogram always spread a new parent Model, so a pointer move over empty plot space re-renders every chart in the island. (b) With a linked highlight, highlighted() builds a new PlotSpec each render, so the WeakMap keyed on spec misses and compilePlot plus plotTables run for that panel on every render.",
+      "evidence": [
+        "apps/web/src/ui/plot-panel/core.ts:234-241,140-158",
+        "apps/web/src/apps/linked-charts/fold.ts:20-22,40,43-45",
+        "apps/web/src/ui/plot-panel/presentation.ts:18-22,70-74,96",
+        "apps/web/src/apps/explore/update.ts:61-62 (the pattern done right)"
+      ],
+      "benefit": "The renderer already skips a render when update returns the same Model; these reducers do not let it. Small today (a few dozen rows), but this panel is the shared chart surface for linked-charts and comparison.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the reducers and the presentation function. Not measured.",
+      "confidence": "high"
+    },
+    {
+      "id": "charts-4",
+      "title": "L5 confirmed for the demo: the group workbench Model is one untyped JSON blob, and the editor Model has over twenty Schema.Unknown fields",
+      "kind": "defect",
+      "claim": "apps/zloz-demo/src/group-workbench/main.ts declares Ready: { state: Schema.fromJsonString(Schema.Unknown) } and reads it through 'as ReadyState'; apps/zloz-demo/src/editor/model.ts lines 326-456 declare alchemyReview, pngReview, svgReview, placement, patchWorkbench, packetReader, savedModels, editions and others as Schema.Unknown. Fourteen message fields in the workbench are Schema.Unknown too.",
+      "evidence": [
+        "apps/zloz-demo/src/group-workbench/main.ts:108-112,118-148,500,977",
+        "apps/zloz-demo/src/editor/model.ts:326-456",
+        "apps/zloz-demo/src/editor/message.ts:124-555"
+      ],
+      "benefit": "A typed Model is what the renderer's log, DevTools, story tests and hydration read. The chart apps have it; the demo workbenches do not.",
+      "impact": "medium",
+      "effort": "L",
+      "how_verified": "grep and read of the Schema declarations and the casts. I did not test what the runtime does with a fromJsonString(Unknown) Model.",
+      "confidence": "high"
+    },
+    {
+      "id": "charts-5",
+      "title": "No chart or demo app uses Effect UI Queries; data loading is hand-rolled three ways",
+      "kind": "missed opportunity",
+      "claim": "There is no component queries declaration in apps/web, apps/promo, apps/zloz-demo, apps/polars-summary or packages/dataset-explorer. dataset-explorer keeps a fetch cache, a pending generation and a completion message in its Model; DuckDB starts its engine and runs each query from a Mount.makeStream on a hidden span with a manual revision counter.",
+      "evidence": [
+        "packages/dataset-explorer/src/query.ts:76-99",
+        "apps/web/src/apps/duckdb/view.ts:68-76",
+        "apps/web/src/apps/duckdb/mount.ts:10-35",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:3-8"
+      ],
+      "benefit": "Queries would take over caching, staleness and waiting state that these apps keep by hand. dataset-explorer is described in CLAUDE.md as the shared KeyedQuery example, so it is the natural one to show the new way. Whether a Query fits a WASM engine held open across requests is not something I checked.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Repo grep for query declarations, then read the two hand-rolled loaders and the upstream data guide's index.",
+      "confidence": "medium"
+    },
+    {
+      "id": "charts-6",
+      "title": "L3 confirmed: explore lost its histogram memo in the migration",
+      "kind": "regression from FoldKit",
+      "claim": "At fe2cb8f9 the histogram was behind createLazy keyed on [h, model.brushed, brush]; today plotChart is called inline, so each change of the hovered row rebuilds and diffs the 48-bar histogram. h.lazy(fn, model.brushed, brushPixels) would restore it: both arguments keep their reference across hovers, and a node of elements and text skips its patch.",
+      "evidence": [
+        "git show fe2cb8f9:apps/web/src/apps/explore/view.ts lines 17-22, 89",
+        "apps/web/src/apps/explore/view.ts:84-92",
+        "apps/web/src/apps/explore/update.ts:43,63-67 (spreads keep brushed and brushPixels references)",
+        "node_modules/effect/src/ui/View.ts:2118-2153"
+      ],
+      "benefit": "Sub-millisecond per hover change by estimate; worth it mainly because this page is the flagship million-point example and the comment explaining the memo was dropped with it.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read both versions and the h.lazy contract. Cost is estimated from the established probe, not measured.",
+      "confidence": "high"
+    },
+    {
+      "id": "charts-7",
+      "title": "The plot panel is a child component written by hand",
+      "kind": "missed opportunity",
+      "claim": "apps/web/src/ui/plot-panel is a Model, Message, update with an outMessage, and a view taking toParentMessage; parents wrap its messages as ReceivedScatterMessage / ReceivedPanelMessage and fold the outMessage themselves. Nothing in apps or packages places a child component. Under FoldKit these paths had no h.submodel either (git grep at fe2cb8f9: 0), so this is not a regression.",
+      "evidence": [
+        "apps/web/src/ui/plot-panel/effect-ui.ts:38-73",
+        "apps/web/src/ui/plot-panel/core.ts:205,234-250",
+        "apps/web/src/apps/linked-charts/update.ts:24-25",
+        "apps/web/src/apps/comparison/workbench-view.ts:35-39,132-134"
+      ],
+      "benefit": "As a child with props and events, an unlinked panel's hover would not re-run the parent or its siblings, and the message wrapping would go. The gain is structure more than speed at this data size. It also bears on L6: these files use Received*Message, not the Got* that CLAUDE.md prescribes.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "Read the panel, both parents, and git grep at fe2cb8f9 for h.submodel in those paths (no hits; I did not confirm the paths existed at that commit).",
+      "confidence": "medium"
+    },
+    {
+      "id": "charts-8",
+      "title": "The million-point scatter and the Viz adapters use the renderer the way upstream intends",
+      "kind": "already good",
+      "claim": "Explore keeps compiled geometry and its hit index in a keyed module cache, passes mounts only a string key and a range, keeps canvases by key while only a small SVG overlay changes, returns the same Model when the nearest row is unchanged, and scopes its WebGL layer with acquireRelease under Mount.makeStream. The Viz adapters are keyed, stateless h functions, which upstream endorses.",
+      "evidence": [
+        "apps/web/src/apps/explore/charts.ts:61-107",
+        "apps/web/src/apps/explore/mount.ts:46-62,91-121",
+        "apps/web/src/apps/explore/update.ts:59-62",
+        "packages/foldkit-viz/src/effect-ui/plot.ts:114-165",
+        "node_modules/effect/src/ui/Mount.ts:97,400-401"
+      ],
+      "benefit": "Nothing to change. This is the reference pattern for the Zloz surfaces: derived data cached outside the tree and a reducer that returns the same Model for a no-op.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the view, update, mounts, cache and the adapter, and the Mount args contract in the 4.2.0 source.",
+      "confidence": "high"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "Group workbench drag, 1,000 nodes",
+      "variant": "before the plan cache (test host, package reducer and transient graph)",
+      "metric": "ms per frame",
+      "value": "870",
+      "note": "On record, docs/spikes/zloz-drag-frame.md:116-121. Not measured by me."
+    },
+    {
+      "case": "Group workbench drag, 1,000 nodes",
+      "variant": "after the plan cache (test host, package reducer and transient graph)",
+      "metric": "ms per frame",
+      "value": "141",
+      "note": "On record, same table. 100 nodes: 95 ms to 15 ms."
+    },
+    {
+      "case": "Group workbench drag in Chromium, /qualification/1000-flat",
+      "variant": "before / workspace build / built demo on 0.11.2",
+      "metric": "median ms per frame",
+      "value": "650 / 283 / 267",
+      "note": "On record, docs/spikes/zloz-drag-frame.md:116-127. /qualification/100-flat: 83 / 50 / 50."
+    },
+    {
+      "case": "graphSurface drag, 1,000 nodes, test host",
+      "variant": "no culling / culling on",
+      "metric": "ms per frame",
+      "value": "40 / 5",
+      "note": "On record, docs/spikes/zloz-drag-frame.md:28-30. The comparison point for the group surface, which has no culling."
+    },
+    {
+      "case": "h.lazy call sites in chart code",
+      "variant": "apps/web, apps/promo, dataset-explorer, polars-summary, tech-radar, foldkit-viz effect-ui",
+      "metric": "count",
+      "value": "0",
+      "note": "grep today. At fe2cb8f9 the same areas had one createLazy, in explore/view.ts."
+    },
+    {
+      "case": "Explore page",
+      "variant": "data size",
+      "metric": "points / histogram bins",
+      "value": "1,000,000 / 48",
+      "note": "apps/web/src/apps/explore/data.ts:5,32. Compile of the million rows is described in the code as over a tenth of a second (charts.ts:62)."
+    },
+    {
+      "case": "Schema.Unknown in zloz-demo Models",
+      "variant": "group workbench Model / editor Model",
+      "metric": "untyped fields",
+      "value": "whole Ready state / 20+ fields",
+      "note": "group-workbench/main.ts:110; editor/model.ts:326-456."
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "html/Canvas.ts (Canvas.view) for the million-point scatter",
+      "why": "Its scene is an array of Schema shapes compared by equivalence on every render and painted on a 2D context (Canvas.ts:751,772-773). A million shapes per render would cost far more than the keyed canvas plus cached packed geometry we have, and it has no WebGL path."
+    },
+    {
+      "what": "h.lazy or components inside the foldkit-viz adapters",
+      "why": "The cost in charts is compiling geometry, which callers already cache; the marks number in the dozens. h.lazy compares arguments with === and the adapters take fresh option objects, so a memo inside the package would rarely hit. The call site (as in L3) is the right place."
+    },
+    {
+      "what": "A child component or Atom per chart mark",
+      "why": "The 0.08 ms Atom-family result was for 1,000 rows. Chart hovers here change one or two marks out of a few dozen, and the hover ring and brush already live in a separate small overlay."
+    },
+    {
+      "what": "Bound children (Component.child / childMany) for comparison panels",
+      "why": "They init with the parent and rebuild host nodes on placement, and upstream warns against binding list rows. Panels need no state kept while unplaced; a plain child would do if the panel is ever made a component."
+    },
+    {
+      "what": "Renderer-side memoisation as the fix for the group workbench",
+      "why": "The largest remaining cost is planGroupOperationV3 in update, which no view feature touches. The spike also records why node memo does not pay there: the node view reads the whole editor and consumer callbacks."
+    },
+    {
+      "what": "Moving the explore histogram into its own component just to restore the memo",
+      "why": "One h.lazy call with two stable arguments restores what FoldKit had. A component would add a boundary for a sub-millisecond saving."
+    }
+  ],
+  "open_questions": [
+    "L4 (whether deployed bundles resolve the 'production' condition) was not examined in this area. The spike's test-host numbers were taken with plain 'bun experiments/...', which per the established findings runs the non-production build, so they may include dev-check tree walks.",
+    "The split of the remaining group workbench frame (267 ms in Chromium at 1,000 nodes) between the plan, view building and patching has not been profiled since the fix; my ordering is inferred from the spike. The locked-policy path (charts-1) has never been timed.",
+    "Whether Teams (apps/zloz-team) passes a per-render policy to the same workbench reducer and view, and so hits the same cache miss, was outside what I read.",
+    "Whether an element-level .on('pointermove') payload carries enough to replace the plot panel's native listener and CustomEvent forwarder (it needs plot coordinates from getBoundingClientRect), which would bring the renderer's per-frame coalescing. I did not read PointerPayload.",
+    "What the 4.2.0 runtime does with a Model declared as Schema.fromJsonString(Schema.Unknown): whether it encodes on each update or only for DevTools, logs and hydration. The cost side of L5 is untested.",
+    "L6 is only partly touched: chart code uses Received*Message for nested panels, while Got*Message appears 16 times in apps/zloz-team/src/editor/main.ts. I did not read the upstream naming guidance. L1 and L2 are outside this area. L7 is corroborated only for the group surface, which takes a host id (effect-ui-group.ts:293,335,340).",
+    "git grep for h.submodel at fe2cb8f9 under apps/web linked-charts, comparison and ui/plot-panel returned nothing; I did not confirm those paths existed at that commit, so 'not a regression' for charts-7 rests on that grep plus the established note that the FoldKit submodel sites were elsewhere."
+  ]
+}

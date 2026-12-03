@@ -1,0 +1,236 @@
+{
+  "group": "Teams, chart apps and the demo",
+  "verdicts": [
+    {
+      "id": "teams-hover-full-render",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by rerun: a hover PointerMoved changes only Model.editor and Model.cursor, and in EditorState only past and future; 1 render per message; my rerun gave 8.3 ms per message at 250/500 (reader 7.2; control ObservedTick 0.46 ms, 0 renders). Three precisions. (1) The identity change comes from one line: the package reducer already returns the same state for an idle move (packages/foldkit-zloz/src/editor.ts:1231-1234) and bridge.ts:98 then spreads it with fresh past/future arrays. (2) Fixing bridge.ts alone is not enough, because the handler also writes Model.cursor (main.ts:2157-2165), which only ObservedTick's presence Command reads (main.ts:1907); the view never reads it. In 4.2.0 any Model change renders, so the cursor has to leave the Model (a service or Ref written by a Command) for a zero-render hover. That moves presence state out of what Stories see. (3) About 5.3 of the 8.3 ms is our view function (app and Zloz view code, including resolveConnectionList over every edge, main.ts:2529-2534), about 3 ms is patch plus host settle. The saving is idle CPU: hover changes nothing on screen, and drag frames keep paying the same cost. INFERRED: pointer moves reach update once per frame in a browser (established coalescing), so this is 7 to 13 ms of each frame while the pointer crosses the canvas.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2149-2165, 1896-1907",
+        "apps/zloz-team/src/editor/bridge.ts:93-98",
+        "packages/foldkit-zloz/src/editor.ts:1231-1234",
+        "packages/foldkit-zloz/src/input.ts:490-509 (pointer move emitted regardless of gesture)",
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts:2134-2150 (same handler)",
+        "rerun: probes/teams-board-frame-timing.ts NODES=250 production: control 0.464, ChangedLabel 8.77, hover 8.31, drag 10.89 ms per message"
+      ],
+      "adjusted_impact": "medium-high: the largest avoidable cost in Teams, but it is idle CPU with no visible change, and drag frames are unaffected",
+      "adjusted_effort": "M (bridge.ts is a one-line fix; moving the cursor out of the Model is the real work)"
+    },
+    {
+      "id": "teams-assessment-options-unmemoised",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED. It applies while the inspector rail is visible, in 'selection' mode, with the assessment closed, which is the initial state (main.ts:774, 781, 3489, 3573, 3709-3723; assessment.ts:468-474). My rerun at 2,000 edges, production: empty 1.26, unmemoised 8.10, behind h.lazy 2.04 ms per render. The reader's unmemoised figure was 5.61, so the saving is 4 to 6 ms and the timing varies by about 40% between runs on this machine. The probe prints 6,003 option elements created at mount, not the 2,001 in the reader's note (three view passes, INFERRED). If hover stops rendering, this cost remains only on real renders (drag frames, typing).",
+      "evidence": [
+        "apps/zloz-team/src/editor/assessment.ts:440-496",
+        "apps/zloz-team/src/editor/main.ts:3486-3489, 3573, 3709-3723, 774, 781",
+        "rerun: probes/teams-assessment-panel-cost.ts NODES=1000 MODE=empty|plain|lazy, production: 1.258 / 8.102 / 2.036 ms per render"
+      ]
+    },
+    {
+      "id": "teams-canvas-memo-dropped",
+      "verdict": "partly",
+      "corrections": "VERIFIED: the FoldKit slot existed and is gone (fe2cb8f9 main.ts:2393, 3614-3625 against today's main.ts:3466-3477); FoldKit slots were per-site closures (foldkit dist/html/lazy.js:151-157); Effect UI drops lazy entries a render did not use (View.ts:2178-2194, called per instance render at Component.ts:4868); nested-sweep rerun gave 101 misses and 100 row calls after one skipped render, control 0. Two corrections. (1) The lead says a fix 'does not help pointer moves'. That is true for one outer h.lazy and for drags, but FALSE for hover moves with a child component: I ran it. A child placed with the editor as a prop is skipped on a Teams-style hover (new editor object, same graph reference, fresh empty past/future), because props compare structurally and Equal.equals returns early on identical references (Equal.ts:200). The same probe confirms what the reader only inferred: the child keeps its inner h.lazy entries across parent-only renders (0 row calls). (2) The FoldKit memo only ever helped messages that leave the editor untouched, such as typing. At keystroke rate, 8 to 12 ms per message is not perceptible, so as a regression its impact is low. The child-component route is worth more than the lead states because it also removes the canvas share of every hover render without touching the reducer. It would be the first placed child in the repository and needs the canvas input mapped as events.",
+      "evidence": [
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts:2393, 3614-3625",
+        "apps/zloz-team/src/editor/main.ts:3466-3477, 238, 3086",
+        "node_modules/effect/src/ui/View.ts:2178-2194, 2260-2291",
+        "node_modules/effect/src/ui/Component.ts:4868",
+        "rerun: probes/teams-nested-lazy-sweep.ts (dev): Canvas after Other 101 misses, 100 row calls; control 0",
+        "new probe: probes/teams-canvas-child-keeps-inner-lazies.ts (production). Child variant: Other parent=1 child=0 rows=0; next Canvas child=1 rows=0; Hover parent=1 child=0. Outer-lazy variant: Canvas after Other rows=100. Control: Canvas re-runs the child (child=1)"
+      ],
+      "adjusted_impact": "low as a regression (typing only); medium as an opportunity, since a canvas child also skips the canvas on hover",
+      "adjusted_effort": "M to L (first child component in the repo, events for canvas input, a props schema for an editor that is Schema.Unknown today)"
+    },
+    {
+      "id": "teams-lazy-boolean-keys",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED, with a wording fix: the calls do not evict each other. The first call of a render keeps the entry and hits; a later call with the same first argument is built every render and is never stored ('A key an earlier call of this render took stays theirs', View.ts:2277-2278). Rerun shows exactly 2 such misses per render (svgLauncherView(true) behind boardControlsView, iconPickerToggleView(false) behind overviewToggleView); the worst case is 3. FoldKit had one createLazy slot per site (fe2cb8f9 main.ts:2394, 2434, 2619, 2743), so it could not collide.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2628, 3156-3162, 3430, 3657-3661",
+        "node_modules/effect/src/ui/View.ts:2266-2291",
+        "apps/zloz-team/test/view-work.test.ts:163-165",
+        "rerun: probes/teams-board-lazy-and-rebuild-counts.ts NODES=250 (dev): control shared key 10 misses in 10 renders, distinct keys 0"
+      ]
+    },
+    {
+      "id": "teams-canvas-memos-hit",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED for the counts I reran (drag: 919 calls, 3.7 misses, surface 819 of 1,623, canvas rest 12 of 518, 8.5 host operations; ObservedTick control present). Caveat: a hit is not free. Each render still makes 918 lazy calls (2,418 at 1,000/2,000, of which 2,000 are connection rows), rebuilds about 813 surface wrapper elements, and resolves the whole connection list (main.ts:2529-2534). INFERRED: that list is part of why hover grows from 7 to 13 ms between 500 and 2,000 edges, so 'windowing would not pay' holds only once no-op renders are gone. I confirmed inspector-recording.ts:10 and that a reads declaration exists at main.ts:3934; I did not check the 'three islands share two Atoms' count.",
+      "evidence": [
+        "rerun: probes/teams-board-lazy-and-rebuild-counts.ts NODES=250 (dev)",
+        "apps/zloz-team/src/editor/main.ts:2523-2534, 3934",
+        "apps/zloz-team/src/inspector-recording.ts:1-12"
+      ]
+    },
+    {
+      "id": "teams-shell-title-keyed-on-node",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by reading and by the rerun: 'drawTitle(object): no entry for first argument' 0.85 per drag frame and 'nodeTitle: argument(s) 14 changed' 0.85 per frame. Argument 14 is shell.title.content (effect-ui-nodes.ts:198-214, counting from the string key). One title subtree per moving node per frame; impact stays low.",
+      "evidence": [
+        "apps/zloz-team/src/editor/native-node-shell.ts:34-37",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:198-214",
+        "rerun: probes/teams-board-lazy-and-rebuild-counts.ts drag scenario"
+      ]
+    },
+    {
+      "id": "teams-menus-hand-rolled",
+      "verdict": "partly",
+      "corrections": "VERIFIED: roving tabindex through the Model with ArrowLeft/Right only (main.ts:2875-2890), role toolbar with group popovers and no menu or menuitem role anywhere in the file, focus by document.querySelector (main.ts:389-392, 472), four details elements (2634, 2640, 3182, 3375), and a kit with Menubar, Menu, Popover, Tabs, Dialog and Toolbar that nothing in apps or packages imports. Overstated: the command-bar menus are native popovers (popover='auto' with popovertarget, main.ts:2893-2897), which the code's own comment says give exclusive opening, Escape, light dismissal and focus return (main.ts:2870). The missing Escape and light dismiss apply only to the four details disclosures. The bar declares a toolbar, not a menubar, so 'misses parts of the keyboard pattern' judges it against a pattern it does not claim (INFERRED: I did not check the ARIA practices text, nor run a screen reader). Adopting the kit means placing child components, which this repository does nowhere, on modules upstream marks unstable.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2870-2916, 389-392, 472, 2634, 2640, 3182, 3375",
+        "ls node_modules/effect/src/ui/kit (Menubar.ts, Menu.ts, Popover.ts, Tabs.ts, Dialog.ts, Toolbar.ts present)",
+        "grep 'effect/ui/kit' in apps and packages: 0 files",
+        "node_modules/effect/CLAUDE.md ('Every effect/ui module is marked @stability unstable')"
+      ],
+      "adjusted_impact": "low to medium (accessibility polish on four disclosures and optional Home/End; no rendering gain)"
+    },
+    {
+      "id": "teams-queries-do-not-fit-the-feed",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: fetched data stays out of the Model (04_data/LLMS.md:3-4), the cache never retries (Query.ts:392-393), persist restores Successes after a reload (Query.ts:383-385), and the feed checks cursor continuity by hand (main.ts:3749-3784). One nuance the lead omits: upstream does ship an example of optimistic writes with a version overlay and queued writes on a stream query (04_data/30_stream-writes.ts:1-45), so the ingredients overlap more than 'peripheral reads only'. It still does not fit: that example keeps the overlay in a service outside the Model, while Teams' update needs the confirmed document to decide each operation (main.ts:2150-2156). INFERRED: I did not read the lease handoff and reconnect handlers in full.",
+      "evidence": [
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:1-18",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/30_stream-writes.ts:1-45",
+        "node_modules/effect/src/ui/Query.ts:376-396",
+        "apps/zloz-team/src/editor/main.ts:2150-2156, 3749-3784"
+      ]
+    },
+    {
+      "id": "charts-1",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by a new probe on the package reducer. With policy functions built per call, the view-side plan is made again: 12.1 ms at 100 nodes and 118.9 ms at 1,000 nodes per frame, against 0.02 ms with stable functions and 0.01 with {} (control). That doubles the frame's planning cost (reducer 115 to 127 ms at 1,000). Corrections: the demo starts unprotected (main.ts:464), so its default path hits the cache; the miss needs 'Protect service and interface' on. Teams does NOT use this workbench (only apps/zloz-demo group-workbench and qualification import updateGroupWorkbenchV3 or groupSurfaceV3), so the 'likely in Teams' aside is refuted. The qualification route, the performance fixture, has the same per-call closures when protected (qualification/main.ts:41-49, 60, 98). The three closures capture no state, so hoisting them is trivial.",
+      "evidence": [
+        "apps/zloz-demo/src/group-workbench/main.ts:464, 485-494, 628-659, 979-985, 1031",
+        "packages/foldkit-zloz/src/group-workbench-v3.ts:247-275, 305, 703, 716",
+        "apps/zloz-demo/src/qualification/main.ts:41-49, 60, 98",
+        "docs/spikes/zloz-drag-frame.md:106-108",
+        "new probe: probes/charts1-group-plan-cache-policy-identity.ts, production, median of 5 runs after a warm-up; canMoveNode calls per frame in the view call: 0 (empty), 0 (stable), 1 (fresh)"
+      ],
+      "adjusted_impact": "low to medium: only with protection switched on in the demo or the qualification route; not in Teams",
+      "adjusted_effort": "S"
+    },
+    {
+      "id": "charts-2",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by reading: groupSurfaceV3 projects, copies and builds every edge and node with no h.lazy and no culling (grep of effect-ui-group.ts finds neither), and the demo view runs assessPortableCompatibilityV3(working(state)) and a second working(state) on every render (main.ts:482-484, 988, 1031). The spike table is as quoted (zloz-drag-frame.md:116-127). My probe puts the plan at 115 to 127 ms per frame at 1,000 nodes on this host, so roughly half of the 267 ms Chromium frame on record is the plan; the split of the rest stays INFERRED. I did not open spike lines 28-32 for the 40 ms graphSurface figure.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-group.ts:288-301, 364-400",
+        "packages/foldkit-zloz/src/group-workbench-v3.ts:653-722",
+        "apps/zloz-demo/src/group-workbench/main.ts:482-484, 988, 1031",
+        "docs/spikes/zloz-drag-frame.md:96-131",
+        "probes/charts1-group-plan-cache-policy-identity.ts COUNT=1000: update 114.7 to 126.9 ms per frame"
+      ]
+    },
+    {
+      "id": "charts-3",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED by reading; not measured. (a) is wider than stated for linked-charts: updateScatter and updateHistogram spread a new parent Model for EVERY panel message (fold.ts:21-22, 44-45; update.ts:24-25), including a move that stays on the same target, where the panel itself returns the same Model (core.ts:235-236). So every forwarded pointer move re-renders the island, not only moves over empty space. In the panel alone, the None-to-None case arises for a scatter with no dot within 16 px, and for LeftPlot and BlurredTarget (core.ts:209, 298-300, 321). (b) holds, and plotTables(spec, base) also runs on every presentationOf call, highlighted or not (presentation.ts:93-97).",
+      "evidence": [
+        "apps/web/src/ui/plot-panel/core.ts:140-158, 209-241, 298-321",
+        "apps/web/src/apps/linked-charts/fold.ts:15-45",
+        "apps/web/src/apps/linked-charts/update.ts:24-25",
+        "apps/web/src/ui/plot-panel/presentation.ts:18-22, 66-97"
+      ]
+    },
+    {
+      "id": "charts-4",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED counts of Schema.Unknown: 24 in editor/model.ts, 21 in editor/message.ts, 15 in group-workbench/main.ts, with Ready.state as Schema.fromJsonString(Schema.Unknown) read through 'as ReadyState' (main.ts:110, 500, 977). On the benefit: in 4.2.0 I found the Model schema consumed by story rules (Schema.is and show, internal/storyRules.ts:51, 121, 145-146), by replay (decode and Schema.toEquivalence of the Model, internal/replay.ts:311-324) and by the shared-fields merge (Component.ts:4628-4670). I found no use on the production update or render path (INFERRED from a pattern search, not a full read), and hydration was not checked. So the cost is to tests and replay tooling, not to rendering.",
+      "evidence": [
+        "apps/zloz-demo/src/group-workbench/main.ts:108-112, 500, 975-977",
+        "apps/zloz-demo/src/editor/model.ts:325-332",
+        "node_modules/effect/src/ui/internal/storyRules.ts:51, 121, 145-146",
+        "node_modules/effect/src/ui/internal/replay.ts:306-327",
+        "node_modules/effect/src/ui/Component.ts:4628, 4659, 4669-4670"
+      ],
+      "adjusted_impact": "low to medium (tooling and tests only)"
+    },
+    {
+      "id": "charts-5",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: no file in apps or packages imports Query from effect/ui (the 'queries:' hits in zloz-demo are an unrelated Model field). The lead understates one thing: before the migration dataset-explorer used FoldKit's own query helper (fe2cb8f9 packages/dataset-explorer/src/query.ts:4, `define` from 'foldkit/experimental/query'). The port replaced a framework primitive with a hand-written cache that lives in the Model (query.ts:74-99), where upstream says fetched data never goes (04_data/LLMS.md:3-4). That makes it a step back in leverage, not only a missed opportunity. Whether a Query suits the DuckDB engine held open in a mount (duckdb/mount.ts:10-35) remains unverified.",
+      "evidence": [
+        "packages/dataset-explorer/src/query.ts:74-99",
+        "git show fe2cb8f9:packages/dataset-explorer/src/query.ts:1-6",
+        "apps/web/src/apps/duckdb/mount.ts:10-35",
+        "node_modules/effect/ai-docs/src/90_ui/04_data/LLMS.md:1-18",
+        "grep for effect/ui Query imports in apps and packages: 0 files"
+      ]
+    },
+    {
+      "id": "charts-6",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: the createLazy slot and its comment existed (fe2cb8f9 explore/view.ts:17-22, 94) and today plotChart is called inline (view.ts:84-92). Hover spreads keep the brushed and brushPixels references (update.ts:48-67), so h.lazy(fn, model.brushed, brushPixels) would hit; there is no other h.lazy in this component to share a first argument. The sub-millisecond saving is INFERRED, not measured.",
+      "evidence": [
+        "git show fe2cb8f9:apps/web/src/apps/explore/view.ts:17-22, 94",
+        "apps/web/src/apps/explore/view.ts:37, 84-92",
+        "apps/web/src/apps/explore/update.ts:46-67",
+        "node_modules/effect/src/ui/View.ts:2118-2153"
+      ]
+    },
+    {
+      "id": "charts-7",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED: the panel takes toParentMessage and wraps every handler (plot-panel/effect-ui.ts:38-73), and parents use ReceivedScatterMessage, ReceivedHistogramMessage and ReceivedPanelMessage (linked-charts/update.ts:24-25; comparison tests). 'No h.submodel at fe2cb8f9' is right for apps/web only: the promo comparison example did use h.submodel (fe2cb8f9 apps/promo/src/examples/comparison/view.ts:4, 36). INFERRED benefit: in linked-charts the panels are linked, so the parent must update on each inspection anyway; isolation would help only unlinked panels.",
+      "evidence": [
+        "apps/web/src/ui/plot-panel/effect-ui.ts:38-73",
+        "apps/web/src/apps/linked-charts/update.ts:24-25",
+        "git grep submodel fe2cb8f9 -- apps/web/src apps/promo/src"
+      ]
+    },
+    {
+      "id": "charts-8",
+      "verdict": "confirmed",
+      "corrections": "VERIFIED for what I opened: module caches for compiled geometry and histograms (charts.ts:61-70), mounts that take a string key (mount.ts:46-62), a WebGL layer under acquireRelease inside Mount.makeStream (mount.ts:91-121), and the same Model when the nearest row is unchanged (update.ts:59-62). I did not open foldkit-viz/src/effect-ui/plot.ts or Mount.ts, so the adapter half of the claim is unchecked. The one exception on this page is the histogram memo of charts-6.",
+      "evidence": [
+        "apps/web/src/apps/explore/charts.ts:58-70",
+        "apps/web/src/apps/explore/mount.ts:44-62, 88-122",
+        "apps/web/src/apps/explore/update.ts:46-67",
+        "apps/web/src/apps/explore/view.ts:60-92"
+      ]
+    }
+  ],
+  "original_leads": [
+    {
+      "label": "L1",
+      "verdict": "confirmed",
+      "note": "VERIFIED. Four h.lazy calls take a boolean first argument and share the instance's cache, which is keyed by the first argument alone. The first call of a render keeps the entry; each later call with the same boolean is rebuilt every render and never stored. The real board shows 2 such misses per render, one small button each. FoldKit had a separate createLazy slot per site, so this is new with the port, and trivial in cost.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:2628, 3156, 3430, 3657",
+        "node_modules/effect/src/ui/View.ts:2266-2291",
+        "git show fe2cb8f9:apps/zloz-team/src/editor/main.ts:2394, 2434, 2619, 2743",
+        "rerun: probes/teams-board-lazy-and-rebuild-counts.ts (control: 10 misses with a shared key, 0 with distinct keys)"
+      ]
+    },
+    {
+      "label": "L3",
+      "verdict": "confirmed",
+      "note": "VERIFIED. explore/view.ts had createLazy around the histogram keyed on [h, model.brushed, brush], with a comment saying why; the port calls plotChart inline. The arguments keep their references across hovers, so one h.lazy restores it. The saving (a 48-bar chart per hover change) is estimated, not measured.",
+      "evidence": [
+        "git show fe2cb8f9:apps/web/src/apps/explore/view.ts:17-22, 94",
+        "apps/web/src/apps/explore/view.ts:84-92",
+        "apps/web/src/apps/explore/update.ts:46-67"
+      ]
+    },
+    {
+      "label": "L5",
+      "verdict": "partly",
+      "note": "The facts are VERIFIED and wider than stated. Teams' Model declares editor, historyReview, svg and frame as Schema.Unknown and casts them (main.ts:154, 178, 201, 212, 238, 2348); its most frequent message, ObservedEditorInput, carries event: Schema.Unknown (main.ts:279). zloz-demo has 24 Unknown fields in the editor Model and the whole group-workbench state as fromJsonString(Unknown). The stated consequence is only partly supported: in 4.2.0 the Model schema is read by story rules and by replay (decode and equivalence). I found no read on the production update or render path, and did not check hydration or logging.",
+      "evidence": [
+        "apps/zloz-team/src/editor/main.ts:154, 178, 201, 212, 238, 279, 2348",
+        "apps/zloz-demo/src/group-workbench/main.ts:108-112",
+        "apps/zloz-demo/src/editor/model.ts:325-332 (24 Schema.Unknown in the file)",
+        "node_modules/effect/src/ui/internal/storyRules.ts:51, 121, 145-146",
+        "node_modules/effect/src/ui/internal/replay.ts:306-327"
+      ]
+    }
+  ],
+  "missed": [
+    "A canvas child component would skip the canvas on hover moves as well as on typing. New probe probes/teams-canvas-child-keeps-inner-lazies.ts: with the editor passed as a prop, a hover-shaped change (new object, same graph reference, fresh empty past/future as bridge.ts:98 produces) gives parent=1, child=0, and the child's 100 inner h.lazy entries survive parent-only renders (0 row calls), where one outer h.lazy gives 100. Control: a real canvas change re-runs the child. This contradicts the reader's 'does not help pointer moves' for hover; it stays true for drags.",
+    "In linked-charts every panel message produces a new parent Model, even when the panel returned the same Model (apps/web/src/apps/linked-charts/fold.ts:21-22, 44-45; update.ts:24-25). Each forwarded pointer move therefore re-renders both charts, and each render runs plotTables for both panels uncached (apps/web/src/ui/plot-panel/presentation.ts:93-97). Not measured; data is small.",
+    "The qualification route, which the spike names as the performance fixture, builds four policy closures per call when protected (apps/zloz-demo/src/qualification/main.ts:41-49, 60, 98), so it has the same plan-cache miss as the demo's locked path. Probe charts1-group-plan-cache-policy-identity.ts: the view-side plan costs 118.9 ms per frame at 1,000 nodes with per-call closures against 0.02 ms with stable ones.",
+    "dataset-explorer used FoldKit's query helper before the port (fe2cb8f9 packages/dataset-explorer/src/query.ts:4, `define` from 'foldkit/experimental/query'). The port wrote the cache by hand and kept the data in the Model, against upstream's 'never in the Model' (ai-docs 04_data/LLMS.md:3-4). CLAUDE.md still calls it the shared KeyedQuery example.",
+    "Most of a Teams no-op render is our own view code, not the renderer: in my rerun 5.3 of 8.3 ms per hover message was view building, which includes resolveConnectionList over every edge and a fresh surface options object with new policy and render closures on each call (apps/zloz-team/src/editor/main.ts:2523-2570). Renderer-side tuning is capped at the remaining 3 ms, so the lever is not calling the view (same Model, or a child whose props are equal).",
+    "Measurement notes: reader timings reproduce in order but not in size on this shared machine (hover 8.3 vs 7.2, drag 10.9 vs 7.7, unmemoised assessment panel 8.1 vs 5.6 ms). The assessment probe prints 6,003 option elements created at mount, not 2,001."
+  ]
+}

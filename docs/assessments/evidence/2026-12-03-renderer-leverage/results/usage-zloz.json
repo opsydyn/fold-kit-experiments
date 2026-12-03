@@ -1,0 +1,353 @@
+{
+  "area": "How packages/foldkit-zloz renders, read from source",
+  "summary": "Zloz's native view is plain functions of `h` over one host-owned EditorState: no component, Atom or `h.id`. Its four `h.lazy` sites are keyed correctly (a unique string per surface, node and port) and the reducer shares structure, so the memos hit. What is rebuilt each frame is the per-node wrapper and every edge: edges have no memo, and a node move clears routes, so each edge is re-resolved with linear node lookups. `groupSurfaceV3` has no `h.lazy` and no culling. One thing was lost against FoldKit: the opt-in whole-layer and body caches that skipped node work on camera-only renders. Input uses native listeners, so the host's pointermove coalescing does not apply. Whole-node memo and per-node components were already measured and rejected in the repo's own spikes, for sound reasons (host callbacks, API break). Culling is the lever, and Teams has it on.",
+  "answers": [
+    {
+      "question": "1. What does a consumer call, with what arguments, and what tree comes back? Only functions that take h?",
+      "answer": "VERIFIED. `graphSurface(h, editor, options)`: the host component's `Html.H<Message>`, the EditorState held in the host Model, and options (`id`, `label`, `onInput`, plus optional callbacks returning `View.Content<Message>` or messages). It returns one `div.zloz-ui-surface` builder carrying `.onMount(Mount.map(surfaceInput(), onInput))`, with background, `.zloz-ui-world` (edge svg, node divs, overlays, labels, controls), toolbars and context panel. The package has only view functions and four Mount definitions. A grep of src for `Component.make`, `Component.child`, `Html.component`, `Atom.`, `onEmit` and `h.id(` found nothing. `groupSurfaceV3(h, model, options)` is a second, separate surface function.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui.ts:157-217 (options), 227-231 (signature), 425-575 (returned tree), 462 (mount)",
+        "packages/foldkit-zloz/src/effect-ui-input.ts:8-31",
+        "packages/foldkit-zloz/src/effect-ui-group.ts:288-293",
+        "packages/foldkit-zloz/package.json exports: ., ./effect-ui, ./effect-ui.css, ./browser, ./coupling"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "2. h.lazy call sites and arguments; per-node versus shared; leads L2 and L7",
+      "answer": "VERIFIED. Four sites, each with a module-level function and a first argument that is a JSON string unique per surface, kind, node (and port): no key is shared. notationView: node, architecture, selected, selecting, plus host-wide notationLabels and notationParts. nodeTitle: id, label, flags, reason strings, class, style, content. socketButton: node id, port object, anchor x/y, end, label, target, active, reason, custom class, style and content. widthButton: id, label, descriptionId. L2 CONFIRMED: line 210 spreads a new object whenever a group header resolves (resolveHeader returns a fresh object), so that title never hits. L7 CONFIRMED as fact (no `h.id`; README asks for a document-unique id), but it is a non-issue.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:91-100, 198-215, 210, 257-273",
+        "packages/foldkit-zloz/src/effect-ui-ports.ts:132-150",
+        "packages/foldkit-zloz/src/effect-ui-resize.ts:41-47",
+        "node_modules/effect/src/ui/View.ts:2258-2289 (key is args[0], === on every arg)",
+        "packages/foldkit-zloz/README.md:809"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "3. What sits outside the memoised functions per node, and which per-frame inputs do they read?",
+      "answer": "VERIFIED. Outside any memo: the wrapper div (about 14 attributes and a new style object), the outline svg and its paths with nodeShapeGeometry recomputed, the collapse and more-actions buttons, shell body, note, group resize buttons and the port array. Read on every render: node position and size, `selectedNodes.includes`, `collapsedGroups.includes`, gesture (drop target, disabled), context, readOnly, the box-selection preview set, and the host callbacks nodeNote, policy, shell and port renderers, which run before the lazies. The viewport is not read per node: it is one transform on `.zloz-ui-world`. No hover state is read.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:86-138 (inputs and callbacks), 144, 152-253 (wrapper and unmemoised children)",
+        "packages/foldkit-zloz/src/effect-ui-ports.ts:119-131",
+        "packages/foldkit-zloz/src/effect-ui-resize.ts:53-60",
+        "packages/foldkit-zloz/src/effect-ui.ts:465-469, 492"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "4. Does the editor update preserve object identity for unchanged nodes, edges and ports?",
+      "answer": "VERIFIED: yes. `move()` maps `graph.nodes` and spreads only ids in the moving set. Other nodes, and the edges array through `...graph`, keep identity. The drag branch always moves from `gesture.before`, so unmoved nodes are the same objects on every frame, and a moved node keeps its ports, label and architecture references. The same state is returned when nothing changed. Costs beside it: routes are cleared on every move, and the whole graph is validated per move. One view-side exception: a collapsed group gets a new node object on each render.",
+      "evidence": [
+        "packages/foldkit-zloz/src/editor.ts:423-442 (move), 1474 (move from gesture.before), 1493-1497 (same state or new graph with routes: [])",
+        "packages/foldkit-zloz/src/graph.ts:214-262 (validation walked per move)",
+        "packages/foldkit-zloz/src/group-presentation.ts:19-24"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "5. How does viewport culling decide what to draw, and what does deciding cost per frame?",
+      "answer": "VERIFIED. `viewportItems`, off by default. It returns the scene untouched when off or before the surface is measured. When on, it converts the surface rectangle plus 96 px overscan to world coordinates, pins selected, focused, context, connection and gesture nodes, then makes one pass over all visible nodes (a bounds Map and a rectangle test) and one pass over all edges (endpoint bounds, waypoint or route points, label box). All edges are kept when the host customises edge geometry or drawing. Cost is O(nodes + edges) per render with no spatial index, after `presentVisibleGraph`, another O(N + E) pass. On record: 40 ms to 5 ms per frame at 1,000 nodes.",
+      "evidence": [
+        "packages/foldkit-zloz/src/viewport-culling.ts:21-112 (32 early return, 33-41 bounds, 43-55 pins, 57-63 nodes, 64-110 edges)",
+        "packages/foldkit-zloz/src/effect-ui.ts:238, 255-261",
+        "packages/foldkit-zloz/README.md:1109-1124",
+        "docs/spikes/zloz-drag-frame.md (Results table)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "6. How are edges routed and drawn, and what is recomputed when one node moves?",
+      "answer": "VERIFIED. For every edge left after culling, each render calls `resolveEdgeGeometry`: a cached route polyline when `editor.routes` has one, otherwise `edgeEndpoints`, which scans `graph.nodes` twice with `find`. `edgeStroke` then builds g > g > path plus a transparent hit path. There is no `h.lazy` on edges, and `selectedEdges.includes` runs per edge. When one node moves, the update clears all routes, so every drawn edge, not only the moved node's, goes through the linear lookup and is rebuilt. Layout routing (ELK, force) happens outside the view, in optional packages. INFERRED: the lookup makes unculled edge work O(edges x nodes).",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui.ts:254, 285-312, 486",
+        "packages/foldkit-zloz/src/edge-geometry.ts:33-66",
+        "packages/foldkit-zloz/src/geometry.ts:245-277 (find at 250-251)",
+        "packages/foldkit-zloz/src/effect-ui-edges.ts:30-81",
+        "packages/foldkit-zloz/src/editor.ts:1497"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "7. How is DOM measurement done, how does it feed back into the Model, and does the 4.2.0 mount ordering change affect it?",
+      "answer": "VERIFIED: `surfaceInput` is a stream mount with empty args. Options reach the binder as data-flow-* attributes read at event time. Measurement is a hidden probe keyed by request id: its mount waits for fonts, finds targets under the parent scope, takes one ResizeObserver batch and maps it to a host message carrying requestId, revision and renderKey. Both use start args only, so the ordering of updated args cannot affect them. Only `edgeLabelFocus` reads `changes`, and it focuses an input its own render creates. INFERRED: it therefore relies on the post-commit delivery that Mount.ts documents for 4.2.0. PR #11197 itself was not read.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-input.ts:8-18",
+        "packages/foldkit-zloz/src/input.ts:215 (dataset read at event time)",
+        "packages/foldkit-zloz/src/effect-ui-measurement.ts:32-54, 57-73",
+        "packages/foldkit-zloz/src/box-measurement-mount.ts:36-100",
+        "packages/foldkit-zloz/src/effect-ui-edge-editing.ts:42-57",
+        "node_modules/effect/src/ui/Mount.ts:391-407, 577-578"
+      ],
+      "certainty": "inferred"
+    },
+    {
+      "question": "8. What does the public API promise, and what changes for consumers with (a) whole-node memo, (b) nodes as child components?",
+      "answer": "VERIFIED promise: the host owns editor state, document, viewport and policies, and \"Effect UI retains keyed controls and memoizes eligible artwork in the component\". (a) INFERRED: the signature stays, but semantics change. nodeNote, policy and shell callbacks run on every render today, and Teams' callbacks close over host state (geometrySaving, teamId, failedIconAssets), so memoised output could go stale. That is a behavioural break unless limited to the callback-free path, as FoldKit's `canRetainBodies` was. (b) INFERRED: breaking. `graphSurface` would stop being a function of the host's `h`, and callbacks returning `View.Content<M>` or `(id) => M` would have to become props, events and slots.",
+      "evidence": [
+        "packages/foldkit-zloz/README.md:32-36, 808-810, 822",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:51-76, 86, 119-138",
+        "apps/zloz-team/src/editor/main.ts:2554-2579",
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts lines 1779-1786",
+        "docs/spikes/zloz-drag-frame.md (\"Why not memoise the node view\")"
+      ],
+      "certainty": "inferred"
+    },
+    {
+      "question": "9. Which design constraints are written down, and where?",
+      "answer": "VERIFIED. ADR 0003: the graph owns identity, positions and JSON data; the editor session owns selection, viewport, gestures and bounded undo; \"DOM resources are scoped to Mount; no DOM refs or layout-engine instances enter the Model\"; one drag is one undo transaction; collaboration deferred. ADR 0004: \"The host owns Model and messages. The pure core owns graph validation, transactions, geometry rules, connection policy, history\", with no FoldKit, browser or styling dependency in the core, plus the retention decisions. README repeats host ownership. Two spikes record the decisions against per-node Atoms and against memoising the node view. The package description reads \"Model-owned graph editing and optional Effect UI views\".",
+      "evidence": [
+        "docs/adr/0003-foldkit-flow-and-optional-layout.md:26-38",
+        "docs/adr/0004-composable-flow-presentation.md:33-40, 896-912",
+        "packages/foldkit-zloz/README.md:34-35, 808-810",
+        "docs/spikes/per-node-atoms.md:3-8",
+        "docs/spikes/zloz-drag-frame.md:7-8",
+        "packages/foldkit-zloz/package.json (description)"
+      ],
+      "certainty": "verified"
+    },
+    {
+      "question": "10. Pointer handling during a drag: element-level pointermove (coalesced) or document/window listeners? What does it mean for renders per frame?",
+      "answer": "VERIFIED: neither host-delegated nor document-level. `bindInput` attaches native listeners directly on the surface element and uses pointer capture. Window listeners exist only for the release fallback and blur. src has no `.on('pointer...')` or `capturePointer`, so the host's per-frame pointermove coalescing does not apply. Each native pointermove emits one PointerMoved through a Queue-backed mount stream, so update and one microtask render run per delivered event, not per frame. Only auto-pan is frame-driven. INFERRED: a drag frame pays the view more than once only if the browser delivers several pointermoves per frame. That was not measured.",
+      "evidence": [
+        "packages/foldkit-zloz/src/input.ts:266-269 (listen), 511-528 (pointermove), 322-460 (setPointerCapture), 588 and 954 (window listeners), 212-224 (auto-pan rAF)",
+        "packages/foldkit-zloz/src/effect-ui-input.ts:12-15",
+        "node_modules/effect/src/ui/html/BrowserHost.ts:74-76",
+        "grep of packages/foldkit-zloz/src for .on('pointer and capturePointer: no match"
+      ],
+      "certainty": "verified"
+    }
+  ],
+  "leads": [
+    {
+      "id": "zloz-edges-rebuilt-every-frame",
+      "title": "Edges have no memo, and a node move forces a linear node lookup for every drawn edge",
+      "kind": "missed opportunity",
+      "claim": "graphSurface builds four elements per drawn edge (g, g, path, hit path) on every render with no h.lazy. Each node-move event sets routes to [], so every drawn edge resolves its endpoints with two graph.nodes.find scans, including edges that touch no moved node.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui.ts:285-312",
+        "packages/foldkit-zloz/src/effect-ui-edges.ts:67-80",
+        "packages/foldkit-zloz/src/geometry.ts:250-251",
+        "packages/foldkit-zloz/src/editor.ts:1497",
+        "docs/spikes/zloz-drag-frame.md: edges 21% of an unculled 1,000-node frame, node views 26%"
+      ],
+      "benefit": "An id-to-node Map built once per render removes the scans with no API change. h.lazy per edge (key, edge, source node, target node, route, selected) would rebuild only edges touching moved nodes. Like nodes, it is safe only when the host passes no edgeGeometry, renderEdge or edgeAppearance closure. It matters zoomed out or without culling; with culling the edge count is already small.",
+      "impact": "medium",
+      "effort": "M",
+      "how_verified": "Read the view, geometry and reducer source; the share is from the repo's recorded profile, not re-measured on 4.2.0.",
+      "confidence": "medium"
+    },
+    {
+      "id": "zloz-group-surface-no-memo-no-culling",
+      "title": "groupSurfaceV3 has neither h.lazy nor viewport culling",
+      "kind": "missed opportunity",
+      "claim": "effect-ui-group.ts contains no h.lazy call and imports neither nodeView nor viewportItems. groupSurfaceV3 maps every visible node through its own groupNode and every visible edge through edgeGeometry on each render, and builds a fresh EdgeSelected message per edge.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-group.ts:1-26 (imports), 205, 288-300, 380-423",
+        "apps/zloz-demo/src/qualification/main.ts:92",
+        "apps/zloz-demo/src/group-workbench/main.ts:1201",
+        "docs/spikes/zloz-drag-frame.md: \"this surface draws every node on each frame\"; 267 ms per frame in Chromium at 1,000 nodes after the planner fix"
+      ],
+      "benefit": "Giving this surface the culling option and the lazies graphSurface already has would cut its view and render share. The recorded profile says the planner still dominates this route (141 ms of reducer and transient graph at 1,000 nodes), so the renderer is not the first thing to fix there.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "Grep and line reads of effect-ui-group.ts; figures from the spike write-up.",
+      "confidence": "medium"
+    },
+    {
+      "id": "zloz-whole-layer-retention-dropped",
+      "title": "FoldKit adapter's whole-layer and body caches have no Effect UI counterpart",
+      "kind": "regression from FoldKit",
+      "claim": "At 388008b3 the FoldKit adapter offered nodeViewCache (one createLazy slot reusing the whole node and port layer on camera-only renders, keyed on state.graph identity) and nodeBodyCache. The Effect UI adapter calls nodeView for every mounted node on every render, including pan frames where graph identity is unchanged.",
+      "evidence": [
+        "git show 388008b3:packages/foldkit-zloz/src/foldkit.ts lines 398-401, 1779-1810",
+        "git show 388008b3:packages/foldkit-zloz/src/node-body-cache.ts",
+        "git show 388008b3:packages/foldkit-zloz/README.md lines 2247-2262",
+        "packages/foldkit-zloz/src/effect-ui.ts:492",
+        "packages/foldkit-zloz/src/editor.ts:1383-1388 (pan keeps graph)",
+        "packages/foldkit-zloz/README.md:822"
+      ],
+      "benefit": "One h.lazy over the node layer on the callback-free path would skip about five wrapper elements per node on camera-only renders and on unrelated host Model changes. It is narrow: the FoldKit cache was opt-in and fell back for custom shells and policies, which Teams uses, and Teams has culling on.",
+      "impact": "low",
+      "effort": "M",
+      "how_verified": "Read the pre-migration adapter in git and the current view; no timing taken.",
+      "confidence": "medium"
+    },
+    {
+      "id": "zloz-pointermove-not-coalesced",
+      "title": "Drag input bypasses the host's per-frame pointermove coalescing",
+      "kind": "missed opportunity",
+      "claim": "The surface binds pointermove with element.addEventListener inside a Mount stream and emits one PointerMoved per native event. No element-level .on('pointermove') exists in the package, so update plus one render runs per delivered event.",
+      "evidence": [
+        "packages/foldkit-zloz/src/input.ts:266-269, 511-528",
+        "packages/foldkit-zloz/src/effect-ui-input.ts:8-18",
+        "node_modules/effect/src/ui/html/BrowserHost.ts:74-76"
+      ],
+      "benefit": "If a browser or device delivers more than one pointermove per frame, keeping only the latest per animation frame in the binder (auto-pan already works per frame, input.ts:212-224) would cap a drag at one view per frame. The size of the gain is unknown until event rates are measured in a browser.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read input.ts and the mount; grep for .on('pointer and capturePointer returned nothing. No browser measurement.",
+      "confidence": "low"
+    },
+    {
+      "id": "zloz-L2-group-header-title-miss",
+      "title": "L2 confirmed: title memo cannot hit for an expanded group with a header",
+      "kind": "defect",
+      "claim": "effect-ui-nodes.ts:210 passes `{ ...shell?.title?.style, ...header }` to h.lazy(nodeTitle, ...) whenever resolveHeader returns a value, and resolveHeader builds a new object on each call, so the === comparison fails on every render for those groups.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:140, 209-210, 257-273",
+        "node_modules/effect/src/ui/View.ts:2217-2226, 2269",
+        "grep of apps/*/src for `groupHeader:` returned no match"
+      ],
+      "benefit": "Passing the header's position and size as primitive arguments would let the title hit. It only bites hosts that pass groupHeader, and no app in this repo does, so the cost today is nil here and small for outside consumers. A host shell that returns a fresh title.style or unmemoised title.content misses the same way.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the call site, resolveHeader and the h.lazy implementation; grepped the apps for groupHeader.",
+      "confidence": "high"
+    },
+    {
+      "id": "zloz-lazy-keys-and-sharing-sound",
+      "title": "The four memo sites are keyed correctly and the reducer shares structure",
+      "kind": "already good",
+      "claim": "Every h.lazy first argument in the package is a JSON string unique per surface, kind, node and port; the functions are module-level; unmoved nodes keep identity across drag frames because move() maps from gesture.before; Teams' renderPort returns only strings, so its socket memo hits.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:93, 200",
+        "packages/foldkit-zloz/src/effect-ui-ports.ts:134",
+        "packages/foldkit-zloz/src/effect-ui-resize.ts:43",
+        "packages/foldkit-zloz/src/editor.ts:423-442, 1474",
+        "apps/zloz-team/src/editor/main.ts:2563-2566",
+        "Established probe: 4,000 lazy calls, 0 misses per frame at 1,000 nodes"
+      ],
+      "benefit": "Nothing to change. The boolean-key problem of L1 and the shared-first-argument trap do not occur inside the package.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read all four call sites, the h.lazy implementation and the reducer's move path.",
+      "confidence": "high"
+    },
+    {
+      "id": "zloz-whole-node-memo-or-components",
+      "title": "Whole-node memo and per-node components were measured and rejected, and the reasons hold in source",
+      "kind": "non-issue",
+      "claim": "nodeView reads the whole editor and runs host callbacks (nodeNote, policy, shell and port renderers) on every render, and Teams builds those callbacks from its own state, so a memo or a component boundary around the node needs a new public promise that callbacks depend on nothing else.",
+      "evidence": [
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:78-138",
+        "apps/zloz-team/src/editor/main.ts:2554-2575",
+        "docs/spikes/zloz-drag-frame.md: node views about 0.5 ms of a 5 ms culled frame",
+        "docs/spikes/per-node-atoms.md:3-8"
+      ],
+      "benefit": "Ruling it out: with culling the saving is about a tenth of the frame, and either change breaks consumers or silently freezes their callbacks.",
+      "impact": "low",
+      "effort": "L",
+      "how_verified": "Read nodeView, the Teams call site and both spike write-ups.",
+      "confidence": "high"
+    },
+    {
+      "id": "zloz-L7-host-supplied-id",
+      "title": "L7: not calling h.id is correct for a view function",
+      "kind": "non-issue",
+      "claim": "h.id derives from the component instance's path, so two graphSurface calls in one host component would get the same id unless the host passed a key anyway. The host id also feeds the lazy cache keys, the SVG marker id and the data-flow-surface attribute.",
+      "evidence": [
+        "node_modules/effect/src/ui/View.ts:2111-2114, 2296-2299",
+        "packages/foldkit-zloz/src/effect-ui.ts:282, 426-433, 477",
+        "packages/foldkit-zloz/src/effect-ui-nodes.ts:93, 200",
+        "packages/foldkit-zloz/README.md:809"
+      ],
+      "benefit": "Ruling it out: h.id(name, options.id) would only add uniqueness across two instances of the same host component, and would change the `${id}-surface` DOM id hosts can target.",
+      "impact": "low",
+      "effort": "S",
+      "how_verified": "Read the h.id implementation and doc comment, and every use of the surface id in the view.",
+      "confidence": "medium"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "graphSurface node drag, 100 nodes, no culling, test host",
+      "variant": "on record (docs/spikes/zloz-drag-frame.md, Effect UI snapshot 6679263)",
+      "metric": "time per frame",
+      "value": "5 ms",
+      "note": "Not re-measured. Run command has no production condition, so it probably includes dev checks."
+    },
+    {
+      "case": "graphSurface node drag, 1,000 nodes, no culling, test host",
+      "variant": "on record (zloz-drag-frame.md)",
+      "metric": "time per frame",
+      "value": "40 ms",
+      "note": "Profile shares: node views 26%, edge strokes and geometry 21%, renderer compare 10%, reducer 3%."
+    },
+    {
+      "case": "graphSurface node drag, 1,000 nodes, culling on, 1440 by 900",
+      "variant": "on record (zloz-drag-frame.md)",
+      "metric": "time per frame",
+      "value": "5 ms",
+      "note": "Node views about a tenth of the frame, around 0.5 ms."
+    },
+    {
+      "case": "Group workbench (groupSurfaceV3) drag, 1,000 nodes",
+      "variant": "on record, before and after the planner fix",
+      "metric": "reducer and transient graph per frame",
+      "value": "870 ms before, 141 ms after",
+      "note": "100 nodes: 95 ms before, 15 ms after."
+    },
+    {
+      "case": "Group workbench drag in Chromium, built demo on 0.11.2",
+      "variant": "on record (zloz-drag-frame.md)",
+      "metric": "median frame",
+      "value": "50 ms at 100 nodes, 267 ms at 1,000 nodes",
+      "note": "One machine; 30 frames at 100 nodes, 8 at 1,000."
+    },
+    {
+      "case": "h.lazy call sites in the package",
+      "variant": "counted from source",
+      "metric": "call sites",
+      "value": "4 on the graphSurface path (notation, title, socket, width button); 0 in groupSurfaceV3; 0 on edges",
+      "note": "grep of src/effect-ui*.ts"
+    },
+    {
+      "case": "Elements built per drawn edge per render",
+      "variant": "counted from source",
+      "metric": "elements",
+      "value": "4 (g, g, path, hit path), none memoised",
+      "note": "effect-ui-edges.ts:67-80, default artwork"
+    }
+  ],
+  "not_worth_it": [
+    {
+      "what": "A child component per node, or an Atom family per node",
+      "why": "Breaking for every consumer: graphSurface is a function of the host's h and its callbacks return the host's View.Content and messages. The repo's own spike rejected it, and the established numbers put a component per row (0.4 ms per 1,000) no better than a whole-row h.lazy (0.3 ms)."
+    },
+    {
+      "what": "Memoising the whole node inside graphSurface",
+      "why": "Host callbacks (nodeNote, policy, shells, ports) run live each render and Teams' close over host state. A memo would freeze them unless the API gained a purity promise. With culling the node views are about 0.5 ms of a 5 ms frame."
+    },
+    {
+      "what": "Bound children (Component.child, childMany) for nodes",
+      "why": "Upstream warns against binding the rows of a long list; all would init with the parent and rebuild host nodes on placement."
+    },
+    {
+      "what": "Replacing the native input binder with delegated element-level handlers to get host coalescing",
+      "why": "bindInput is the portable ./browser contract and needs capture, non-passive wheel and window fallbacks. If event rates turn out to matter, a per-frame latest-only step inside the binder is far smaller."
+    },
+    {
+      "what": "Moving surface options from data-flow-* attributes to Mount args and `changes`",
+      "why": "The binder reads the dataset at event time, so it is always current and stays framework-neutral. Mount args would add nothing measurable."
+    },
+    {
+      "what": "Using h.id for the surface id",
+      "why": "It does not separate two surfaces in one component, and the host id already keys the memos and the SVG marker."
+    },
+    {
+      "what": "Optimising the reducer's per-move graph validation as a renderer matter",
+      "why": "The recorded profile puts the reducer at 3% of an unculled 1,000-node frame."
+    }
+  ],
+  "open_questions": [
+    "How many pointermove events per animation frame reach the surface listener in real browsers and devices? Not measured, so the cost of bypassing host coalescing is unknown.",
+    "The recorded spike timings are on snapshot 6679263 and were run with plain `bun experiments/...` (zloz-drag-frame.md:143-144), so they probably include effect/ui's dev tree walk. The node and edge shares were not re-measured on 4.2.0 with the production condition.",
+    "Whether the established 9,002-element probe fixture had any edges. If not, the edge cost is absent from the 4.2.0 counts.",
+    "How the group workbench's remaining frame (267 ms in Chromium against 141 ms of reducer at 1,000 nodes) splits between view, renderer and browser layout.",
+    "Whether the arguments Teams passes to its own h.lazy(drawTitle, ...) (hotspot, the icon-failure handler) are identity-stable. If not, its node title content misses and so does the package's nodeTitle memo. This is in the app, outside this area.",
+    "Whether portAnchor's normalised x and y for nodes with an `appearance` are bit-stable while the node moves (geometry.ts:75-81). If not, the dragged node's socket memos miss, a small cost limited to moved nodes.",
+    "PR #11197 was not read directly. The answer on mount ordering rests on the 4.2.0 Mount.ts documentation."
+  ]
+}

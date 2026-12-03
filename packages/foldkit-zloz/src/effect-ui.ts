@@ -22,7 +22,12 @@ import {
 import { contextMapLabel, type ZlozContextMapLabelOptions } from './effect-ui-context-map';
 import { contextMenu, type NativeContextMenuOptions } from './effect-ui-context-menu';
 import { edgeLabel, edgeToolbar, type NativeEdgeEditing } from './effect-ui-edge-editing';
-import { connectionStroke, edgeStroke, type NativeEdgePresentation } from './effect-ui-edges';
+import {
+  connectionStroke,
+  edgeStroke,
+  plainEdgeStroke,
+  type NativeEdgePresentation,
+} from './effect-ui-edges';
 import {
   anchorControls,
   anchorGuides,
@@ -301,15 +306,21 @@ export function graphSurface<Message>(
         : null;
     const position = geometry.labelPosition;
     const selected = editor.selectedEdges.includes(edge.id);
-    const path = edgeStroke(
-      h,
-      edge,
-      geometry,
-      selected,
-      relationship && relationship.direction !== 'directed' ? '' : `url(#${marker})`,
-      relationship,
-      options,
-    );
+    const markerEnd =
+      relationship && relationship.direction !== 'directed' ? '' : `url(#${marker})`;
+    // An edge the host does not draw or style is redrawn only when the edge, its geometry
+    // or its selection changes. Edges are most of what an unculled board builds per frame.
+    const path =
+      relationship || options.renderEdge || options.edgeAppearance
+        ? edgeStroke(h, edge, geometry, selected, markerEnd, relationship, options)
+        : h.lazy(
+            plainEdgeStroke,
+            JSON.stringify([id, 'edge', edge.id]),
+            edge,
+            geometry,
+            selected,
+            markerEnd,
+          );
     const selectionDisabledReason = options.edgeEditing
       ? (policy?.canSelectEdge?.(stored, editor.graph) ?? undefined)
       : undefined;

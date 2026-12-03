@@ -55,29 +55,47 @@ export function edgeStroke<M>(
       ? artwork
       : relationship
         ? contextMapConnector(h, context, relationship)
-        : path()
-            .attr('data-flow-edge-stroke', edge.id)
-            .attr('d', geometry.path)
-            .attr('fill', 'none')
-            .attr('stroke', context.stroke)
-            .attr('stroke-width', context.strokeWidth)
-            .attr('stroke-dasharray', context.dashArray === 'none' ? undefined : context.dashArray)
-            .attr('marker-end', markerEnd || undefined)
+        : // One `attrs` call: each `attr` copies the builder, and this runs for every edge.
+          path()
+            .attrs({
+              'data-flow-edge-stroke': edge.id,
+              d: geometry.path,
+              fill: 'none',
+              stroke: context.stroke,
+              'stroke-width': context.strokeWidth,
+              'stroke-dasharray': context.dashArray === 'none' ? undefined : context.dashArray,
+              'marker-end': markerEnd || undefined,
+            })
             .children();
-  return new Html.Element<M>('g')
-    .key(`edge:${edge.id}`)
-    .children(
-      new Html.Element<M>('g').style({ pointerEvents: 'none' }).children(decoration),
-      path()
-        .attr('data-flow-edge', edge.id)
-        .attr('data-selected', String(selected))
-        .attr('d', geometry.path)
-        .attr('fill', 'none')
-        .attr('stroke', 'transparent')
-        .attr('stroke-width', edgeHitWidth(appearance?.hitWidth))
-        .style({ pointerEvents: 'stroke', cursor: 'pointer' })
-        .children(),
-    );
+  return new Html.Element<M>('g').key(`edge:${edge.id}`).children(
+    new Html.Element<M>('g').style({ pointerEvents: 'none' }).children(decoration),
+    path()
+      .attrs({
+        'data-flow-edge': edge.id,
+        'data-selected': String(selected),
+        d: geometry.path,
+        fill: 'none',
+        stroke: 'transparent',
+        'stroke-width': edgeHitWidth(appearance?.hitWidth),
+      })
+      .style({ pointerEvents: 'stroke', cursor: 'pointer' })
+      .children(),
+  );
+}
+
+/**
+ * An edge with the built-in artwork, in the shape `h.lazy` calls: nothing a host supplies
+ * reaches it, so it is the same drawing whenever its arguments are the same.
+ */
+export function plainEdgeStroke<M>(
+  h: Html.H<M>,
+  _cacheKey: string,
+  edge: ZlozEdge,
+  geometry: ZlozEdgeGeometry,
+  selected: boolean,
+  markerEnd: string,
+) {
+  return edgeStroke(h, edge, geometry, selected, markerEnd, null, {});
 }
 
 export function connectionStroke<M>(

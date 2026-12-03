@@ -151,22 +151,25 @@ export function nodeView<Message>(
   );
   return (
     h.div
-      .attrs(dataAttributes)
+      // One `attrs` call: each `attr` copies the builder, and this runs for every node.
+      .attrs({
+        ...dataAttributes,
+        'data-flow-node': node.id,
+        'data-flow-x': String(node.position.x),
+        'data-flow-y': String(node.position.y),
+        'data-flow-group': group ? node.id : undefined,
+        'data-flow-group-drop-target': dropTarget ? '' : undefined,
+        'data-node-kind': node.kind,
+        'data-flow-group-collapsed': group ? String(collapsed) : undefined,
+        'data-notation': architecture?.family,
+        [prefix ? `data-${prefix}-${group ? 'group' : 'node'}` : 'data-node-id']: node.id,
+        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Read the canonical authored geometry.
+        'data-node-outline': outline?.shape,
+        'data-selection-preview': selecting ? 'true' : undefined,
+        'data-flow-selection-preview': selecting ? 'true' : undefined,
+      })
       .key(node.id)
       .class('zloz-ui-node', shell?.className)
-      .attr('data-flow-node', node.id)
-      .attr('data-flow-x', String(node.position.x))
-      .attr('data-flow-y', String(node.position.y))
-      .attr('data-flow-group', group ? node.id : undefined)
-      .attr('data-flow-group-drop-target', dropTarget ? '' : undefined)
-      .attr('data-node-kind', node.kind)
-      .attr('data-flow-group-collapsed', group ? String(collapsed) : undefined)
-      .attr('data-notation', architecture?.family)
-      .attr(prefix ? `data-${prefix}-${group ? 'group' : 'node'}` : 'data-node-id', node.id)
-      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Read the canonical authored geometry.
-      .attr('data-node-outline', outline?.shape)
-      .attr('data-selection-preview', selecting ? 'true' : undefined)
-      .attr('data-flow-selection-preview', selecting ? 'true' : undefined)
       .style({
         ...shell?.style,
         left: `${node.position.x}px`,

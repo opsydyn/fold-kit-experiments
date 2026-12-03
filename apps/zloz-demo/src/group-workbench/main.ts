@@ -482,15 +482,17 @@ function ready(id: string, document?: ZlozModelDocumentV3): ReadyState {
 function working(state: ReadyState): ZlozModelDocumentV3 {
   return captureModelDocumentV3({ ...state.catalogue, snapshot: state.workbench.editor.document });
 }
+// The workbench keeps one plan for a gesture and reuses it while the policy's entries are
+// the same functions. Built on each call, they never were, and the plan ran twice a frame.
+const lockedPolicy: ZlozGroupEditorPolicyV3 = {
+  canMoveNode: (node) =>
+    node.id === 'service' ? 'The service is pinned by the current workshop policy.' : null,
+  canEditPort: () => 'The published interface is protected.',
+  canReconnect: () => 'Published connections are protected.',
+};
+const openPolicy: ZlozGroupEditorPolicyV3 = {};
 function policy(state: ReadyState): ZlozGroupEditorPolicyV3 {
-  return state.locked
-    ? {
-        canMoveNode: (node) =>
-          node.id === 'service' ? 'The service is pinned by the current workshop policy.' : null,
-        canEditPort: () => 'The published interface is protected.',
-        canReconnect: () => 'Published connections are protected.',
-      }
-    : {};
+  return state.locked ? lockedPolicy : openPolicy;
 }
 type GroupUpdate = { model: Model; commands?: readonly Command.Command<Message>[] };
 

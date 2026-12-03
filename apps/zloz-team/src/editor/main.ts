@@ -2410,7 +2410,14 @@ function aggregateView(h: Html.H<Message>, graph: ZlozGraph, selectedId: string 
   return aggregateViewContent(h, projectAggregate(graph, selectedId));
 }
 
-const iconPickerToggleView = (h: Html.H<Message>, open: boolean, disabled: boolean) =>
+// `h.lazy` keeps one entry for each first argument, so every memo here leads with its own
+// name: two calls that led with the same boolean lost the second one's entry.
+const iconPickerToggleView = (
+  h: Html.H<Message>,
+  _key: 'icon-picker-toggle',
+  open: boolean,
+  disabled: boolean,
+) =>
   h.button
     .attr('type', 'button')
     .disabled(disabled)
@@ -2447,7 +2454,29 @@ function layoutGhosts(h: Html.H<Message>, state: EditorState, preview: Layout.Pr
   });
 }
 
-function overviewToggleView(h: Html.H<Message>, open: boolean, enabled: boolean) {
+/**
+ * The assessment panel behind a memo. Closed, it lists one option for every relationship,
+ * and without the memo each board render rebuilt them all.
+ */
+function assessmentPanel(
+  h: Html.H<Message>,
+  _key: 'assessment',
+  assessment: Assessment.Model,
+  room: Model['room'],
+  frame: Parameters<typeof Assessment.view>[1]['frame'],
+  editable: boolean,
+  graphPending: boolean,
+) {
+  return Assessment.view(assessment, { room, frame, editable, graphPending }, h, (message) =>
+    Message.GotAssessmentMessage({ room, message }),
+  );
+}
+function overviewToggleView(
+  h: Html.H<Message>,
+  _key: 'overview-toggle',
+  open: boolean,
+  enabled: boolean,
+) {
   return h.button
     .id('board-overview-toggle')
     .attr('type', 'button')
@@ -2629,7 +2658,7 @@ function canvasView(
                 : [],
           ),
         ),
-      h.lazy(overviewToggleView, minimap != null, canShowOverview),
+      h.lazy(overviewToggleView, 'overview-toggle', minimap != null, canShowOverview),
       h.div
         .id('board-overview')
         .class('board-popover-content', 'board-overview')
@@ -2755,7 +2784,7 @@ function sourceExportLauncherView(h: Html.H<Message>, kind: SourceExport.Kind, a
     .children(`Export ${SourceExport.label(kind)}`);
 }
 
-function svgLauncherView(h: Html.H<Message>, available: boolean) {
+function svgLauncherView(h: Html.H<Message>, _key: 'svg-launcher', available: boolean) {
   return h.button
     .id('board-svg-open')
     .class('svg-launcher')
@@ -2985,6 +3014,7 @@ function commandBarView(
 
 function boardControlsView(
   h: Html.H<Message>,
+  _key: 'board-controls',
   toolsOpen: boolean,
   inspectorOpen: boolean,
   findOpen: boolean,
@@ -3159,6 +3189,7 @@ export function view(model: Model, h: Html.H<Message>) {
             ),
             h.lazy(
               boardControlsView,
+              'board-controls',
               toolsOpen,
               inspectorOpen,
               findOpen,
@@ -3431,7 +3462,7 @@ export function view(model: Model, h: Html.H<Message>) {
                     .children(teamIcon(h, 'download-simple'), 'Export confirmed diagram'),
                   h.lazy(sourceExportLauncherView, 'mermaid', exportDocument !== undefined),
                   h.lazy(sourceExportLauncherView, 'likec4', exportDocument !== undefined),
-                  h.lazy(svgLauncherView, exportDocument !== undefined),
+                  h.lazy(svgLauncherView, 'svg-launcher', exportDocument !== undefined),
                   h.p.class('role-label').children(`Your role · ${model.role}`),
                 ]
               : [],
@@ -3660,6 +3691,7 @@ export function view(model: Model, h: Html.H<Message>) {
                                         ? [
                                             h.lazy(
                                               iconPickerToggleView,
+                                              'icon-picker-toggle',
                                               model.icons.open,
                                               disabled,
                                             ),
@@ -3711,19 +3743,14 @@ export function view(model: Model, h: Html.H<Message>) {
                                   .id('assessment-inspector')
                                   .attr('tabindex', String(-1))
                                   .children(
-                                    Assessment.view(
+                                    h.lazy(
+                                      assessmentPanel,
+                                      'assessment',
                                       model.assessment,
-                                      {
-                                        room: model.room,
-                                        frame: state.confirmed,
-                                        editable:
-                                          model.role !== 'viewer' &&
-                                          model.connection._tag !== 'Denied',
-                                        graphPending: waiting,
-                                      },
-                                      h,
-                                      (message) =>
-                                        Message.GotAssessmentMessage({ room: model.room, message }),
+                                      model.room,
+                                      state.confirmed,
+                                      model.role !== 'viewer' && model.connection._tag !== 'Denied',
+                                      waiting,
                                     ),
                                   ),
                                 h.div

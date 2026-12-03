@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 
 import { createOperationDocument, decideOperation } from '@opsydyn/foldkit-zloz';
+import { surfaceInput } from '@opsydyn/foldkit-zloz/effect-ui';
 import { Effect, Schema } from 'effect';
 import { BrowserHost, Html } from 'effect/ui/html';
+import { HtmlScene } from 'effect/ui/html/testing';
 import { Window } from 'happy-dom';
 
 import { init, Message, update, view } from '../src/editor/main';
@@ -166,5 +168,13 @@ test.each(['owner', 'viewer'] as const)(
     });
     const scoped = Effect.scoped(checkReuse);
     await Effect.runPromise(scoped);
+    // Upstream's own check: render the same state twice and name any `h.lazy` call that
+    // rebuilt, with its reason. It caught two memos keyed on the same boolean.
+    const namedReuse = Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(fixture, {});
+      scene.expectMount(surfaceInput({})).expectLazyReused();
+    });
+    const namedScoped = Effect.scoped(namedReuse);
+    await Effect.runPromise(namedScoped);
   },
 );

@@ -92,13 +92,13 @@ for previous package and import mappings.
 
 ## Message naming
 
-| Prefix                   | When                                 | Example              |
-| ------------------------ | ------------------------------------ | -------------------- |
-| `Clicked*`               | User interaction                     | `ClickedNext`        |
-| `Got*`                   | Submodel result                      | `GotCarouselMessage` |
-| `Settled*`               | Asynchronous result (Result-wrapped) | `SettledSlides`      |
-| `Succeeded*` / `Failed*` | Two-branch Command result            | `SucceededFetch`     |
-| `Completed*`             | Fire-and-forget                      | `CompletedNavigate`  |
+| Prefix                   | When                                 | Example                |
+| ------------------------ | ------------------------------------ | ---------------------- |
+| `Clicked*`               | User interaction                     | `ClickedNext`          |
+| `Got*`                   | A sub-reducer's message              | `GotAssessmentMessage` |
+| `Settled*`               | Asynchronous result (Result-wrapped) | `SettledSlides`        |
+| `Succeeded*` / `Failed*` | Two-branch Command result            | `SucceededFetch`       |
+| `Completed*`             | Fire-and-forget                      | `CompletedNavigate`    |
 
 Messages are **past-tense facts** about what happened. Never imperative.
 

@@ -41,7 +41,7 @@ it until the renderer has a stable release.
 | Workspace                       | Path                             | Purpose                                                   |
 | ------------------------------- | -------------------------------- | --------------------------------------------------------- |
 | `@opsydyn/effect-three-samples` | `packages/effect-three-samples/` | effect-three samples shared by `apps/web` and three-promo |
-| `@opsydyn/dataset-explorer`     | `packages/dataset-explorer/`     | Shared KeyedQuery example                                 |
+| `@opsydyn/dataset-explorer`     | `packages/dataset-explorer/`     | Shared dataset explorer, with a hand-written fetch cache  |
 | `@opsydyn/foldkit-dash`         | `packages/foldkit-dash/`         | Agent-first static dashboards CLI (ADR 0109)              |
 | `@opsydyn/foldkit-phosphor`     | `packages/foldkit-phosphor/`     | Parent-builder Phosphor SVG rendering, static compiler    |
 | `@opsydyn/foldkit-viz-py`       | `packages/foldkit-viz-py/`       | foldkit-viz as a Jupyter anywidget                        |
@@ -179,13 +179,16 @@ for previous package and import mappings.
 
 ## Message naming conventions
 
-| Prefix                   | Use case                                       | Example              |
-| ------------------------ | ---------------------------------------------- | -------------------- |
-| `Clicked*`               | Button/interactive press                       | `ClickedNext`        |
-| `Got*`                   | Submodel result via Submodel pattern           | `GotCarouselMessage` |
-| `Settled*`               | Asynchronous command result (carries `Result`) | `SettledSlides`      |
-| `Succeeded*` / `Failed*` | Two-message Command result                     | `SucceededFetchUser` |
-| `Completed*`             | Fire-and-forget acknowledgment                 | `CompletedNavigate`  |
+| Prefix                   | Use case                                       | Example                |
+| ------------------------ | ---------------------------------------------- | ---------------------- |
+| `Clicked*`               | Button/interactive press                       | `ClickedNext`          |
+| `Got*`                   | A sub-reducer's message inside one component   | `GotAssessmentMessage` |
+| `Settled*`               | Asynchronous command result (carries `Result`) | `SettledSlides`        |
+| `Succeeded*` / `Failed*` | Two-message Command result                     | `SucceededFetchUser`   |
+| `Completed*`             | Fire-and-forget acknowledgment                 | `CompletedNavigate`    |
+
+`Got*` wraps the messages of a sub-reducer that lives in the same component. A child
+component has no such wrapper: its parent sees only the events it emits.
 
 Keep result handling in the update and use a discriminated state for loading,
 success, and failure. See the [shared architecture rules](AGENTS.md#effect-ui-architecture-rules).

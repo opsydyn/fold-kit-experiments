@@ -12979,5 +12979,45 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 47060310306,
+    "attempt": 1,
+    "commit": "e717c78d5b9f959ea10493854047fbad70e8fd33",
+    "startedAt": "2026-12-03T07:43:40Z",
+    "reportSha256": "e28125a6c79b149f2e7bab92747a03cb251bcd1dca1c1b3ef855164df4e7bc3b",
+    "entries": [
+      {
+        "id": "1a4c875711aed83562dccf4c",
+        "file": "src/apps/explore/view.ts",
+        "fn": "renderHistogram",
+        "genre": "FnValue",
+        "line": 37,
+        "outcome": "missed"
+      },
+      {
+        "id": "70904a6fdb5cf9431ad7384d",
+        "file": "src/apps/explore/view.ts",
+        "fn": "renderHistogram",
+        "genre": "FnValue",
+        "line": 37,
+        "outcome": "missed"
+      },
+      {
+        "id": "da7df0a769d711c7d42e7ae0",
+        "file": "src/apps/explore/view.ts",
+        "fn": "renderHistogram",
+        "genre": "FnValue",
+        "line": 37,
+        "outcome": "missed"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

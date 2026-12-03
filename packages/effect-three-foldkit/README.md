@@ -8,7 +8,7 @@ An Effect UI adapter for [`@opsydyn/effect-three`](../effect-three/README.md). D
 npm install @opsydyn/effect-three-foldkit @opsydyn/effect-three effect@4.2.0 three
 ```
 
-From `0.7.0` the adapter is built for Effect UI, against the snapshot in the command. For a FoldKit runtime, pin `0.6.4` and use its documentation.
+From `0.8.0` the adapter is built for Effect UI inside `effect`, as `effect/ui`, and needs Effect `4.2`. For a FoldKit runtime, pin `0.6.4` and use its documentation.
 
 ## Use it
 

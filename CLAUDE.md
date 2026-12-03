@@ -26,8 +26,8 @@ group is a `linked-versions` group in `release-please-config.json`, so one bump 
 four and rewrites the adapters' peer on the core. **Merging a release pull request
 publishes to npm's `latest`**: `astro-foldkit` and `foldkit-viz` directly, and the
 foldkit-zloz four through the zloz release train, which the release starts by itself.
-Only the effect-three four wait for a `publish.yml` dispatch, core first. From `0.11.1`,
-`1.0.0` and `0.7.0` these lines are the Effect UI builds. See the
+Only the effect-three four wait for a `publish.yml` dispatch, core first. From `0.12.0`,
+`2.0.0` and `0.8.0` these lines are built for `effect/ui` on Effect 4.2. See the
 [migration guide](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for the release status.
 
 `@opsydyn/astro-effect-ui` ([`packages/astro-effect-ui`](packages/astro-effect-ui/README.md))

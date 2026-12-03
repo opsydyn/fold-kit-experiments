@@ -294,7 +294,7 @@
     },
     "packages/astro-effect-ui": {
       "name": "@opsydyn/astro-effect-ui",
-      "version": "1.0.0-next.4",
+      "version": "1.0.0-next.6",
       "dependencies": {
         "astro": "catalog:",
         "effect": "catalog:",
@@ -313,7 +313,7 @@
       "name": "@opsydyn/astro-foldkit",
       "version": "1.2.3",
       "dependencies": {
-        "@opsydyn/astro-effect-ui": "1.0.0-next.4",
+        "@opsydyn/astro-effect-ui": "1.0.0-next.6",
       },
       "devDependencies": {
         "@types/node": "^22.0.0",
@@ -536,7 +536,7 @@
         "vitest": "^5.0.5",
       },
       "peerDependencies": {
-        "@opsydyn/effect-three": ">=0.6.4 <0.8.0",
+        "@opsydyn/effect-three": ">=0.6.4 <0.9.0",
         "effect": "~4.2.0",
       },
       "optionalPeers": [

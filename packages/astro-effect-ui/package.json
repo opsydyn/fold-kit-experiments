@@ -1,6 +1,6 @@
 {
   "name": "@opsydyn/astro-effect-ui",
-  "version": "1.0.0-next.4",
+  "version": "1.0.0-next.6",
   "private": true,
   "type": "module",
   "exports": {

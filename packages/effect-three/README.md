@@ -170,6 +170,9 @@ version. The public surface is what the API reports in `etc/` record, checked in
 change that breaks it bumps the minor version (0.1 to 0.2); additions and fixes bump the
 patch.
 
+`0.8.0` moves the Effect UI adapter to `effect/ui` on Effect `4.2`. The core, Rapier and
+troika packages have the same API as `0.7.x`.
+
 ## Limits
 
 - **WebXR on `WebGPURenderer`** is wired but untested: the headset emulator the tests use

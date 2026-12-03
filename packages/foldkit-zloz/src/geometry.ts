@@ -241,14 +241,35 @@ export function groupBoundaryPoint(group: ZlozNode, toward: Point): Point {
   return { x: center.x + dx / (2 * distance), y: center.y + dy / (2 * distance) };
 }
 
+const nodeIndexes = new WeakMap<readonly ZlozNode[], ReadonlyMap<string, ZlozNode>>();
+
+/**
+ * A graph's nodes by id, built once for each nodes array. Every drawn edge looks up both of
+ * its endpoints on every render, and a scan of the array for each made that quadratic.
+ */
+function nodesById(graph: ZlozGraph): ReadonlyMap<string, ZlozNode> {
+  const known = nodeIndexes.get(graph.nodes);
+  if (known) return known;
+  const index = new Map<string, ZlozNode>();
+  // The first node wins for a repeated id, as a scan of the array would have it.
+  for (const node of graph.nodes) if (!index.has(node.id)) index.set(node.id, node);
+  nodeIndexes.set(graph.nodes, index);
+  return index;
+}
+
+/** The two nodes an edge joins, when the graph has both. */
+export function edgeNodes(graph: ZlozGraph, edge: ZlozEdge) {
+  const index = nodesById(graph);
+  return { source: index.get(edge.source.node), target: index.get(edge.target.node) };
+}
+
 /** Canonical port or projected collapsed-group boundary anchors in world coordinates. */
 export function edgeEndpoints(
   graph: ZlozGraph,
   edge: ZlozEdge,
   groups?: Readonly<{ source: ZlozNode | undefined; target: ZlozNode | undefined }>,
 ) {
-  const source = graph.nodes.find((node) => node.id === edge.source.node);
-  const target = graph.nodes.find((node) => node.id === edge.target.node);
+  const { source, target } = edgeNodes(graph, edge);
   if (!source || !target) throw new ZlozError('invalid-graph', `Missing endpoint for ${edge.id}`);
   const sourceAnchor = groups?.source
     ? nodeCenter(groups.source)

@@ -213,8 +213,10 @@ export function makeClientRenderer(runtime: AnyClientRuntime = {}) {
         };
         island.addEventListener('astro:unmount', onUnmount, { once: true });
       } else {
-        // An island kept across a navigation was given new props. A root's props are
-        // fixed once it starts, so the component is rebuilt and its Model starts over.
+        // An island kept across a navigation was given new props. The component is rebuilt
+        // and its Model starts over. Effect UI's root has `setProps`, which would keep the
+        // Model, but an island with slots captures its props in the wrapper, so both paths
+        // would need it. No island here is kept with changing props.
         run = current.run.then(async (last) => {
           await last.ready.catch(() => undefined);
           await last.dispose();

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-rapier-v0.7.1...effect-three-rapier-v0.8.0) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **effect-three-rapier:** Synchronize effect-three versions
+
 ## [0.7.1](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-rapier-v0.7.0...effect-three-rapier-v0.7.1) (2026-11-30)
 
 ### Miscellaneous Chores

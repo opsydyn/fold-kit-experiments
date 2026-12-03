@@ -8,7 +8,7 @@ Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz a
 
 ## Release baseline
 
-- From 2 December the monorepo is on Effect `4.2.0`, with Effect UI imported as `effect/ui` and no separate UI pin. The apps install the `1.0.0-next.5` archives, the first built on it. The entries below describe the baseline before that.
+- From 2 December the monorepo is on Effect `4.2.0`, with Effect UI imported as `effect/ui` and no separate UI pin. `1.0.0-next.5` was the first train built on it; from 3 December the apps install the `1.0.0-next.6` archives, which add the Złóż edge memo. The entries below describe the baseline before that.
 - The maintained monorepo has moved to Effect UI. Main pins UI, Kit and DevTools to `6679263`, with Effect and its companion packages at `4.1.6`. Maintained apps consume published Opsydyn `1.0.0-next.4` artifacts through the Bun catalog, built on the same snapshot. The standalone Astro renderer owns Astro integration and declares Effect UI as a peer. Evaluate Effect `4.1.7` as a separate dependency change. [Catalog](package.json) · [Snapshot commit](https://github.com/Effect-TS/ui/commit/6679263b0b1ee6560c71656d39a2ae559b06a27c) · [Effect 4.1.7](https://github.com/Effect-TS/effect/releases/tag/effect%404.1.7)
 - Earlier baselines: `1b89db4` with `1.0.0-next.3` artifacts, and before it `77dcd92` with `1.0.0-next.1`. [Assessed catalog](https://github.com/opsydyn/fold-kit-experiments/blob/a7971c09f1a4ee245481b6371981e6e9613a38e5/package.json)
 

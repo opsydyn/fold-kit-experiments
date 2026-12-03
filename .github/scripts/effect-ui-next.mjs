@@ -186,7 +186,8 @@ async function prepare(sourceSha, directory) {
 }
 
 async function verifyRegistry(item, read, controlSha) {
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  // Ten minutes. npm has taken more than four to show an attestation it had accepted.
+  for (let attempt = 0; attempt < 120; attempt += 1) {
     const metadata = await read();
     const url = metadata?.dist.attestations?.url;
     if (url) {

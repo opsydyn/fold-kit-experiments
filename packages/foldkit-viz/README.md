@@ -65,15 +65,15 @@ Set `x.format` or `y.format` with a serialisable number, percent, unit, or date/
 
 ## Effect UI compatibility
 
-From `1.0.0` the UI adapters are built for Effect UI. Effect UI is part of
-`effect` from 4.2, as `effect/ui`, so Viz needs only Effect beside it:
+From `2.0.0` the UI adapters are built for Effect UI inside `effect`. Effect UI is part
+of `effect` from 4.2, as `effect/ui`, so Viz needs only Effect beside it:
 
 ```sh
 npm install @opsydyn/foldkit-viz effect@4.2.0
 ```
 
-Releases before this one were built against snapshots of the separate `@effect/ui`
-package and do not work with `effect/ui`. `1.0.0` listens for `mouseenter` to inspect a
+The `1.x` releases were built against snapshots of the separate `@effect/ui` package and
+do not work with `effect/ui`. `1.0.0` listens for `mouseenter` to inspect a
 mark, and later releases listen for `pointerenter`. The
 [migration guide](../../docs/assessments/2026-11-26-effect-ui-1.0-migration.md) has the
 earlier package names.

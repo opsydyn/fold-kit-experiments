@@ -13,8 +13,9 @@ verifies registry archives and provenance before advancing to the next package.
 
 ## Install
 
-From `0.11.1` the package is built for Effect UI. `0.11.0` and earlier are the FoldKit
-builds: pin `0.11.0` to stay on FoldKit.
+From `0.12.0` the native view is built for Effect UI inside `effect`, as `effect/ui`, and
+needs Effect `4.2`. `0.11.1` and `0.11.2` were built for the separate `@effect/ui` package.
+`0.11.0` and earlier are the FoldKit builds: pin `0.11.0` to stay on FoldKit.
 
 ```sh
 npm install @opsydyn/foldkit-zloz

@@ -324,7 +324,8 @@ export async function waitForCI(
 }
 
 async function verifyFromRegistry(candidate, metadata, sourceSha) {
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  // Ten minutes. npm has taken more than four to show an attestation it had accepted.
+  for (let attempt = 0; attempt < 120; attempt += 1) {
     const bytes = await registryRequest(metadata.dist.tarball, fetch, pause, true);
     const attestations = metadata.dist.attestations?.url
       ? await registryRequest(metadata.dist.attestations.url)

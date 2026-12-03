@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'bun:test';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { access, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -105,7 +105,28 @@ describe('Astro page rendering smoke', () => {
   });
 
   it('renders native Effect UI islands in prebuilt pages and request SSR', async () => {
-    await execFileAsync('bun', ['run', 'build'], { cwd: webDir, maxBuffer });
+    // `bun test` sets NODE_ENV to "test" and a child inherits it. Astro leaves a set value
+    // alone, and Vite then bundles effect/ui's development module, with its checks after
+    // every render. Build as a deploy does.
+    await execFileAsync('bun', ['run', 'build'], {
+      cwd: webDir,
+      maxBuffer,
+      env: { ...process.env, NODE_ENV: 'production' },
+    });
+    const chunks = path.join(webDir, 'dist', 'client', '_astro');
+    const development = (
+      await Promise.all(
+        (await readdir(chunks))
+          .filter((name) => name.endsWith('.js'))
+          .map(async (name) =>
+            // A message only effect/ui's development module holds.
+            (await readFile(path.join(chunks, name), 'utf8')).includes('two siblings share the key')
+              ? [name]
+              : [],
+          ),
+      )
+    ).flat();
+    expect(development).toEqual([]);
 
     expect(await fileExists(path.join(webDir, 'dist', 'client', 'index.html'))).toBe(false);
     expect(

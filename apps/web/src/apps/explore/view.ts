@@ -28,6 +28,22 @@ const readout = (h: Html.H<Message>, model: Model) => {
 const button = (h: Html.H<Message>, label: string, message: Message) =>
   h.button.class(styles.button).attr('type', 'button').on('click', message).children(label);
 
+const renderHistogram = (
+  h: Html.H<Message>,
+  _key: 'histogram',
+  brushed: Model['brushed'],
+  brushPixels: Model['brushPixels'],
+) =>
+  plotChart(h, histogram(brushed), {
+    overlay:
+      brushPixels === null
+        ? {}
+        : {
+            brush: { x0: brushPixels[0], x1: brushPixels[1] },
+            color: '#e8a33c',
+          },
+  });
+
 export const view = (h: Html.H<Message>, model: Model) => {
   // A GPU brush updates the mounted layer without repainting the axes canvas.
   const gpu = model.points === 'gpu';
@@ -81,15 +97,8 @@ export const view = (h: Html.H<Message>, model: Model) => {
         .class(styles.surface)
         .attr('data-explore', 'histogram')
         .children(
-          plotChart(h, histogram(model.brushed), {
-            overlay:
-              brushPixels === null
-                ? {}
-                : {
-                    brush: { x0: brushPixels[0], x1: brushPixels[1] },
-                    color: '#e8a33c',
-                  },
-          }),
+          // A hover changes neither argument, so hover renders reuse the histogram's nodes.
+          h.lazy(renderHistogram, 'histogram', model.brushed, brushPixels),
         ),
     );
 };

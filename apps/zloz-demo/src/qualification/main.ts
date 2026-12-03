@@ -38,15 +38,15 @@ export const init = (props: Readonly<{ count: 100 | 1000; nested: boolean }>) =>
     protected: false,
   }),
 });
-const policy = (protectedModel: boolean) =>
-  protectedModel
-    ? {
-        canMoveNode: () => 'Qualification policy protects movement.',
-        canResizeNode: () => 'Qualification policy protects size.',
-        canEditPort: () => 'Qualification policy protects anchors.',
-        canReconnect: () => 'Qualification policy protects reconnection.',
-      }
-    : {};
+// One object each, so the workbench's plan for a gesture is reused: see the group workbench.
+const protectedPolicy = {
+  canMoveNode: () => 'Qualification policy protects movement.',
+  canResizeNode: () => 'Qualification policy protects size.',
+  canEditPort: () => 'Qualification policy protects anchors.',
+  canReconnect: () => 'Qualification policy protects reconnection.',
+};
+const openPolicy = {};
+const policy = (protectedModel: boolean) => (protectedModel ? protectedPolicy : openPolicy);
 export function update(model: Model, message: Message) {
   // SAFETY: Only the typed initializer/package controller constructs this in-memory model.
   const workbench = model.workbench as ZlozGroupWorkbenchV3;

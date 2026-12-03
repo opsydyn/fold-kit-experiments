@@ -243,7 +243,7 @@ const program = Effect.gen(function* () {
 
   const frames = Array.from({ length: FRAMES }, (_, i) => i + 1);
   yield* scenario('ObservedTick (update returns the same Model)', [
-    Message.ObservedTick({ room: current.room }),
+    Message.ObservedTick({ room: current.room, pointer: null }),
   ]);
   yield* scenario(
     'ChangedLabel: Model changes, nothing visible reads it (baseline misses)',

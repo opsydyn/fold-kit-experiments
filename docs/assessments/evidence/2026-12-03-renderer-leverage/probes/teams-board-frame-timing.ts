@@ -135,7 +135,7 @@ const program = Effect.gen(function* () {
     });
   console.log({ nodes: NODES, edges: edges.length, build: process.env.NODE_ENV ?? 'see flag' });
   yield* measure('CONTROL ObservedTick (same Model, no render)', () =>
-    Message.ObservedTick({ room: current.room }),
+    Message.ObservedTick({ room: current.room, pointer: null }),
   );
   let n = 0;
   yield* measure('ChangedLabel (Model change the view does not show)', () =>

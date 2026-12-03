@@ -41,3 +41,36 @@ export function historyVisibility() {
     return Effect.acquireRelease(watch, Effect.sync);
   });
 }
+
+/**
+ * Every `milliseconds`, and once at the start: where the pointer last was over the surface,
+ * in the surface's own pixels, or null before it has been there. The position is kept here
+ * and not in a Model, so a pointer move over the canvas renders nothing.
+ */
+export function surfacePointerTicks(surfaceId: string, milliseconds: number) {
+  return Stream.callback<{ readonly x: number; readonly y: number } | null>((queue) => {
+    const watch = Effect.sync(() => {
+      const page = document;
+      let last: { readonly x: number; readonly y: number } | null = null;
+      const moved = (event: PointerEvent) => {
+        const surface = page.getElementById(surfaceId);
+        if (surface && event.target instanceof Node && surface.contains(event.target))
+          last = { x: event.clientX, y: event.clientY };
+      };
+      const sample = () => {
+        const surface = page.getElementById(surfaceId);
+        if (!surface || last === null) return Queue.offerUnsafe(queue, null);
+        const rect = surface.getBoundingClientRect();
+        return Queue.offerUnsafe(queue, { x: last.x - rect.left, y: last.y - rect.top });
+      };
+      page.addEventListener('pointermove', moved, { passive: true });
+      sample();
+      const timer = setInterval(sample, milliseconds);
+      return () => {
+        clearInterval(timer);
+        page.removeEventListener('pointermove', moved);
+      };
+    });
+    return Effect.acquireRelease(watch, Effect.sync);
+  });
+}

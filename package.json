@@ -89,12 +89,12 @@
         "typescript": "7.0.2"
       },
       "infra": {
-        "@alchemy.run/cloudflare": "2.0.0-beta.85",
-        "@alchemy.run/frontend-frameworks": "2.0.0-beta.85",
-        "alchemy": "2.0.0-beta.85",
-        "@alchemy.run/domain": "2.0.0-beta.85",
-        "@alchemy.run/better-auth": "2.0.0-beta.85",
-        "@alchemy.run/sql": "2.0.0-beta.85"
+        "@alchemy.run/cloudflare": "2.0.0-beta.88",
+        "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
+        "alchemy": "2.0.0-beta.88",
+        "@alchemy.run/domain": "2.0.0-beta.88",
+        "@alchemy.run/better-auth": "2.0.0-beta.88",
+        "@alchemy.run/sql": "2.0.0-beta.88"
       }
     }
   },

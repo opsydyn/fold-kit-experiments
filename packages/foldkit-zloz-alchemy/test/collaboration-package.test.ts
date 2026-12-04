@@ -33,8 +33,8 @@ test('packed adapter has portable declarations and executes recovery on Node and
       adapter,
       'effect@4.2.0',
       '@effect/platform-browser@4.2.0',
-      '@alchemy.run/domain@2.0.0-beta.85',
-      'alchemy@2.0.0-beta.85',
+      '@alchemy.run/domain@2.0.0-beta.88',
+      'alchemy@2.0.0-beta.88',
     ],
     {
       ...options,
@@ -94,7 +94,7 @@ await Effect.runPromise(Effect.gen(function* () {
   const frame = yield* runtime.frame(actor, target, {stream: initial.sourceStream, version: restored.sourceVersion});
   if (JSON.stringify(retried) !== JSON.stringify(authored) || frame?.assessments?.[0]?.revision !== 1 || frame.document.version !== 2) throw new Error('Packed assessment recovery failed');
   if (restored.status !== 'restored' || (yield* runtime.read(actor, target))?.graph.nodes[0]?.label !== 'Original') throw new Error('Packed recovery failed');
-}).pipe(Effect.provide(domain.model.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory))), Effect.scoped));
+}).pipe(Effect.provide(domain.model.layer(domain.handlers).pipe(Layer.provide(Domain.InMemory))), Effect.scoped));
 console.log('packed-zloz-adapter-ok');`;
   await writeFile(path.join(directory, 'consumer.mts'), source);
   await exec(

@@ -24,9 +24,8 @@ export interface AccessPolicy {
 export const qualification = (access: AccessPolicy) => {
   class TitleChanged extends Domain.Event('TitleChanged', { title: Schema.NonEmptyString }) {}
   class RenameProbe extends Domain.Command('RenameProbe', {
-    target: Schema.String,
     middleware: [Session],
-    input: { title: Schema.NonEmptyString },
+    input: { organizationId: Schema.String, title: Schema.NonEmptyString },
     events: [TitleChanged],
     rejects: [AccessDenied],
   }) {}
@@ -35,6 +34,7 @@ export const qualification = (access: AccessPolicy) => {
     state: Schema.Struct({ title: Schema.String }),
     initial: { title: 'Untitled' },
     commands: [RenameProbe],
+    keyOf: (command) => command.organizationId,
     decide: {
       RenameProbe: (_state, command, target) =>
         CurrentActor.pipe(
@@ -43,18 +43,30 @@ export const qualification = (access: AccessPolicy) => {
         ),
     },
     evolve: { TitleChanged: (_state, event) => ({ title: event.title }) },
-    read: {
-      middleware: [Session],
-      rejects: [AccessDenied],
-      validate: (request) =>
-        CurrentActor.pipe(Effect.flatMap((actor) => access.check(actor, request.key.id, false))),
-    },
   }) {}
-  class Qualification extends Domain.Model('ZlozQualification', { aggregates: [DiagramProbe] }) {}
+  // beta.88 serves no aggregate reads: clients read a view of it, guarded by its Layer.
+  class DiagramProbeTitle extends Domain.View('DiagramProbeTitle', {
+    from: [DiagramProbe],
+    key: DiagramProbe,
+    middleware: [Session],
+    rejects: [AccessDenied],
+    state: Schema.Struct({ title: Schema.String }),
+    initial: { title: 'Untitled' },
+    evolve: { TitleChanged: (_state, event) => ({ title: event.title }) },
+  }) {}
+  const handlers = DiagramProbeTitle.toLayer(
+    Effect.succeed((request) =>
+      CurrentActor.pipe(Effect.flatMap((actor) => access.check(actor, request.key.id, false))),
+    ),
+  );
+  class Qualification extends Domain.Model('ZlozQualification', {
+    aggregates: [DiagramProbe],
+    views: [DiagramProbeTitle],
+  }) {}
   class QualificationApi extends Domain.Api('ZlozQualificationApi', {
     model: Qualification,
     commands: ['RenameProbe'],
-    aggregates: ['DiagramProbe'],
+    views: ['DiagramProbeTitle'],
   }) {}
-  return { model: Qualification, api: QualificationApi };
+  return { model: Qualification, api: QualificationApi, handlers };
 };

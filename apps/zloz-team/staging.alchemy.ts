@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url';
 
 import * as Cloudflare from '@alchemy.run/cloudflare';
+import * as DomainCloudflare from '@alchemy.run/domain/Cloudflare';
 import ZlozServer from '@opsydyn/zloz-server/src/worker';
 import * as Alchemy from 'alchemy';
-import { Config, Effect, Redacted, Schema } from 'effect';
+import { Config, Effect, Layer, Redacted, Schema } from 'effect';
 
 import { questmancerWorker } from './tools/questmancer-worker';
 import { STAGING_HOST, STAGING_STACK, validateStagingConfiguration } from './tools/staging-config';
@@ -16,7 +17,7 @@ const configuredTeamId = (key: string) =>
 export default Alchemy.Stack(
   STAGING_STACK,
   {
-    providers: Cloudflare.providers(),
+    providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()),
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {

@@ -40,7 +40,7 @@ test('recovery is owner-authorized, version guarded, retry-bound and preserves t
         ? Effect.void
         : Effect.fail(new DiagramAccessDenied()),
   });
-  const layer = domain.model.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory));
+  const layer = domain.model.layer(domain.handlers).pipe(Layer.provide(Domain.InMemory));
   await Effect.runPromise(
     Effect.gen(function* () {
       yield* domain.initialize(owner, target, 'init', graph);
@@ -87,6 +87,6 @@ test('ordinary host authorization does not grant recovery when its dedicated hoo
     expect(restore._tag).toBe('Failure');
     expect((yield* domain.read(owner, target))?.version).toBe(0);
   });
-  const layer = domain.model.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory));
+  const layer = domain.model.layer(domain.handlers).pipe(Layer.provide(Domain.InMemory));
   await Effect.runPromise(program.pipe(Effect.provide(layer), Effect.scoped));
 });

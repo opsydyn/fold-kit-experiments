@@ -7,7 +7,7 @@ import { readInfrastructureSnapshot } from '../src/infrastructure';
 const snapshot = {
   format: 'foldkit-zloz-alchemy-infrastructure',
   version: 1,
-  source: { packageVersion: '2.0.0-beta.85', stack: 'Teams', stage: 'staging', revision: 'abc123' },
+  source: { packageVersion: '2.0.0-beta.88', stack: 'Teams', stage: 'staging', revision: 'abc123' },
   resources: [
     { id: 'Web', type: 'Cloudflare.Worker', action: 'update' },
     { id: 'Backend', type: 'Cloudflare.Worker', action: 'noop' },

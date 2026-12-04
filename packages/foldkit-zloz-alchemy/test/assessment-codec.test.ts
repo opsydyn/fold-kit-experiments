@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 
+import { createOperationDocument } from '@opsydyn/foldkit-zloz';
 import { Schema } from 'effect';
 
 import { CouplingAssessmentSchema, AssessmentRecordsSchema } from '../src/assessment';
+import { isDiagramFrame } from '../src/session';
 import fixture from './fixtures/assessment-v1.json';
 
 const codec = Schema.toCodecJson(CouplingAssessmentSchema);
@@ -108,4 +110,28 @@ test('JSON record codec retains unique-ID, count and UTF-8 size limits', () => {
     expect(() => encodeRecords(value)).toThrow();
     expect(() => decodeRecords(value)).toThrow();
   }
+});
+
+test('a stored frame refuses legacy assessments past the bounds, extension fields included', () => {
+  const records = Array.from({ length: 3 }, (_, index) => ({
+    revision: 1,
+    authoredBy: 'alice',
+    operationId: `assessment-${index}`,
+    assessment: {
+      ...structuredClone(fixture),
+      target: { ...fixture.target, relationshipId: `relationship-${index}` },
+    },
+  }));
+  const frame = (assessments: readonly unknown[]) => ({
+    target: { teamId: 'team', diagramId: 'diagram' },
+    sourceVersion: 3,
+    document: createOperationDocument({ nodes: [], edges: [] }),
+    coverage: [],
+    assessments,
+  });
+  expect(isDiagramFrame(frame(records))).toBe(true);
+  // A frame keeps unknown record fields, so they count toward the 1 MiB bound.
+  expect(isDiagramFrame(frame([{ ...records[0], extra: 'x' }, ...records.slice(1)]))).toBe(true);
+  expect(isDiagramFrame(frame([{ ...records[0], extra: '🙂'.repeat(300_000) }]))).toBe(false);
+  expect(isDiagramFrame(frame([...records, records[0]]))).toBe(false);
 });

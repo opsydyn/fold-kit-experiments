@@ -1,6 +1,6 @@
 {
   "name": "@opsydyn/astro-foldkit",
-  "version": "1.2.3",
+  "version": "2.0.0",
   "description": "Compatibility entry point for the standalone Astro Effect UI renderer.",
   "keywords": [
     "astro",

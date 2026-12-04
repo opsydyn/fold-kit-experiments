@@ -2,6 +2,16 @@
 
 All notable changes to `@opsydyn/foldkit-viz` are documented here.
 
+## [2.0.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-viz-v1.0.1...foldkit-viz-v2.0.0) (2026-12-03)
+
+### ⚠ BREAKING CHANGES
+
+- the packages need effect 4.2 and import Effect UI from effect/ui. A project on the separate @effect/ui package stays on the previous release.
+
+### Features
+
+- build for Effect UI inside effect, as effect/ui on Effect 4.2 ([#313](https://github.com/opsydyn/fold-kit-experiments/issues/313)) ([2019162](https://github.com/opsydyn/fold-kit-experiments/commit/20191621e813eaaf79eeee8e467d8d95a3cb49ef))
+
 ## [1.0.1](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-viz-v1.0.0...foldkit-viz-v1.0.1) (2026-11-30)
 
 ### Bug Fixes

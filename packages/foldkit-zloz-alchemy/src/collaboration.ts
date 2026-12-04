@@ -743,7 +743,8 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const target = Schema.decodeUnknownSync(Target)({ ...resource });
       yield* host.authorize(actor, target, false);
       const live = yield* DiagramLive;
-      return (yield* live.snapshot(Diagram.ref(targetKey(target)), { atLeast })).state;
+      const ref = Diagram.ref(targetKey(target));
+      return (yield* live.snapshot(ref, atLeast ? { atLeast } : {})).state;
     });
   }
 

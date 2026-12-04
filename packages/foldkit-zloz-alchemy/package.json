@@ -55,7 +55,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.collaboration.json",
+    "typecheck": "tsc --noEmit",
     "test": "bun run test:unit && bun run test:package",
     "test:unit": "bun run build && bun test ./test --path-ignore-patterns='**/*package.test.ts'",
     "test:package": "bun test ./test/package.test.ts ./test/collaboration-package.test.ts",

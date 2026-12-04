@@ -82,7 +82,10 @@ covered in `assessment.test.ts`) is what prevents it.
 
 ## Verified
 
-- Typecheck: `foldkit-zloz-alchemy` (both configs), `zloz-server`, `zloz-team`,
+- `tsconfig.collaboration.json` is gone: with the aggregate type failure fixed,
+  `collaboration.ts` and its tests typecheck and build under the package's strict
+  `exactOptionalPropertyTypes` config.
+- Typecheck: `foldkit-zloz-alchemy`, `zloz-server`, `zloz-team`,
   `infra/zloz`, `infra/tech-radar`.
 - Tests: `foldkit-zloz-alchemy` unit 54/54 and package 2/2. `zloz-server` 27/27. `zloz-team`
   253 pass and 3 skip, including `runtime.test.ts` against a local stack with real workerd.
@@ -93,5 +96,3 @@ covered in `assessment.test.ts`) is what prevents it.
 - **Staging data.** The first staging deploy moves the diagram objects into the new class.
   Upstream says not to schedule a command on a new aggregate for ten minutes before that
   upgrade. Take a checkpoint first.
-- `tsconfig.collaboration.json` exists only for the fixed aggregate type failure.
-  `collaboration.ts` now needs one change to pass under `exactOptionalPropertyTypes`.

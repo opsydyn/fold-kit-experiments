@@ -93,6 +93,12 @@ covered in `assessment.test.ts`) is what prevents it.
 
 ## Open
 
-- **Staging data.** The first staging deploy moves the diagram objects into the new class.
-  Upstream says not to schedule a command on a new aggregate for ten minutes before that
-  upgrade. Take a checkpoint first.
+- **Staging data.** The diagram objects on Teams staging are still in their beta.85
+  classes. Since the merge, every quick staging deploy has stopped with
+  `ZlozTeamServer has binding changes`, so nothing has moved yet. The move takes two
+  reviewed direct deploys at least 15 minutes apart, with checkpoints taken before and
+  compared after. See the
+  [beta.88 Domain move runbook](https://github.com/opsydyn/fold-kit-experiments/blob/main/apps/zloz-team/docs/staging-runbook.md#alchemy-beta88-domain-move-one-time).
+- **Receipt retention.** beta.88's Durable Object host deletes command receipts after 30
+  days by default, and `zloz-server` sets no `retention`. After 30 days an operation ID is
+  no longer recognised as a repeat. Decide whether that is long enough.

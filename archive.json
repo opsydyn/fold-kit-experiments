@@ -13593,6 +13593,46 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 47474837361,
+    "attempt": 1,
+    "commit": "174c656ec344032ae79b1ab92eba6a6bf7ea0c3a",
+    "startedAt": "2026-12-05T03:43:43Z",
+    "reportSha256": "8eb3bc3ca8cf2721925607054458db4306e4effa36ca48dbadc8089558b5f163",
+    "entries": [
+      {
+        "id": "2892ff12a0e7b25138905cb6",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "2d65796a5e350ff05626bfd3",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "3777141d46f6481b92978fb1",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/effect-three",
     "selected": 6,
     "budgetSkipped": 0,

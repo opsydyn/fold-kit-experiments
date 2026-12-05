@@ -11,6 +11,15 @@ import { Clock, Config, Effect, Layer, Option, Redacted, Schema, type Result } f
 import { HttpServerResponse, HttpServerRequest as HttpRequest } from 'effect/http';
 import { HttpServerRequest } from 'effect/http/HttpServerRequest';
 
+import {
+  agentMayAccess,
+  handleAgentGrantRequest,
+  isAgentActor,
+  type AgentActor,
+  resolveAgentToken,
+  touchAgentGrant,
+} from './agent-grants';
+import { agentMcpPath, handleAgentMcp } from './agent-mcp';
 import { Auth, AuthLive } from './auth';
 import { reviewWithClef } from './clef-review';
 import { AuthDb } from './database';
@@ -110,6 +119,13 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           simple: { limit: 5, period: 60 },
         })
       : undefined;
+    const agentAccess = yield* Config.Boolean('ZLOZ_AGENT_ACCESS').pipe(Config.withDefault(false));
+    const agentLimit = agentAccess
+      ? yield* Cloudflare.Workers.RateLimit('ZLOZ_AGENT_LIMIT', {
+          namespaceId: '2026120401',
+          simple: { limit: 60, period: 60 },
+        })
+      : undefined;
     const operatorToken = yield* Config.Redacted('ZLOZ_OPERATOR_TOKEN').pipe(
       Config.withDefault(Redacted.make('')),
     );
@@ -119,10 +135,23 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
     const database = yield* Cloudflare.D1.QueryDatabase(AuthDb);
     const iconBucket = yield* Cloudflare.R2.Bucket('ZlozTeamIcons');
     const icons = yield* Cloudflare.R2.ReadWriteBucket(iconBucket);
+    // ADR 0136: an agent actor is checked against its live grant and never edits.
+    const agentAllowed = (actor: AgentActor, organizationId: string, edit: boolean, now: number) =>
+      database.raw.pipe(
+        Effect.provide(RuntimeContext.phantom),
+        Effect.flatMap((db) =>
+          Effect.promise(() => agentMayAccess(db, actor, organizationId, edit, now)),
+        ),
+      );
     const access: AccessPolicy = {
       check: (actor, organizationId, edit) =>
         Effect.gen(function* () {
           const now = yield* Clock.currentTimeMillis;
+          if (isAgentActor(actor)) {
+            const allowed = agentAccess && (yield* agentAllowed(actor, organizationId, edit, now));
+            if (!allowed) return yield* new AccessDenied();
+            return;
+          }
           const membership = yield* database
             .prepare(`
         SELECT member.role FROM member
@@ -229,6 +258,62 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           return HttpServerResponse.fromWeb(
             yield* Effect.promise(() =>
               handleTeamRequest(web, db, native, origin, Redacted.value(operatorToken)),
+            ),
+          );
+        }
+        // ADR 0136: bearer grants only, cookies refused, Origin checked inside the handler.
+        if (url.pathname === agentMcpPath) {
+          const web = yield* HttpRequest.toWeb(request).pipe(Effect.orDie);
+          const db = yield* database.raw;
+          const execution = yield* Cloudflare.WorkerExecutionContext;
+          const now = yield* Clock.currentTimeMillis;
+          const presenceOf = (target: { teamId: string; diagramId: string }) =>
+            presence.getByName(canonicalOperationValue([target.teamId, target.diagramId]));
+          return HttpServerResponse.fromWeb(
+            yield* Effect.promise(() =>
+              handleAgentMcp(web, {
+                enabled: agentAccess,
+                origin,
+                resolve: (token) => resolveAgentToken(db, token, now),
+                admit: (grantId) =>
+                  agentLimit
+                    ? Effect.runPromise(
+                        agentLimit.limit({ key: `zloz-agent:${grantId}` }).pipe(
+                          Effect.map(({ success }) => success),
+                          Effect.provide(RuntimeContext.phantom),
+                        ),
+                      )
+                    : Promise.resolve(false),
+                touch: (grantId) => execution.raw.waitUntil(touchAgentGrant(db, grantId, now)),
+                diagrams: async (teamId) =>
+                  (
+                    await db
+                      .prepare(
+                        'SELECT diagramId AS id, name, updatedAt FROM diagramDirectory WHERE organizationId = ? ORDER BY updatedAt DESC LIMIT 100',
+                      )
+                      .bind(teamId)
+                      // oxlint-disable-next-line linteffect/no-raw-time-domain-field -- D1 boundary: the directory's existing epoch-millisecond recency column, not a canonical document clock.
+                      .all<{ id: string; name: string; updatedAt: number }>()
+                  ).results,
+                graph: (actor, target) =>
+                  Effect.runPromise(
+                    diagram.runtime.read(actor, target).pipe(
+                      Effect.map((document) => document?.graph ?? null),
+                      Effect.result,
+                    ),
+                  ).then((result) => {
+                    if (result._tag === 'Failure') throw result.failure;
+                    return result.success;
+                  }),
+                peers: (target) =>
+                  Effect.runPromise(
+                    presenceOf(target).peers().pipe(Effect.provide(RuntimeContext.phantom)),
+                  ),
+                heartbeat: (target, peer) =>
+                  Effect.runPromise(
+                    presenceOf(target).heartbeat(peer).pipe(Effect.provide(RuntimeContext.phantom)),
+                  ),
+              }),
             ),
           );
         }
@@ -378,6 +463,18 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
               handleTeamIcons(web, db, native, bucket).catch(() =>
                 Response.json({ error: 'IconServiceUnavailable' }, { status: 503 }),
               ),
+            ),
+          );
+        }
+        if (/^\/api\/zloz\/teams\/[^/]+\/agents(?:\/|$)/.test(url.pathname)) {
+          if (!agentAccess) return HttpServerResponse.empty({ status: 404 });
+          const web = yield* HttpRequest.toWeb(request).pipe(Effect.orDie);
+          const native = yield* auth.auth;
+          const db = yield* database.raw;
+          const now = yield* Clock.currentTimeMillis;
+          return HttpServerResponse.fromWeb(
+            yield* Effect.promise(() =>
+              handleAgentGrantRequest(web, db, native, `${origin}${agentMcpPath}`, now),
             ),
           );
         }

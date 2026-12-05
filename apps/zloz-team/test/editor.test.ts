@@ -538,6 +538,8 @@ test('failed presence refresh clears unverified peers without disabling graph ed
           connectionId: 'peer',
           actorId: 'peer-actor',
           name: 'Peer',
+          kind: 'person',
+          status: null,
           selection: ['a'],
           cursor: null,
           seenAt: 1,

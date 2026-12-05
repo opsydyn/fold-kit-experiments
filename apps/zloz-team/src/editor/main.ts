@@ -55,6 +55,7 @@ import { SharedBoardMotion } from '../board-motion';
 import { ahead, SharedBoardTitle } from '../board-title';
 import * as DiagramImport from '../likec4/board';
 import { requestLimit } from '../likec4/review';
+import { agentFocusBadges, peerLabel } from './agent-presence';
 import * as Assessment from './assessment';
 import { bridgeEvent, isAuthoredGesture } from './bridge';
 import {
@@ -152,10 +153,15 @@ const Room = Schema.Struct({
   actorId: Schema.String,
   generation: Schema.String,
 });
-const Peer = Schema.Struct({
+export const Peer = Schema.Struct({
   connectionId: Schema.String,
   actorId: Schema.String,
   name: Schema.String,
+  // ADR 0136: older servers send neither field; every such peer is a person.
+  kind: Schema.Literals(['person', 'agent']).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed('person' as const)),
+  ),
+  status: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   selection: Schema.Array(Schema.String),
   cursor: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
   seenAt: Schema.Number,
@@ -2613,6 +2619,18 @@ function canvasView(
       renderWorldOverlay: (_nodes, builder) =>
         builder.div.children(
           ...layoutGhosts(builder, state, layoutPreview),
+          ...agentFocusBadges(state.graph.nodes, peers).map((badge) =>
+            builder.div
+              .key(`agent-focus-${badge.nodeId}`)
+              .class('agent-focus')
+              .attr('data-agent-focus', badge.nodeId)
+              .style({
+                position: 'absolute',
+                left: `${badge.position.x}px`,
+                top: `${badge.position.y}px`,
+              })
+              .children(`◇ ${badge.names}`),
+          ),
           ...peers
             .filter((peer) => peer.connectionId !== generation && peer.cursor !== null)
             .map((peer) =>
@@ -3222,9 +3240,10 @@ export function view(model: Model, h: Html.H<Message>) {
                   .children(
                     model.peers.length
                       ? model.peers.map((peer) =>
-                          h.span.children(
-                            `${peer.name}${peer.connectionId === model.room.generation ? ' (you)' : ''}${peer.selection.length ? ` · ${peer.selection.length} selected` : ''}`,
-                          ),
+                          (peer.kind === 'agent'
+                            ? h.span.class('presence-agent')
+                            : h.span
+                          ).children(peerLabel(peer, peer.connectionId === model.room.generation)),
                         )
                       : [h.span.children('No teammates reported yet.')],
                   ),

@@ -15339,5 +15339,48 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "packages/foldkit-zloz-mermaid",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 47555966663,
+    "attempt": 1,
+    "commit": "b9e8ff5c7a670e390341852fe6c5d090e62eff91",
+    "startedAt": "2026-12-05T18:49:21Z",
+    "reportSha256": "9f9d566bceb4c47bf3515a75dbd6d5c6eb3ca395634311734b9807914876ac1c",
+    "entries": [
+      {
+        "id": "2fb829a8768dd7030195145e",
+        "file": "src/export-mermaid.ts",
+        "fn": "label",
+        "genre": "FnValue",
+        "line": 126,
+        "outcome": "caught",
+        "description": "replace label -> string with \"\""
+      },
+      {
+        "id": "92a36c720f09a963c7f1a0e3",
+        "file": "src/export-mermaid.ts",
+        "fn": "label",
+        "genre": "FnValue",
+        "line": 126,
+        "outcome": "caught",
+        "description": "replace label -> string with text"
+      },
+      {
+        "id": "dbd4a49342ed662734594e08",
+        "file": "src/export-mermaid.ts",
+        "fn": "label",
+        "genre": "FnValue",
+        "line": 126,
+        "outcome": "caught",
+        "description": "replace label -> string with \"xyzzy\""
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

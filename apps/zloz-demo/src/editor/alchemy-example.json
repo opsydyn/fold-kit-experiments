@@ -2,7 +2,7 @@
   "format": "foldkit-zloz-alchemy",
   "version": 1,
   "source": {
-    "packageVersion": "2.0.0-beta.85",
+    "packageVersion": "2.0.0-beta.88",
     "namespace": "example/bank",
     "modelName": "Bank",
     "revision": "fixture-v1"

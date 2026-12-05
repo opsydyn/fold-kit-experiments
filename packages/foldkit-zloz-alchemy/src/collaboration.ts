@@ -2,6 +2,7 @@ import * as Domain from '@alchemy.run/domain';
 import type { Key as AggregateKey } from '@alchemy.run/domain/Aggregate';
 import type { ApiServer } from '@alchemy.run/domain/Api';
 import type { ModelClass, Internals } from '@alchemy.run/domain/Model';
+import type { ValidatorKey } from '@alchemy.run/domain/Read';
 import type { ViewKey } from '@alchemy.run/domain/View';
 import {
   applyOperationChangeShared,
@@ -120,6 +121,7 @@ type DiagramServices =
   | AggregateKey<'ZlozDiagramV1'>
   | ViewKey<'ZlozDiagramLiveV1'>
   | ViewKey<'ZlozDiagramDeltaV1'>;
+type DiagramValidators = ValidatorKey<'ZlozDiagramLiveV1'> | ValidatorKey<'ZlozDiagramDeltaV1'>;
 export interface DiagramInitialization {
   readonly created: boolean;
   readonly sourceVersion: number;
@@ -216,7 +218,9 @@ type WithDiagramService<F> = F extends (...args: infer Args) => Effect.Effect<in
   ? (...args: Args) => Effect.Effect<A, E, DiagramServices>
   : never;
 export interface DiagramDomain {
-  readonly model: ModelClass<'ZlozDiagramsV1', DiagramServices, never>;
+  readonly model: ModelClass<'ZlozDiagramsV1', DiagramServices, DiagramValidators>;
+  /** Guarded view Layers: pass to `model.layer(handlers)`. */
+  readonly handlers: Layer.Layer<DiagramValidators>;
   readonly saveRelationshipDecision: WithDiagramService<DiagramRuntime['saveRelationshipDecision']>;
   readonly bootstrap: WithDiagramService<DiagramRuntime['bootstrap']>;
   readonly deltaApi: Domain.Api.Any & Effect.Effect<ApiServer, never, Internals | DiagramSession>;
@@ -237,6 +241,7 @@ export interface DiagramDomain {
  * First-class optional adapter. Expose only initialize/execute/read through a host
  * that resolves trusted identity; never expose native command RPCs to a browser.
  */
+// oxlint-disable-next-line linteffect/no-mixed-pillar-function -- SDK boundary: beta.88 requires the guarded views' Layers to be built beside the model they guard.
 export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
   const DecisionReply = Schema.Struct({
     requestHash: Schema.String,
@@ -250,9 +255,8 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
     ...DecisionReply.fields,
   }) {}
   class SaveRelationshipDecision extends Domain.Command('SaveRelationshipDecision', {
-    target: Schema.String,
     middleware: [DiagramSession],
-    input: { request: RelationshipDecisionRequestSchema },
+    input: { diagramKey: Schema.String, request: RelationshipDecisionRequestSchema },
     events: [RelationshipDecisionDecided],
     reply: DecisionReply.fields,
     rejects: [DiagramAccessDenied, DiagramUnavailable],
@@ -267,9 +271,8 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
     decision: AssessmentDecisionSchema,
   }) {}
   class SaveAssessment extends Domain.Command('SaveAssessment', {
-    target: Schema.String,
     middleware: [DiagramSession],
-    input: { request: AssessmentRequestSchema },
+    input: { diagramKey: Schema.String, request: AssessmentRequestSchema },
     events: [AssessmentDecided],
     reply: { binding: Schema.String, decision: AssessmentDecisionSchema },
     rejects: [DiagramAccessDenied, DiagramUnavailable],
@@ -295,9 +298,13 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
     document: Schema.NullOr(Document),
   }) {}
   class RecoverDiagram extends Domain.Command('RecoverDiagram', {
-    target: Schema.String,
     middleware: [DiagramSession],
-    input: { binding: Schema.String, checkpoint: Schema.String, expectedVersion: Schema.Number },
+    input: {
+      diagramKey: Schema.String,
+      binding: Schema.String,
+      checkpoint: Schema.String,
+      expectedVersion: Schema.Number,
+    },
     events: [RecoveryDecided],
     rejects: [DiagramAccessDenied, DiagramUnavailable],
     reply: RecoveryResult.fields,
@@ -305,17 +312,15 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
   const authorizeRecovery = (actor: DiagramActor, target: DiagramTarget) =>
     host.authorizeRecovery?.(actor, target) ?? Effect.fail(new DiagramAccessDenied());
   class InitializeDiagram extends Domain.Command('InitializeDiagram', {
-    target: Schema.String,
     middleware: [DiagramSession],
-    input: { binding: Schema.String, document: Document },
+    input: { diagramKey: Schema.String, binding: Schema.String, document: Document },
     events: [DiagramInitialized, InitializationRefused],
     rejects: [DiagramAccessDenied],
     reply: InitialResult.fields,
   }) {}
   class SubmitOperation extends Domain.Command('SubmitOperation', {
-    target: Schema.String,
     middleware: [DiagramSession],
-    input: { request: Request },
+    input: { diagramKey: Schema.String, request: Request },
     events: [OperationDecided],
     rejects: [DiagramAccessDenied, DiagramUnavailable],
     reply: BoundReceipt.fields,
@@ -336,6 +341,7 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       SaveAssessment,
       SaveRelationshipDecision,
     ],
+    keyOf: (command) => command.diagramKey,
     decide: {
       SaveRelationshipDecision: (state, command, context) =>
         Effect.gen(function* () {
@@ -624,10 +630,6 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
     },
     middleware: [DiagramSession],
     rejects: [DiagramAccessDenied],
-    validate: (request) =>
-      CurrentDiagramActor.pipe(
-        Effect.flatMap((actor) => host.authorize(actor, targetFromKey(request.key.id), false)),
-      ),
   }) {}
   class PublicDelta extends Domain.Event('PublicDelta', { delta: DiagramDeltaSchema }) {}
   const publicDelta = (key: string, sourceVersion: number, payload: DiagramDelta['payload']) =>
@@ -698,11 +700,18 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
     },
     middleware: [DiagramSession],
     rejects: [DiagramAccessDenied],
-    validate: (request) =>
-      CurrentDiagramActor.pipe(
-        Effect.flatMap((actor) => host.authorize(actor, targetFromKey(request.key.id), false)),
-      ),
   }) {}
+  // beta.88 judges guarded reads from each view's Layer, not its declaration.
+  const authorizeRead = (key: string) =>
+    CurrentDiagramActor.pipe(
+      Effect.flatMap((actor) => host.authorize(actor, targetFromKey(key), false)),
+    );
+  function readGuards() {
+    return Layer.mergeAll(
+      DiagramLive.toLayer(Effect.succeed((request) => authorizeRead(request.key.id))),
+      DiagramDeltaView.toLayer(Effect.succeed((request) => authorizeRead(request.key.id))),
+    );
+  }
   class DiagramModel extends Domain.Model('ZlozDiagramsV1', {
     aggregates: [Diagram],
     views: [DiagramLive, DiagramDeltaView],
@@ -734,7 +743,8 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const target = Schema.decodeUnknownSync(Target)({ ...resource });
       yield* host.authorize(actor, target, false);
       const live = yield* DiagramLive;
-      return (yield* live.snapshot(Diagram.ref(targetKey(target)), { atLeast })).state;
+      const ref = Diagram.ref(targetKey(target));
+      return (yield* live.snapshot(ref, atLeast ? { atLeast } : {})).state;
     });
   }
 
@@ -779,10 +789,14 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const binding = canonicalOperationValue({ ...target, actorId: actor.userId, document });
       const diagrams = yield* Diagram;
       const result = yield* diagrams
-        .send(targetKey(target), new InitializeDiagram({ binding, document }), {
+        .send(new InitializeDiagram({ diagramKey: targetKey(target), binding, document }), {
           commandId: internalId('initialize', actor, operationId),
         })
-        .pipe(Effect.provideService(CurrentDiagramActor, actor));
+        .pipe(
+          Effect.provideService(CurrentDiagramActor, actor),
+          // beta.88 refuses a command id resent with another input; keep the public error.
+          Effect.catchTag('CommandIdReused', () => Effect.fail(new OperationIdReused())),
+        );
       if (result.reply.binding !== binding) return yield* new OperationIdReused();
       return {
         created: result.reply.created,
@@ -804,13 +818,17 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const requestHash = yield* Effect.promise(() => decisionHash(target, actor.userId, request));
       const diagrams = yield* Diagram;
       const result = yield* diagrams
-        .send(targetKey(target), new SaveRelationshipDecision({ request }), {
+        .send(new SaveRelationshipDecision({ diagramKey: targetKey(target), request }), {
           commandId: internalId('relationship-decision', actor, request.operationId),
         })
-        .pipe(Effect.provideService(CurrentDiagramActor, actor));
-      if (result.reply.requestHash !== requestHash)
+        .pipe(
+          Effect.provideService(CurrentDiagramActor, actor),
+          Effect.map(Option.some),
+          Effect.catchTag('CommandIdReused', () => Effect.succeed(Option.none())),
+        );
+      if (Option.isNone(result) || result.value.reply.requestHash !== requestHash)
         return { status: 'rejected', code: 'OperationIdMismatch' } as const;
-      return result.reply.outcome;
+      return result.value.reply.outcome;
     });
   }
   function saveAssessment(
@@ -827,10 +845,14 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const binding = assessmentBinding(actor.userId, request);
       const diagrams = yield* Diagram;
       const result = yield* diagrams
-        .send(targetKey(target), new SaveAssessment({ request }), {
+        .send(new SaveAssessment({ diagramKey: targetKey(target), request }), {
           commandId: internalId('assessment', actor, request.operationId),
         })
-        .pipe(Effect.provideService(CurrentDiagramActor, actor));
+        .pipe(
+          Effect.provideService(CurrentDiagramActor, actor),
+          // beta.88 refuses a command id resent with another input; keep the public error.
+          Effect.catchTag('CommandIdReused', () => Effect.fail(new OperationIdReused())),
+        );
       if (result.reply.binding !== binding) return yield* new OperationIdReused();
       return {
         operationId: request.operationId,
@@ -849,10 +871,14 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       yield* host.authorize(actor, target, true);
       const diagrams = yield* Diagram;
       const result = yield* diagrams
-        .send(targetKey(target), new SubmitOperation({ request }), {
+        .send(new SubmitOperation({ diagramKey: targetKey(target), request }), {
           commandId: internalId('execute', actor, request.operationId),
         })
-        .pipe(Effect.provideService(CurrentDiagramActor, actor));
+        .pipe(
+          Effect.provideService(CurrentDiagramActor, actor),
+          // beta.88 refuses a command id resent with another input; keep the public error.
+          Effect.catchTag('CommandIdReused', () => Effect.fail(new OperationIdReused())),
+        );
       // Mandatory after lookup too: changed-payload races can both precede decide.
       if (result.reply.binding !== binding) return yield* new OperationIdReused();
       return {
@@ -869,7 +895,7 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const target = Schema.decodeUnknownSync(Target)({ ...resource });
       yield* host.authorize(actor, target, false);
       const diagrams = yield* Diagram;
-      const state = yield* diagrams.state(targetKey(target));
+      const state = yield* diagrams.get(targetKey(target));
       return state.document;
     });
   }
@@ -883,7 +909,7 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const target = Schema.decodeUnknownSync(Target)({ ...resource });
       yield* host.authorize(actor, target, true);
       const diagrams = yield* Diagram;
-      const state = yield* diagrams.state(targetKey(target));
+      const state = yield* diagrams.get(targetKey(target));
       const proposal = state.relationshipDecisions?.find(
         (record) =>
           record.proposalId === reference.proposalId &&
@@ -955,11 +981,19 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const diagrams = yield* Diagram;
       const result = yield* diagrams
         .send(
-          targetKey(target),
-          new RecoverDiagram({ binding, expectedVersion, checkpoint: JSON.stringify(checkpoint) }),
+          new RecoverDiagram({
+            diagramKey: targetKey(target),
+            binding,
+            expectedVersion,
+            checkpoint: JSON.stringify(checkpoint),
+          }),
           { commandId: internalId('recover', actor, operationId) },
         )
-        .pipe(Effect.provideService(CurrentDiagramActor, actor));
+        .pipe(
+          Effect.provideService(CurrentDiagramActor, actor),
+          // beta.88 refuses a command id resent with another input; keep the public error.
+          Effect.catchTag('CommandIdReused', () => Effect.fail(new OperationIdReused())),
+        );
       if (result.reply.binding !== binding) return yield* new OperationIdReused();
       return {
         status: result.reply.status,
@@ -1001,6 +1035,7 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
   });
   return {
     model: DiagramModel,
+    handlers: readGuards(),
     bootstrap,
     deltaApi: DiagramDeltaApi,
     saveAssessment,

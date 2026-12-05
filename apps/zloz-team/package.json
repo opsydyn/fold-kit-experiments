@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:infra",
+    "@alchemy.run/domain": "catalog:infra",
     "@alchemy.run/frontend-frameworks": "catalog:infra",
     "@astrojs/check": "catalog:",
     "@cloudflare/workers-types": "catalog:",

@@ -1,5 +1,5 @@
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import * as DomainCloudflare from '@alchemy.run/cloudflare/Domain';
+import * as DomainCloudflare from '@alchemy.run/domain/Cloudflare';
 import { parseGraph, parseOperationRequest } from '@opsydyn/foldkit-zloz';
 import { parseAssessmentRequest } from '@opsydyn/foldkit-zloz-alchemy/assessment';
 import { createDiagramCheckpoint } from '@opsydyn/foldkit-zloz-alchemy/checkpoint';
@@ -32,7 +32,9 @@ export default class PackedWorker extends Cloudflare.Worker<PackedWorker>()(
     const domain = makeDiagramDomain({ authorize, authorizeRecovery: authorize });
     const runtime = yield* domain.runtime.pipe(
       Effect.provide(
-        domain.model.layer(Layer.empty).pipe(Layer.provide(DomainCloudflare.layerDurableObjects())),
+        domain.model
+          .layer(domain.handlers)
+          .pipe(Layer.provide(DomainCloudflare.layerDurableObjects())),
       ),
     );
     const graph = parseGraph(

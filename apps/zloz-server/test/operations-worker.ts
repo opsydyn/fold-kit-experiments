@@ -1,6 +1,6 @@
 import { CloudflareD1 } from '@alchemy.run/better-auth/CloudflareD1';
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import * as DomainCloudflare from '@alchemy.run/cloudflare/Domain';
+import * as DomainCloudflare from '@alchemy.run/domain/Cloudflare';
 import { isOperationRequest, parseGraph } from '@opsydyn/foldkit-zloz';
 import {
   DiagramAccessDenied,
@@ -63,7 +63,9 @@ export default class OperationsWorker extends Cloudflare.Worker<OperationsWorker
     });
     const service = yield* domain.runtime.pipe(
       Effect.provide(
-        domain.model.layer(Layer.empty).pipe(Layer.provide(DomainCloudflare.layerDurableObjects())),
+        domain.model
+          .layer(domain.handlers)
+          .pipe(Layer.provide(DomainCloudflare.layerDurableObjects())),
       ),
     );
     return {

@@ -60,7 +60,7 @@ export function rejectQuickStagingPlan(
     return new QuickStagingPlanRejected({ message: 'The plan changes a stack action.' });
 }
 
-const checkoutPath = (value: string | undefined) =>
+const checkoutPath = (value: string | null | undefined) =>
   value?.replace(
     /^.*\/(apps\/zloz-team(?:\/src\/questmancer\/(?:worker\.ts|fixtures))?\/?|apps\/zloz-server\/src\/worker\.ts)$/,
     '$1',

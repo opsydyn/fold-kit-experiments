@@ -1,6 +1,6 @@
 import { CloudflareD1 } from '@alchemy.run/better-auth/CloudflareD1';
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import * as DomainCloudflare from '@alchemy.run/cloudflare/Domain';
+import * as DomainCloudflare from '@alchemy.run/domain/Cloudflare';
 import { canonicalOperationValue, serializeGraph } from '@opsydyn/foldkit-zloz';
 import {
   DiagramAccessDenied,
@@ -51,9 +51,9 @@ const sessionLayer = (access: AccessPolicy) =>
           const edit = rpc._tag === 'RenameProbe';
           const organizationId = yield* (
             edit
-              ? Schema.decodeUnknownEffect(Schema.Struct({ target: Schema.String }))(payload).pipe(
-                  Effect.map((value) => value.target),
-                )
+              ? Schema.decodeUnknownEffect(
+                  Schema.Struct({ input: Schema.Struct({ organizationId: Schema.String }) }),
+                )(payload).pipe(Effect.map((value) => value.input.organizationId))
               : Schema.decodeUnknownEffect(Schema.Struct({ key: Schema.String }))(payload).pipe(
                   Effect.map((value) => value.key),
                 )
@@ -193,7 +193,7 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
             ),
           )
           .pipe(
-            Layer.provideMerge(domain.model.layer(Layer.empty)),
+            Layer.provideMerge(domain.model.layer(domain.handlers)),
             Layer.provide(DomainCloudflare.layerDurableObjects()),
           ),
       ),
@@ -204,7 +204,7 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
       Effect.provide(
         sessionLayer(access).pipe(
           Layer.provideMerge(AuthLive),
-          Layer.provideMerge(probe.model.layer(Layer.empty)),
+          Layer.provideMerge(probe.model.layer(probe.handlers)),
           Layer.provide(DomainCloudflare.layerDurableObjects()),
         ),
       ),

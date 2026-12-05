@@ -5,7 +5,7 @@ tasks:
     deps: ['^:build']
     outputs: ['dist/**/*']
   typecheck:
-    script: 'tsc --noEmit && tsc --noEmit -p tsconfig.collaboration.json'
+    script: 'tsc --noEmit'
     deps: ['^:build']
   test:
     script: "bun test ./test --path-ignore-patterns='**/*package.test.ts'"

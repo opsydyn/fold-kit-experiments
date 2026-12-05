@@ -128,7 +128,9 @@ main catalog, with the Alchemy packages from `workspaces.catalogs.infra` (`"cata
 Alchemy `2.0.0-beta.85` is the first release on Effect 4.1 (see
 `docs/releases/alchemy-beta-85.md`); `packages/effect-three/scripts/check-single-effect.ts`
 checks that the apps, packages and infra load one Effect. Its Cloudflare state store is v8:
-never deploy with an older Alchemy (a branch from before beta.85) against it.
+never deploy with an older Alchemy (a branch from before beta.85) against it. The catalog is
+on `2.0.0-beta.88` (`docs/releases/alchemy-beta-88.md`), whose Domain hosts a model in one
+Durable Object class: never deploy a beta.85 branch to a stage beta.88 has migrated.
 
 The tech radar (`apps/tech-radar`) works from a copy of the effect-three sample radar, and
 leaves the original unchanged. Its content is markdown in

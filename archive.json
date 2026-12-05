@@ -15535,5 +15535,48 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "packages/effect-three-troika",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 47555966756,
+    "attempt": 1,
+    "commit": "b9e8ff5c7a670e390341852fe6c5d090e62eff91",
+    "startedAt": "2026-12-05T18:49:21Z",
+    "reportSha256": "ef58f92cab3f82b2b6e463300644b1841452667f3b6923634f165e7ad871a587",
+    "entries": [
+      {
+        "id": "2136ec8a02aec174c59277a5",
+        "file": "src/layout.ts",
+        "fn": "colorRangesOf",
+        "genre": "FnValue",
+        "line": 14,
+        "outcome": "caught",
+        "description": "replace colorRangesOf -> Record<number, number> | null with null"
+      },
+      {
+        "id": "481ffc2b7ae25721fd6e1ce4",
+        "file": "src/layout.ts",
+        "fn": "colorRangesOf",
+        "genre": "FnValue",
+        "line": 14,
+        "outcome": "caught",
+        "description": "replace colorRangesOf -> Record<number, number> | null with ({  })"
+      },
+      {
+        "id": "10c18f18fad14c73e41277c1",
+        "file": "src/layout.ts",
+        "fn": "colorRangesOf",
+        "genre": "CustomRangeIndex",
+        "line": 14,
+        "outcome": "caught",
+        "description": "Custom replay: start each colour at its array index instead of its character offset."
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

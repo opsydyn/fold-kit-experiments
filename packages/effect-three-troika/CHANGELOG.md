@@ -2,14 +2,13 @@
 
 ## [0.9.0](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-troika-v0.8.0...effect-three-troika-v0.9.0) (2026-12-05)
 
-
 ### ⚠ BREAKING CHANGES
 
-* **zloz:** @opsydyn/foldkit-zloz-alchemy requires @alchemy.run/domain and alchemy 2.0.0-beta.88, hosts must pass `domain.handlers` to `model.layer`, and inspection accepts only the beta.88 declaration format.
+- **zloz:** @opsydyn/foldkit-zloz-alchemy requires @alchemy.run/domain and alchemy 2.0.0-beta.88, hosts must pass `domain.handlers` to `model.layer`, and inspection accepts only the beta.88 declaration format.
 
 ### Features
 
-* **zloz:** upgrade Alchemy to 2.0.0-beta.88 ([#317](https://github.com/opsydyn/fold-kit-experiments/issues/317)) ([e9c175a](https://github.com/opsydyn/fold-kit-experiments/commit/e9c175a48fd77261dac821319ad7fa50c5bdd637))
+- **zloz:** upgrade Alchemy to 2.0.0-beta.88 ([#317](https://github.com/opsydyn/fold-kit-experiments/issues/317)) ([e9c175a](https://github.com/opsydyn/fold-kit-experiments/commit/e9c175a48fd77261dac821319ad7fa50c5bdd637))
 
 ## [0.8.0](https://github.com/opsydyn/fold-kit-experiments/compare/effect-three-troika-v0.7.1...effect-three-troika-v0.8.0) (2026-12-03)
 

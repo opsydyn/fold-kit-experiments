@@ -59,6 +59,8 @@ test.each(['owner', 'viewer'] as const)(
       connectionId: 'other-connection',
       actorId: 'other-actor',
       name: 'Cursor peer',
+      kind: 'person' as const,
+      status: null,
       selection: [],
       cursor: { x: 20, y: 30 },
       seenAt: 0,

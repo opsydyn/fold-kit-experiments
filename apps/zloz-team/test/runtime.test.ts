@@ -5433,15 +5433,19 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await browserExpect(board.locator('.presence-agent')).toHaveText(
         'reviewer · agent · reviewing',
       );
+
+      // The owner revokes from the page itself: a browser's own Origin must pass the form check.
+      const agents = await context.newPage();
+      await agents.goto(`${origin}${path}`);
+      await agents.getByRole('button', { name: 'Revoke reviewer' }).click();
+      await agents.waitForURL(`${origin}${path}?notice=revoked`);
+      await browserExpect(agents.getByRole('status')).toContainText('Grant revoked');
     } finally {
       await browser.close();
     }
 
     const grantId = listing.match(/name="grantId" value="([0-9a-f]{32})"/)?.[1];
     if (!grantId) throw new Error('Expected a revoke form');
-    const revoked = await formPost(path, data.owner.cookie, { action: 'revoke', grantId });
-    expect(revoked.status).toBe(303);
-    expect(revoked.headers.get('location')).toBe(`${path}?notice=revoked`);
     expect((await mcp('ping')).status).toBe(401);
     expect((await formPost(path, data.owner.cookie, { action: 'revoke', grantId })).status).toBe(
       409,

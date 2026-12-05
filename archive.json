@@ -13976,6 +13976,38 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 47474837385,
+    "attempt": 1,
+    "commit": "174c656ec344032ae79b1ab92eba6a6bf7ea0c3a",
+    "startedAt": "2026-12-05T03:43:43Z",
+    "reportSha256": "c84e8207bfef362d2b57e035b4307d2141738f993f3bbc0979138984c931eff3",
+    "entries": [
+      {
+        "id": "cc91766d7ed4ded00a71fab8",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "cf63da33401d92a51dceba7c",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/astro-effect-ui",
     "selected": 11,
     "budgetSkipped": 5,

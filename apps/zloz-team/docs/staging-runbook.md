@@ -13,13 +13,20 @@ The job serializes releases, rechecks the commit before apply, and builds and ve
 that exact SHA. A manual rerun uses the same CI and migration checks.
 
 The release verifies the existing Teams D1 database and its ordered Alchemy migration
-names and hashes. The only approved pending migration is `0006_board_name_revision.sql`.
-After apply, the job verifies database identity, preserved history rows and the
-`diagramDirectory.nameRevision` column definition. A retry verifies the completed
-state. The run summary records migration and hosted smoke results. Other infrastructure
-changes require extending the reviewed guard before they can ship automatically.
+names and hashes. The only approved pending migration is `0007_agent_grants.sql`; every
+earlier file must already be in staging's history, unchanged. After apply, the job verifies
+database identity, preserved history rows, the `diagramDirectory.nameRevision` column
+definition, and the `agentGrant` table's columns, index and triggers. A retry verifies the
+completed state. The run summary records migration and hosted smoke results. Other
+infrastructure changes require extending the reviewed guard before they can ship
+automatically.
 Until the [Alchemy beta.88 Domain move](#alchemy-beta88-domain-move-one-time) is done,
 the quick deploy stops with `ZlozTeamServer has binding changes`.
+
+The guard (`tools/staging-migration.ts`) names one reviewed migration, with its hash and
+the schema it creates. A new migration file stops the quick deploy until the guard is
+reviewed for it, and `test/staging-migration.test.ts` fails as soon as the files and the
+guard disagree.
 
 The `teams-staging` environment restricts deployment to `main` and supplies the
 staging Google client and operator token. The workflow uses the existing
@@ -225,7 +232,10 @@ Plan from the worktree root, as in [Plan and review](#plan-and-review). Expect o
   `ZlozDiagramsV1.Domain` Durable Object class, the model's existing classes kept as
   retiring bindings, and the `AlchemyDomainMigration` Workflow.
 - `ZlozTeamStagingApp`: a code update with no binding changes.
-- `ZlozTeamAuth`: an update only if `0006_board_name_revision.sql` is still pending.
+- `ZlozTeamAuth`: an update that applies `0007_agent_grants.sql`. Staging's last quick
+  deploy, on 2026-12-04, recorded `0001` to `0006` as applied. `0007` only adds the
+  `agentGrant` table, one index and two triggers, and changes no existing table. The
+  record of the earlier migrations must stay unchanged.
 
 Stop on anything else, especially a deleted or replaced Durable Object namespace, or a
 change to Questmancer, presence or another stack. Then apply with
@@ -260,7 +270,8 @@ Verify:
    passes only when the plan has no binding changes, so a green run shows staging is back
    on the quick path. It also verifies D1 and runs the hosted smoke checks. If it still
    reports binding changes, an old class remains: run another direct deploy at least 15
-   minutes later.
+   minutes later. Its migration check finds `0007` already applied and verifies the
+   completed state.
 
 Record the dates, Worker version IDs, the diagram count and the digest results in
 [the beta.88 release notes](../../../docs/releases/alchemy-beta-88.md).

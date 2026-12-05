@@ -6,14 +6,14 @@ import { State } from 'alchemy/State';
 import { Cause, Context, Effect } from 'effect';
 
 import stack from '../staging.alchemy';
+import { STAGING_ORIGIN, STAGING_PROFILE } from './staging-config';
 import {
   stagingDatabase,
-  inspectBoardDatabase,
-  verifyBoardMigration,
+  inspectStagingDatabase,
+  verifyStagingMigration,
   migrationManifest,
-  boardMigration,
-} from './staging-board-migration';
-import { STAGING_ORIGIN, STAGING_PROFILE } from './staging-config';
+  reviewedMigration,
+} from './staging-migration';
 import {
   QuickStagingPlanRejected,
   changedWorkerSettings,
@@ -68,8 +68,8 @@ const deploy = Effect.gen(function* () {
     ? yield* Effect.tryPromise(async () => {
         const manifest = await migrationManifest();
         const database = stagingDatabase(plan, account, manifest);
-        const before = await inspectBoardDatabase(account, database.databaseId);
-        if (!verifyBoardMigration(manifest, before) && !database.pending)
+        const before = await inspectStagingDatabase(account, database.databaseId);
+        if (!verifyStagingMigration(manifest, before) && !database.pending)
           throw new QuickStagingPlanRejected({
             message: 'Migration is pending but Alchemy plans no database update.',
           });
@@ -95,9 +95,9 @@ const deploy = Effect.gen(function* () {
     )
       return yield* new QuickStagingPlanRejected({ message: 'Staging database identity changed.' });
     const verified = yield* Effect.tryPromise(async () => {
-      const after = await inspectBoardDatabase(account, preflight.database.databaseId);
-      verifyBoardMigration(preflight.manifest, after, preflight.before);
-      const receipt = `Verified ${boardMigration} on the existing staging database. History rows: ${preflight.before.history.length} → ${after.history.length}. Column definition and previous history verified.`;
+      const after = await inspectStagingDatabase(account, preflight.database.databaseId);
+      verifyStagingMigration(preflight.manifest, after, preflight.before);
+      const receipt = `Verified ${reviewedMigration} on the existing staging database. History rows: ${preflight.before.history.length} → ${after.history.length}. Schema and previous history verified.`;
       if (process.env.GITHUB_STEP_SUMMARY)
         await appendFile(process.env.GITHUB_STEP_SUMMARY, receipt + '\n');
       return receipt;

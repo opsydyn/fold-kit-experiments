@@ -112,8 +112,10 @@ const normalizeEnvironment = (value: WorkerProps['env'], unchangedBindings: read
       )
     : value;
 
+// Alchemy 2.0.0-beta.88 adds `connect`, the inbound TCP handler, to every default export.
 const defaultRuntimeHandlers = [
   'fetch',
+  'connect',
   'tail',
   'trace',
   'tailStream',

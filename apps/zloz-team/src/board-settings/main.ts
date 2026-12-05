@@ -217,7 +217,7 @@ export const BoardSettings = Html.component({
   // The canvas is another island. What either learns of the title reaches the other here.
   reads: {
     title: {
-      provider: SharedBoardTitle,
+      owner: SharedBoardTitle,
       onChange: (title) => (title ? Message.ObservedTitle({ title }) : undefined),
     },
   },

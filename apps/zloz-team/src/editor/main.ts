@@ -3966,12 +3966,12 @@ export const TeamsBoard = Html.component({
   // other here.
   reads: {
     title: {
-      provider: SharedBoardTitle,
+      owner: SharedBoardTitle,
       onChange: (title) => (title ? Message.ObservedBoardTitle({ title }) : undefined),
     },
     // The appearance menu is a third island. The canvas follows the motion it sets.
     motion: {
-      provider: SharedBoardMotion,
+      owner: SharedBoardMotion,
       onChange: (value) => (value ? Message.ObservedBoardMotion({ value }) : undefined),
     },
   },

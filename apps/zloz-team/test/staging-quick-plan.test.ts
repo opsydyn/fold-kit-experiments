@@ -276,7 +276,7 @@ test('the quick deploy ignores the connect handler beta.88 adds to the default e
   expect(changedWorkerSettings(persisted, { exports: { default: handlers } })).toEqual([]);
   expect(
     changedWorkerSettings(persisted, {
-      exports: { default: { ...handlers, connect: { kind: 'durableObject' } } },
+      exports: { default: handlers, Added: { kind: 'durableObject' } },
     }),
   ).toEqual(['exports']);
 });

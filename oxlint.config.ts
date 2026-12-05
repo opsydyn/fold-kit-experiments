@@ -139,8 +139,8 @@ export default defineConfig({
       // Native Request/ReadableStream/D1/CLI adapters use Promise rejection and
       // finally for resource release. Effect services own the callers' channels.
       files: [
-        'apps/zloz-server/src/{http-body,bootstrap,team-routes,diagram-routes}.ts',
-        'apps/zloz-team/src/server/{onboarding,sign-in,create-diagram,form-data,recovery}.ts',
+        'apps/zloz-server/src/{http-body,bootstrap,team-routes,diagram-routes,agent-grants,agent-mcp}.ts',
+        'apps/zloz-team/src/server/{onboarding,sign-in,create-diagram,form-data,recovery,agents}.ts',
         'apps/zloz-team/tools/bootstrap.ts',
       ],
       rules: { 'linteffect/no-try-catch': 'off' },
@@ -152,7 +152,7 @@ export default defineConfig({
     },
     {
       // D1 row decoding boundary: SQL normalizes provider dates to epoch ms.
-      files: ['apps/zloz-server/src/team-routes.ts'],
+      files: ['apps/zloz-server/src/{team-routes,agent-grants}.ts'],
       rules: { 'linteffect/no-raw-time-domain-field': 'off' },
     },
     {

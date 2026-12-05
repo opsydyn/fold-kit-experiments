@@ -1,0 +1,144 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import { agentAction, clientConfig, grantState, loadAgents } from '../../../server/agents';
+import { loginPath } from '../../../server/continuation';
+import { expiresLabel } from '../../../server/onboarding';
+
+const teamId = Astro.params.teamId ?? '';
+const outcome = await agentAction(Astro.request, teamId);
+if (outcome._tag === 'Redirect') return outcome.response;
+const loaded = await loadAgents(Astro.request, teamId);
+if (loaded._tag === 'Failure' && loaded.status === 401)
+  return Astro.redirect(loginPath(`/app/${teamId}/agents`), 303);
+// A created token appears in this one response; nothing may cache it. The token is never in
+// the URL. `same-origin` keeps this page's URL from other sites; `no-referrer` would make
+// browsers send `Origin: null` on this page's own forms, which agentAction refuses.
+Astro.response.headers.set('cache-control', 'private, no-store');
+Astro.response.headers.set('referrer-policy', 'same-origin');
+if (loaded._tag === 'Failure') Astro.response.status = loaded.status;
+else if (outcome._tag === 'Rejected') Astro.response.status = outcome.status;
+const now = Date.now();
+const revoked = Astro.url.searchParams.get('notice') === 'revoked';
+---
+
+<Shell title="Agent access" wide>
+  <nav aria-label="Workspace">
+    <a href="/app">Your teams</a> · <a href={`/app/${teamId}?view=settings`}>Team settings</a>
+  </nav>
+  <h1>Agent access</h1>
+  {loaded._tag === 'Off' ? (
+    <p role="status">Agent access is off for this site.</p>
+  ) : loaded._tag === 'Failure' ? (
+    <p role="alert">{loaded.message}</p>
+  ) : (
+    <>
+      <p>
+        An agent reads this team's diagrams and shows who it is and what it is looking at. It cannot
+        change anything. Each grant lasts at most seven days and stops working as soon as you revoke
+        it or stop being an owner or editor.
+      </p>
+      {revoked && <p role="status">Grant revoked. The agent's next request will be refused.</p>}
+      {outcome._tag === 'Rejected' && (
+        <p class="error" role="alert">
+          {outcome.message}
+        </p>
+      )}
+      {outcome._tag === 'Created' && (
+        <section aria-labelledby="token-heading" class="agent-token">
+          <h2 id="token-heading">Token for {outcome.value.grant.name}</h2>
+          <p role="status">
+            <strong>Copy it now: it will not be shown again.</strong> Expires{' '}
+            {expiresLabel(outcome.value.grant.expiresAt)}.
+          </p>
+          <label>
+            Bearer token
+            <input
+              type="text"
+              readonly
+              value={outcome.value.token}
+              aria-label="Bearer token"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label>
+            MCP endpoint
+            <input type="text" readonly value={loaded.value.endpoint} aria-label="MCP endpoint" />
+          </label>
+          <label>
+            Client configuration
+            <textarea
+              readonly
+              rows="9"
+              spellcheck="false"
+              aria-label="MCP client configuration"
+            >{clientConfig(loaded.value.endpoint, outcome.value.token)}</textarea>
+          </label>
+        </section>
+      )}
+      <section aria-labelledby="grant-heading">
+        <h2 id="grant-heading">Grant an agent</h2>
+        <form method="post" class="invite-form">
+          <input type="hidden" name="action" value="create" />
+          <label>
+            Agent name
+            <input
+              type="text"
+              name="name"
+              required
+              maxlength="40"
+              pattern="[a-z0-9][a-z0-9\-]{0,39}"
+              autocomplete="off"
+              value={outcome._tag === 'Rejected' ? outcome.name : ''}
+            />
+          </label>
+          <label>
+            Lasts
+            <select name="days">
+              {([1, 3, 7] as const).map((days) => (
+                <option value={days} selected={days === 1}>
+                  {days === 1 ? '1 day' : `${days} days`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Create token</button>
+        </form>
+      </section>
+      <section aria-labelledby="grants-heading">
+        <h2 id="grants-heading">Grants</h2>
+        {loaded.value.grants.length === 0 ? (
+          <p>No agent grants yet.</p>
+        ) : (
+          <ul class="entries">
+            {loaded.value.grants.map((grant) => {
+              const state = grantState(grant, now);
+              return (
+                <li>
+                  <p>
+                    <strong>{grant.name}</strong> — {state} · {grant.capabilities.join(', ')}
+                  </p>
+                  <p>
+                    {state === 'Revoked'
+                      ? `Revoked ${expiresLabel(grant.revokedAt ?? now)}`
+                      : `${state === 'Expired' ? 'Expired' : 'Expires'} ${expiresLabel(grant.expiresAt)}`}
+                    {grant.lastUsedAt !== null && ` · last used ${expiresLabel(grant.lastUsedAt)}`}
+                  </p>
+                  {state === 'Active' && (
+                    <form method="post">
+                      <input type="hidden" name="action" value="revoke" />
+                      <input type="hidden" name="grantId" value={grant.id} />
+                      <button type="submit" class="secondary" aria-label={`Revoke ${grant.name}`}>
+                        Revoke
+                      </button>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </>
+  )}
+</Shell>

@@ -1036,6 +1036,20 @@ globalStyle('.peer-cursor', {
   border: `1px solid ${theme.accent}`,
   fontSize: 11,
 });
+globalStyle('.presence .presence-agent', {
+  borderStyle: 'dashed',
+  borderColor: theme.accent,
+});
+globalStyle('.agent-focus', {
+  transform: 'translateY(-100%)',
+  color: theme.ink,
+  background: theme.panel,
+  padding: '2px 6px',
+  border: `1px dashed ${theme.accent}`,
+  fontSize: 11,
+  whiteSpace: 'nowrap',
+  pointerEvents: 'none',
+});
 globalStyle('.shared-editor .shared-group', {
   padding: 0,
   pointerEvents: 'none',

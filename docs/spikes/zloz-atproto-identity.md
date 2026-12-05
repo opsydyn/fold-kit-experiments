@@ -1,7 +1,8 @@
 # Spike: Zloz identities on our own domain, after Rat King
 
-Planned 2026-12-05, with the owner's decisions on the zone and the issuer key. Nothing is
-built yet; findings go below when the spike runs.
+Planned 2026-12-05, with the owner's decisions on the zone and the issuer key. Phase A ran the
+same day, locally and then on a spike stage at `zid.opsydyn.xyz`; its findings are
+[below](#what-it-found).
 
 The [agent board assessment](../assessments/2026-12-03-zloz-atproto-agent-board.md) puts
 atproto identity and agent delegation at step 3. On 2026-12-05 the owner chose architecture
@@ -151,4 +152,145 @@ follows the spike, with its evidence.
 
 ## What it found
 
-Not run yet.
+Phase A ran on 2026-12-05, on the branch `spike/zloz-atproto-identity`, in
+`spikes/zloz-identity`: 66 tests in memory and 9 under local workerd (`alchemy dev` with Domain
+Durable Objects). With the owner's go-ahead, stage `spike` was then deployed to
+`zid.opsydyn.xyz`, with one probe agent, `did:web:probe--spike--zid.opsydyn.xyz`.
+
+| Question                              | Result                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------- |
+| Q1, resolvers accept our identities   | Passes, including Bluesky's public resolver. The stop condition does not apply. |
+| Q2, the key stays off Cloudflare      | Passes, locally and on the deployed endpoint.                                   |
+| Q3, rotation keeps history verifiable | Passes locally, in WebCrypto and `@atproto/crypto`.                             |
+| Q4, runs on beta.88 and Effect 4.2    | Passes, in memory, under workerd and deployed. One Effect, 4.2.0.               |
+| Q5, grants naming an agent            | Design note below.                                                              |
+
+**Q1, deployed.** On the spike stage:
+
+- `com.atproto.identity.resolveHandle` on `public.api.bsky.app` returned
+  `did:web:probe--spike--zid.opsydyn.xyz` for the handle `probe--spike--zid.opsydyn.xyz`.
+  It did so straight after registration, and again after a redeploy. (`resolveDid` and
+  `resolveIdentity` answer `MethodNotImplemented` there.)
+- `@atproto/identity`'s own `IdResolver`, with its default SSRF-protected fetch and real DNS,
+  returned the same DID for the handle, accepted the document, and returned the current key.
+  That default fetch needs Node's undici: it refuses to start under Bun, so the check ran
+  under Node 24.
+
+**Q1, locally.** `@atproto/identity` 0.5.29's `IdResolver`, given a `fetch` that sends `https://<host>/…`
+to the local Worker under that hostname:
+
+- `handle.resolveHttp` returns the agent's DID; an unregistered `--zid` host returns nothing.
+- `did.resolve` accepts the document, and `resolveAtprotoKey` returns the current key.
+- `resolveAtprotoData` refuses, because it requires a PDS endpoint. Phase A has none, as planned.
+
+The test calls `resolveHttp`, not `resolve`, so no DNS query leaves the machine.
+
+**Q2.** No private key reached the Worker's environment, the stack's log or any of Alchemy's
+state files (86 on a clean run). The Worker's only key setting is `ZID_ISSUER`, the issuer's
+`did:key`. Over HTTP the admin endpoint refuses commands that are:
+
+- unsigned or tampered with;
+- signed by another key, or naming another issuer;
+- for another stage or version;
+- expired, too far ahead, or valid for more than five minutes;
+- carrying a high-S, DER or 70-byte signature;
+- over 8 KiB, or carrying unknown fields.
+
+An identical body sent again returns the same receipt and applies nothing. After it expires it
+gets 401. Domain keeps receipts for 30 days (`DurableObjects.ts:370`), far longer than the window.
+On the deployed endpoint, an unsigned command and one signed for another stage both got 401.
+
+**Q3.** A signature made with key 1 still verifies against `#atproto-1` in the served document
+after rotation, and no longer against `#atproto`. New signatures verify against `#atproto` and
+`#atproto-2`. Signatures must be low-S: `@atproto/crypto` refuses the high-S twin of a valid
+signature, while WebCrypto accepts it and produces either form. The CLI normalises to low-S,
+and the admin endpoint refuses high-S.
+
+**Q5: how an ADR 0136 grant would name its agent.** A grant would gain an optional `agentDid`:
+a `did:web` that this registry serves and that is active when the owner issues the grant.
+Receipts would then carry the grant's actor (`agent_<grantId>`), the agent's DID, the operator
+(the creating owner) and the scope (team and capabilities). While the grant stays a bearer
+token, the DID is a claim the owner makes, not a proof. It becomes a proof when the agent
+signs its MCP requests with its `#atproto` key, and the server checks them against the
+resolved document, accepting a rotated `#atproto-<n>` key only for signatures made before
+`rotatedOutAt`. That needs request signing, which is phase B work, and changes no Teams code now.
+
+### Findings that change the plan
+
+1. **The DID document's `@context` holds URL strings only.** `@atproto/identity` validates it as
+   a string or an array of URL strings, so Rat King's inline term definition fails validation.
+   Ours names `rotatedOutAt` with `https://zid.opsydyn.xyz/ns/v1`, which the Worker serves.
+2. **Alchemy owns every Custom Domain on a Worker that declares `domain`.** In beta.88 each
+   deploy detaches every Custom Domain on that Worker that the stack does not declare
+   (`WorkerProvider.ts`, the domain reconcile). Destroying the Worker deletes all its domains,
+   declared or not. So a domain the CLI attached would vanish at the next deploy, and its
+   hostname could be reissued. The spike stage therefore:
+   - declares each agent host as an alias of `zid.opsydyn.xyz`, from an append-only list
+     (`src/hosts.ts`), so each registration is a reviewed change and a deploy;
+   - protects the Worker with `RemovalPolicy.protect()`, so plan, deploy and destroy refuse to
+     delete or replace it.
+
+   This answers the plan's question: Alchemy, not the operator CLI, attaches agent hosts. The
+   `PUT /workers/domains` route is dropped.
+
+3. **The handle is set by `Registered`.** An agent's handle is its DID hostname, so a separate
+   claim step only opened a window with no handle. Rat King keeps a second aggregate for
+   handles, and claims across both without atomicity.
+4. **Writes wait for the View.** `DefaultConsistency` is read when a client's Layer is built,
+   not when the client is used. So the registry reads the View with `atLeast` the receipt
+   before answering. A View that has not caught up gets 503, and the CLI resends the same
+   signed body until it expires.
+5. **Times come from the server clock.** `decide` reads `ctx.now` and the events carry it, so
+   the aggregate and the View fold identical facts with the same functions.
+6. **Virtual hosts work under `alchemy dev`.** A `Host` header is enough to reach the service
+   and agent routes locally; no test-only hostname option is needed.
+7. **A P-256 multikey is 49 characters:** `zDn` and 46 more, not 45 as the design notes said.
+
+8. **The zone has a proxied wildcard record, `*.opsydyn.xyz`.** Every hostname under the zone
+   resolves, and before the deploy `zid` and the probe host answered 525 from it. So the
+   planned preflight, that a hostname has no DNS record, can never pass. The real conditions
+   are no exact record, no route and no Custom Domain for the name. A Custom Domain's own
+   record outranks the wildcard, as it does for `techradar`. There is no `_atproto` TXT
+   record, so handle resolution falls through to HTTPS as intended. The Worker marks its
+   responses with `x-zid: 1`, so `zid register --remote` can tell it from the wildcard's origin.
+9. **No new certificate was needed.** The edge served both hostnames with the zone's existing
+   Universal SSL certificate (`CN=opsydyn.xyz`, Let's Encrypt). Both answered from the Worker
+   40 s after the deploy started, 6 s after it finished.
+
+### The spike stage
+
+Deployed with the `tech-radar` Alchemy profile and Cloudflare state, as stack
+`zloz-identity-spike`, stage `spike`. The issuer key lives in `~/.config/zid` on the operator
+machine, and the Worker pins its `did:key`.
+
+- **First deploy:** 4 resources in 34 s: the Worker, the `ZidIdentityV1.Domain` Durable Object
+  class, and Domain's migration and backfill workflows.
+- **A redeploy keeps the aliases.** A redeploy with no changes plans nothing and never reaches
+  the domain reconcile. An update does: one adding `/ns/v1` reconciled both domains and kept
+  them, and the registered agent still resolved afterwards.
+- **Protection holds.** `alchemy destroy --stage spike --dry-run` failed with
+  `ProtectedResource`, naming the Worker and the workflows.
+- **Nothing else changed.** `teams-staging`, `techradar` and `zloz` returned the same status,
+  size and body hash on `/` and `/.well-known/atproto-did` before and after.
+- **Latency.** A DID document read took 165 ms (median of 20, p90 457 ms) to first byte from
+  the operator machine. Each request opened a new TLS connection, so that time includes the
+  handshake.
+
+Locally, the stack answered about 3–4 s after start, and a warm DID document read took about 1 ms.
+
+**Accepted gaps.**
+
+- Two accounts may publish the same key; `KeyReused` is checked per account.
+- The service DID is not registered; which key it publishes is phase B's choice.
+- Rotation (Q3) was verified locally, not on the stage.
+- Adding an agent host is checked by hand, not by the CLI: no exact DNS record, route or
+  Custom Domain. Alchemy refuses a hostname attached to another Worker; it was not tested here.
+
+**Next.** Phase A passes. The ADR that follows the spike should decide:
+
+- whether agent identity goes ahead on `did:web` under `opsydyn.xyz`, with Alchemy owning the
+  hostnames;
+- when the probe agent is retired. Its hostname stays declared for ever, since a hostname
+  is never reissued.
+
+Phase B, the delegation records and a PDS, can then be planned.

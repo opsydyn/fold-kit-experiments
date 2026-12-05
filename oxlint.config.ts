@@ -163,6 +163,7 @@ export default defineConfig({
         'apps/zloz-server/src/worker.ts',
         'apps/zloz-server/test/operations-worker.ts',
         'apps/zloz-team/test/packed-worker.ts',
+        'spikes/zloz-identity/src/worker-program.ts',
       ],
       rules: {
         'linteffect/no-inline-layer-provide-in-program': 'off',

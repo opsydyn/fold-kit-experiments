@@ -42,6 +42,6 @@
     "happy-dom": "catalog:",
     "playwright": "catalog:",
     "typescript": "catalog:",
-    "workerd": "1.20261110.1"
+    "workerd": "catalog:"
   }
 }

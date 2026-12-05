@@ -32,6 +32,7 @@ import assessmentFixture from '../../../packages/foldkit-zloz-alchemy/test/fixtu
 import decisionWire from '../../../packages/foldkit-zloz-alchemy/test/fixtures/relationship-decision-v1.json';
 import operationFixture from '../../../packages/foldkit-zloz/test/fixtures/operations-v1.json';
 import orderWire from '../../../packages/foldkit-zloz/test/fixtures/order-aggregate-v1.json';
+import { Peer } from '../src/editor/main';
 import { deltaEntries, liveFrames } from '../src/editor/protocol';
 import { createWorkshopNote } from '../src/editor/workshop';
 import { stopLocalStack } from '../tools/stop-local-stack';
@@ -86,6 +87,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
           ZLOZ_OPERATOR_TOKEN: operatorToken,
           ZLOZ_QUALIFICATION_PROBE: String(qualificationProbe),
           ZLOZ_DECISION_AUTHORING: String(globalThis.process.env.ZLOZ_RUN_OPY_CONTRACT === '1'),
+          ZLOZ_AGENT_ACCESS: 'true',
           GOOGLE_CLIENT_ID: '',
           GOOGLE_CLIENT_SECRET: '',
         },
@@ -5257,6 +5259,194 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     });
     expect(denied.status).toBe(403);
   });
+
+  test('an owner grants an agent read and presence through the page, and revoking ends it', async () => {
+    const data = await fixture();
+    const path = `/app/${data.organizationId}/agents`;
+    const diagramId = crypto.randomUUID();
+    const api = `${origin}/api/zloz/diagrams/${data.organizationId}/${diagramId}`;
+    const seed = parseGraph(JSON.stringify({ version: 1, graph: operationFixture.graph }));
+    type OwnerBody =
+      | Readonly<{
+          operationId: string;
+          name: string;
+          graph: Readonly<{ version: 1; graph: ZlozGraph }>;
+        }>
+      | Readonly<{ connectionId: string; selection: ReadonlyArray<string>; cursor: null }>;
+    type Json =
+      | string
+      | number
+      | boolean
+      | null
+      | ReadonlyArray<Json>
+      | { readonly [key: string]: Json };
+    const ToolReply = Schema.Struct({
+      result: Schema.Struct({
+        structuredContent: Schema.optional(Schema.Unknown),
+        isError: Schema.optional(Schema.Boolean),
+      }),
+    });
+    const DiagramList = Schema.Struct({
+      diagrams: Schema.Array(Schema.Struct({ id: Schema.String })),
+    });
+    const DiagramRead = Schema.Struct({
+      graph: Schema.Struct({ nodes: Schema.Array(Schema.Struct({ id: Schema.String })) }),
+    });
+    const ownerJson = (url: string, body: OwnerBody) =>
+      fetch(url, {
+        method: 'POST',
+        headers: { cookie: data.owner.cookie, origin, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    expect(
+      (
+        await ownerJson(api, {
+          operationId: diagramId,
+          name: 'Agent board',
+          graph: { version: 1, graph: seed },
+        })
+      ).status,
+    ).toBe(200);
+
+    const teamPage = await fetch(`${origin}/app/${data.organizationId}?view=settings`, {
+      headers: { cookie: data.owner.cookie },
+    });
+    expect(await teamPage.text()).toContain('Manage agent access');
+    expect(
+      (await fetch(`${origin}${path}`, { headers: { cookie: data.editor.cookie } })).status,
+    ).toBe(403);
+    expect(
+      (await formPost(path, data.editor.cookie, { action: 'create', name: 'sneak', days: '1' }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await formPost(path, data.owner.cookie, { action: 'create', name: 'Bad Name', days: '1' }))
+        .status,
+    ).toBe(400);
+    expect(
+      (await formPost(path, data.owner.cookie, { action: 'create', name: 'reviewer', days: '30' }))
+        .status,
+    ).toBe(400);
+
+    const created = await formPost(path, data.owner.cookie, {
+      action: 'create',
+      name: 'reviewer',
+      days: '1',
+    });
+    expect(created.status).toBe(200);
+    expect(created.headers.get('cache-control')).toContain('no-store');
+    const page = await created.text();
+    const token = page.match(/zloz_agent_[A-Za-z0-9_-]{43}/)?.[0];
+    if (!token) throw new Error('Expected a token in the create response');
+    expect(page).toContain('it will not be shown again');
+    expect(page).toContain(`${origin}/api/zloz/agents/mcp`);
+    const listing = await (
+      await fetch(`${origin}${path}`, { headers: { cookie: data.owner.cookie } })
+    ).text();
+    expect(listing).toContain('reviewer');
+    expect(listing).not.toContain(token);
+
+    let id = 0;
+    const mcp = (method: string, params: Json = {}, headers: Record<string, string> = {}) =>
+      fetch(`${origin}/api/zloz/agents/mcp`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          ...headers,
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
+      });
+    const call = async (name: string, args: Json) => {
+      const response = await mcp('tools/call', { name, arguments: args });
+      expect(response.status).toBe(200);
+      return Schema.decodeUnknownSync(ToolReply)(await response.json()).result;
+    };
+    expect(
+      (
+        await mcp('initialize', {
+          protocolVersion: '2025-11-25',
+          capabilities: {},
+          clientInfo: { name: 'test', version: '1' },
+        })
+      ).status,
+    ).toBe(200);
+    expect((await mcp('ping', {}, { cookie: data.owner.cookie })).status).toBe(400);
+    expect((await mcp('ping', {}, { origin: 'https://elsewhere.example' })).status).toBe(403);
+    const listed = Schema.decodeUnknownSync(DiagramList)(
+      (await call('list_diagrams', {})).structuredContent,
+    );
+    expect(listed.diagrams.map((item) => item.id)).toContain(diagramId);
+    const read = Schema.decodeUnknownSync(DiagramRead)(
+      (await call('read_diagram', { diagramId })).structuredContent,
+    );
+    expect(read.graph.nodes.map((node) => node.id)).toEqual(seed.nodes.map((node) => node.id));
+    const focus = seed.nodes[0]!.id;
+    const announced = await call('announce_presence', {
+      diagramId,
+      focus: [focus],
+      status: 'reviewing',
+    });
+    expect(announced.isError).toBeUndefined();
+
+    // A person's heartbeat sees the agent beside them, labelled as an agent.
+    const presence = await ownerJson(`${api}/presence`, {
+      connectionId: 'owner-tab',
+      selection: [],
+      cursor: null,
+    });
+    expect(presence.status).toBe(200);
+    // The editor's own Peer schema decodes what the server sends.
+    const { peers } = Schema.decodeUnknownSync(Schema.Struct({ peers: Schema.Array(Peer) }))(
+      await presence.json(),
+    );
+    expect(peers).toContainEqual(
+      expect.objectContaining({
+        name: 'reviewer',
+        kind: 'agent',
+        status: 'reviewing',
+        selection: [focus],
+      }),
+    );
+    expect(peers).toContainEqual(
+      expect.objectContaining({ connectionId: 'owner-tab', kind: 'person' }),
+    );
+
+    // The board shows the agent in Here now and badges the node it is looking at.
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+      const equals = data.owner.cookie.indexOf('=');
+      await context.addCookies([
+        {
+          name: data.owner.cookie.slice(0, equals),
+          value: data.owner.cookie.slice(equals + 1),
+          url: origin,
+        },
+      ]);
+      const board = await context.newPage();
+      await board.goto(`${origin}/app/${data.organizationId}/diagrams/${diagramId}`);
+      await browserExpect(board.locator('[data-save-status]')).toHaveText('Saved');
+      await call('announce_presence', { diagramId, focus: [focus], status: 'reviewing' });
+      await browserExpect(board.locator(`[data-agent-focus="${focus}"]`)).toContainText('reviewer');
+      await browserExpect(board.locator('.presence-agent')).toHaveText(
+        'reviewer · agent · reviewing',
+      );
+    } finally {
+      await browser.close();
+    }
+
+    const grantId = listing.match(/name="grantId" value="([0-9a-f]{32})"/)?.[1];
+    if (!grantId) throw new Error('Expected a revoke form');
+    const revoked = await formPost(path, data.owner.cookie, { action: 'revoke', grantId });
+    expect(revoked.status).toBe(303);
+    expect(revoked.headers.get('location')).toBe(`${path}?notice=revoked`);
+    expect((await mcp('ping')).status).toBe(401);
+    expect((await formPost(path, data.owner.cookie, { action: 'revoke', grantId })).status).toBe(
+      409,
+    );
+  }, 30_000);
 
   test('owner forms enforce current roles, last-owner protection, terminal invitations and directory isolation', async () => {
     const data = await fixture();

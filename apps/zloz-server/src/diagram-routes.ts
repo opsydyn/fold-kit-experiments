@@ -388,6 +388,8 @@ export async function handleDiagramRequest(
           ...input,
           actorId: actor.userId,
           name: session.user.name.slice(0, 100),
+          kind: 'person',
+          status: null,
         }),
       });
     }

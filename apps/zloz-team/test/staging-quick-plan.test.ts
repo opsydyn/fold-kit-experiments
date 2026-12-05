@@ -269,6 +269,18 @@ test('the quick deploy accepts live implementations of the same persisted Worker
   ).toEqual(['exports']);
 });
 
+test('the quick deploy ignores the connect handler beta.88 adds to the default export', () => {
+  const persisted = { exports: { default: {} } };
+  const handlers = { fetch: () => new Response(), connect: () => new Response() };
+
+  expect(changedWorkerSettings(persisted, { exports: { default: handlers } })).toEqual([]);
+  expect(
+    changedWorkerSettings(persisted, {
+      exports: { default: { ...handlers, connect: { kind: 'durableObject' } } },
+    }),
+  ).toEqual(['exports']);
+});
+
 test('the quick deploy accepts persisted references to both existing frontend Workers', () => {
   const previous = {
     env: {

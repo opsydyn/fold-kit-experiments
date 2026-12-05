@@ -1,7 +1,7 @@
 {
   "name": "@opsydyn/foldkit-viz",
   "version": "2.0.0",
-  "description": "D3-quality visualisation primitives with optional Effect UI renderers — no D3 dependency.",
+  "description": "D3-quality visualisation primitives with optional Effect UI renderers \u2014 no D3 dependency.",
   "keywords": [
     "charts",
     "d3",

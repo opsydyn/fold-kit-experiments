@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { StackPlan } from 'alchemy/Alchemist';
@@ -7,30 +8,38 @@ import { Schema } from 'effect';
 
 import { QuickStagingPlanRejected } from './staging-quick-plan';
 
+// The D1 resource's `migrations` setting, relative to `apps/zloz-team`, as Alchemy stores it.
 const directory = '../zloz-server/migrations';
-export const boardMigration = '0006_board_name_revision.sql';
-const approvedHash = 'feb240163608e02eae140a2736fa3f1c00b8978911d216289c48b9438f900882';
+// The same folder found from this file, so tests run from any working directory read it.
+const migrationFiles = fileURLToPath(new URL('../../zloz-server/migrations/', import.meta.url));
+/**
+ * The one migration this release may apply. Staging's history must already hold every earlier
+ * file unchanged. Each new migration needs its own review here: name, hash, count and schema.
+ */
+export const reviewedMigration = '0007_agent_grants.sql';
+const reviewedHash = 'f2637c91b6a902a8e5b1bff21a27d7753bbf74521a0851cd0f6b44e1c825bfbc';
+const reviewedCount = 7;
 const stop = (message: string): never => {
   throw new QuickStagingPlanRejected({ message });
 };
 export const migrationManifest = async () => {
-  const files = (await readdir(directory, { recursive: true }))
+  const files = (await readdir(migrationFiles, { recursive: true }))
     .filter((name) => name.endsWith('.sql'))
     .sort();
   const manifest = await Promise.all(
     files.map(async (name) => ({
       name,
       hash: createHash('sha256')
-        .update(await readFile(directory + '/' + name))
+        .update(await readFile(migrationFiles + name))
         .digest('hex'),
     })),
   );
   if (
-    manifest.length !== 6 ||
-    manifest.at(-1)?.name !== boardMigration ||
-    manifest.at(-1)?.hash !== approvedHash
+    manifest.length !== reviewedCount ||
+    manifest.at(-1)?.name !== reviewedMigration ||
+    manifest.at(-1)?.hash !== reviewedHash
   )
-    stop('The migration files do not match the reviewed board-name release.');
+    stop('The migration files do not match the reviewed staging release.');
   return manifest;
 };
 type Migration = { name: string; hash: string };
@@ -48,13 +57,67 @@ const Column = Schema.Struct({
   notnull: Schema.Int,
   dflt_value: Schema.NullOr(Schema.String),
 });
-type Snapshot = { history: History; columns: readonly (typeof Column.Type)[] };
-export function verifyBoardMigration(
+type Column = typeof Column.Type;
+const SchemaObject = Schema.Struct({ type: Schema.String, name: Schema.String });
+type SchemaObject = typeof SchemaObject.Type;
+export type StagingSnapshot = {
+  history: History;
+  directory: readonly Column[];
+  agentGrant: readonly Column[];
+  objects: readonly SchemaObject[];
+};
+/** Reads what the release verifies. `query` runs one statement on the staging database. */
+export const readSnapshot = async (
+  query: (sql: string) => Promise<readonly unknown[]>,
+): Promise<StagingSnapshot> => ({
+  history: Schema.decodeUnknownSync(Schema.Array(HistoryRow))(
+    await query('SELECT id,name,hash,created_at,applied_at FROM __alchemy_migrations ORDER BY id'),
+  ),
+  directory: Schema.decodeUnknownSync(Schema.Array(Column))(
+    await query('PRAGMA table_info(diagramDirectory)'),
+  ),
+  agentGrant: Schema.decodeUnknownSync(Schema.Array(Column))(
+    await query('PRAGMA table_info(agentGrant)'),
+  ),
+  objects: Schema.decodeUnknownSync(Schema.Array(SchemaObject))(
+    await query(
+      "SELECT type, name FROM sqlite_master WHERE tbl_name = 'agentGrant' AND name NOT LIKE 'sqlite_%' ORDER BY type, name",
+    ),
+  ),
+});
+const column = (name: string, type: string, notnull: number) => ({
+  name,
+  type,
+  notnull,
+  dflt_value: null,
+});
+// What SQLite reports for `0007_agent_grants.sql`, in declaration order.
+const agentGrantColumns = [
+  column('id', 'TEXT', 1),
+  column('organizationId', 'TEXT', 1),
+  column('createdBy', 'TEXT', 1),
+  column('name', 'TEXT', 1),
+  column('tokenHash', 'TEXT', 1),
+  column('capabilities', 'TEXT', 1),
+  column('createdAt', 'INTEGER', 1),
+  column('expiresAt', 'INTEGER', 1),
+  column('revokedAt', 'INTEGER', 0),
+  column('lastUsedAt', 'INTEGER', 0),
+];
+const agentGrantObjects = [
+  { type: 'index', name: 'agentGrant_organization' },
+  { type: 'table', name: 'agentGrant' },
+  { type: 'trigger', name: 'agent_grant_capacity_on_insert' },
+  { type: 'trigger', name: 'agent_grant_immutable_on_update' },
+];
+const absent = { agentGrant: [], objects: [] };
+const applied = { agentGrant: agentGrantColumns, objects: agentGrantObjects };
+export function verifyStagingMigration(
   manifest: readonly Migration[],
-  snapshot: Snapshot,
-  before?: Snapshot,
+  snapshot: StagingSnapshot,
+  before?: StagingSnapshot,
 ) {
-  const { history, columns } = snapshot;
+  const { history } = snapshot;
   const complete = history.length === manifest.length;
   const expected = complete ? manifest : manifest.slice(0, -1);
   if (
@@ -64,14 +127,23 @@ export function verifyBoardMigration(
     )
   )
     stop('D1 migration history differs from the release files.');
-  const column = columns.find((c) => c.name === 'nameRevision');
+  // `0006` is in the earlier history either way; `0007`'s table exists exactly when it is applied.
+  const revision = snapshot.directory.find((c) => c.name === 'nameRevision');
+  const found = {
+    agentGrant: snapshot.agentGrant.map(({ name, type, notnull, dflt_value }) => ({
+      name,
+      type,
+      notnull,
+      dflt_value,
+    })),
+    objects: snapshot.objects.map(({ type, name }) => ({ type, name })),
+  };
   if (
-    !columns.some((c) => c.name === 'diagramId') ||
-    (complete
-      ? !(column?.type === 'INTEGER' && column.notnull === 1 && column.dflt_value === '0')
-      : column !== undefined)
+    !snapshot.directory.some((c) => c.name === 'diagramId') ||
+    !(revision?.type === 'INTEGER' && revision.notnull === 1 && revision.dflt_value === '0') ||
+    !isDeepStrictEqual(found, complete ? applied : absent)
   )
-    stop('Board directory schema disagrees with D1 migration history.');
+    stop('Staging schema disagrees with D1 migration history.');
   if (
     before &&
     (!complete || !isDeepStrictEqual(history.slice(0, before.history.length), before.history))
@@ -112,7 +184,7 @@ export function stagingDatabase(plan: StackPlan, account: string, manifest: read
   return { databaseId: String(databaseId), pending: row.action === 'update' };
 }
 
-export async function inspectBoardDatabase(account: string, databaseId: string) {
+export async function inspectStagingDatabase(account: string, databaseId: string) {
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!token) stop('Missing staging Cloudflare credentials.');
   const query = async (sql: string) => {
@@ -141,14 +213,5 @@ export async function inspectBoardDatabase(account: string, databaseId: string) 
     )(await response.json());
     return envelope.result[0].results;
   };
-  return {
-    history: Schema.decodeUnknownSync(Schema.Array(HistoryRow))(
-      await query(
-        'SELECT id,name,hash,created_at,applied_at FROM __alchemy_migrations ORDER BY id',
-      ),
-    ),
-    columns: Schema.decodeUnknownSync(Schema.Array(Column))(
-      await query('PRAGMA table_info(diagramDirectory)'),
-    ),
-  };
+  return readSnapshot(query);
 }

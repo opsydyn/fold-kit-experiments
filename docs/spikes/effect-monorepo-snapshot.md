@@ -136,3 +136,27 @@ ported. The migration pins `4.2.0` exactly and no longer needs a snapshot.
 One caution for whoever repeats this. Run the typecheck after the linked packages are
 built, not beside their builds. A Viz build clears its `dist` first, and two projects
 reported unresolved Viz modules in a run that raced it. They passed when run alone.
+
+## 4 December: Effect `main` after `4.2.0`
+
+Effect `main` at `fcf6af9`, 71 commits after `4.2.0`, from `pkg.pr.new`, after the stable
+releases on `4.2.0`. It includes `onPropsChange`
+([#11499](https://github.com/Effect-TS/effect/pull/11499)), the rename of shared-state
+owners to providers ([#11495](https://github.com/Effect-TS/effect/pull/11495)) and
+`withProviders` merging into `Component.provide`
+([#11492](https://github.com/Effect-TS/effect/pull/11492)). The snapshot still calls
+itself `4.2.0`, so the published packages' peer accepts it. The spike's commits are
+`f3e59dcb` and `42fa938b` on the development branch, reverted before merge.
+
+- **One source change.** Teams reads two shared atoms with `reads: { …: { owner } }`;
+  the field is now `provider`. Three lines in `apps/zloz-team/src/editor/main.ts` and
+  `apps/zloz-team/src/board-settings/main.ts`. With it every project typechecks.
+- **Lint passes.** 38 of 42 test tasks and all 18 integration tasks pass. Two of the
+  failures compare the catalog's `effect` entry with a version and fail on a URL by
+  design. The Teams server tests timed out under the parallel run and pass alone. The
+  Teams LikeC4 import test failed one run in four on the snapshot and three in four on
+  `4.2.0` in this container, so it is a flake of its own, not this change.
+
+`main` waits for the release: both release trains require an exact `4.2.x` in the
+catalog, so a snapshot would block every publish, and `provider` does not compile
+against `4.2.0`.

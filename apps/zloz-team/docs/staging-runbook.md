@@ -18,6 +18,8 @@ After apply, the job verifies database identity, preserved history rows and the
 `diagramDirectory.nameRevision` column definition. A retry verifies the completed
 state. The run summary records migration and hosted smoke results. Other infrastructure
 changes require extending the reviewed guard before they can ship automatically.
+Until the [Alchemy beta.88 Domain move](#alchemy-beta88-domain-move-one-time) is done,
+the quick deploy stops with `ZlozTeamServer has binding changes`.
 
 The `teams-staging` environment restricts deployment to `main` and supplies the
 staging Google client and operator token. The workflow uses the existing
@@ -164,6 +166,104 @@ IDs from Cloudflare and retain them with the plan, D1 migration record and
 browser evidence. Use the feature’s hosted checks to confirm the signed-in
 flow. For Moonwell, the [pilot and owner preview checks](questmancer-staging.md)
 depend on which team flag is enabled.
+
+## Alchemy beta.88 Domain move (one time)
+
+Alchemy beta.88 hosts each Domain model in one Durable Object class. On staging, the
+`ZlozDiagramsV1` model's objects are still in the classes beta.85 created. Until they
+move, every quick deploy stops with `ZlozTeamServer has binding changes`. The move takes
+two direct deploys at least 15 minutes apart. Staging keeps serving throughout: the new
+class forwards each diagram's calls to its old object while it copies that object's
+storage, then seals the old object and takes over.
+
+How Alchemy moves them (`@alchemy.run/domain` 2.0.0-beta.88, `src/Cloudflare/Migration.ts`,
+`Router.ts` and `Version.ts`):
+
+- A deploy of the backend Worker uploads it twice. Between the uploads, an
+  `AlchemyDomainMigration` Workflow run lists each old class's objects and moves them into
+  `ZlozDiagramsV1.Domain`. The deploy waits for the run, 30 minutes at most by default.
+- An old class is deleted only after two complete passes at least 15 minutes apart
+  (`LISTING_LAG_SECONDS`). Cloudflare lists a new object a few minutes after its first
+  write, and the second pass finds any the first missed. So the first deploy keeps the old
+  classes, and the second deletes them.
+
+There is no rollback to beta.85 once the first deploy has run, because the beta.85 backend
+can't read the moved objects. Recover forward: redeploy a fix from `main`, or restore
+diagrams from the checkpoints below. Never deploy a checkout from before beta.88 to staging.
+
+Receipt retention is a separate decision. beta.88 deletes command receipts after 30 days by
+default, which bounds how long an operation ID is recognised as a repeat. It is a runtime
+option with no binding change, so it can ship later through the quick deploy.
+
+### Before the first deploy
+
+1. Create a fresh worktree at the current `main` commit, which must include `e9c175a4`
+   (the beta.88 upgrade). Follow [Prepare the candidate](#prepare-the-candidate).
+2. List the staging diagrams from the `ZlozTeamAuth` D1 console and keep the count.
+
+   ```sql
+   SELECT organizationId, diagramId, name, updatedAt
+   FROM diagramDirectory
+   ORDER BY organizationId, diagramId;
+   ```
+
+3. As an owner, download each diagram's checkpoint from its **Backup and recovery** page,
+   or from `GET /api/zloz/diagrams/<teamId>/<diagramId>/checkpoint`. Record each file's
+   `documentVersion` and `digest`. Store the files as
+   [Logical checkpoint recovery](#logical-checkpoint-recovery) requires.
+4. Record the D1 Time Travel bookmark and the serving Worker version IDs.
+5. Tell staging users about the window. Create no diagrams in the 15 minutes before the
+   first deploy, and make no edits until verification. Upstream advises against starting
+   new aggregates just before the upgrade. Edits are safe, but they change the digests you
+   compare against.
+
+### First deploy: move the objects
+
+Plan from the worktree root, as in [Plan and review](#plan-and-review). Expect only:
+
+- `ZlozTeamServer`: an update with binding changes. These are the new
+  `ZlozDiagramsV1.Domain` Durable Object class, the model's existing classes kept as
+  retiring bindings, and the `AlchemyDomainMigration` Workflow.
+- `ZlozTeamStagingApp`: a code update with no binding changes.
+- `ZlozTeamAuth`: an update only if `0006_board_name_revision.sql` is still pending.
+
+Stop on anything else, especially a deleted or replaced Durable Object namespace, or a
+change to Questmancer, presence or another stack. Then apply with
+`deploy:staging --yes`. Keep the log: the deploy logs each phase of the move as
+`Domain migration ZlozDiagramsV1.Domain: … at <n>ms`.
+
+If the deploy fails or times out during the move, run the same deploy again from the same
+worktree. A move that didn't finish is retried. Deploy nothing else in between.
+
+Verify:
+
+1. Run the checks in [Apply and verify](#apply-and-verify).
+2. Download every diagram's checkpoint again. Each `documentVersion` and `digest` must
+   match the recorded one. A mismatch on a diagram nobody edited is an incident: stop,
+   keep the failing Worker version, and don't run the second deploy.
+3. Open one diagram in two browsers, make an edit, and confirm both show it.
+
+### Second deploy: retire the old classes
+
+Wait at least 15 minutes after the first deploy's move finished. Use the same worktree,
+commit and dotenv file. Plan and review as before: expect `ZlozTeamServer` binding changes
+and nothing else. Apply with `deploy:staging --yes`. The deploy runs a second pass, and its
+second upload deletes each old class that now has two passes 15 minutes apart. Its log
+names what it moved and deleted.
+
+Verify:
+
+1. Repeat the checkpoint comparison and the two-browser edit.
+2. In Cloudflare, confirm the backend Worker's Durable Object namespaces include
+   `ZlozDiagramsV1.Domain` and none of the old classes.
+3. Run **Deploy Teams staging** from GitHub (`workflow_dispatch` on `main`). Its guard
+   passes only when the plan has no binding changes, so a green run shows staging is back
+   on the quick path. It also verifies D1 and runs the hosted smoke checks. If it still
+   reports binding changes, an old class remains: run another direct deploy at least 15
+   minutes later.
+
+Record the dates, Worker version IDs, the diagram count and the digest results in
+[the beta.88 release notes](../../../docs/releases/alchemy-beta-88.md).
 
 ## Invited email sign-in
 

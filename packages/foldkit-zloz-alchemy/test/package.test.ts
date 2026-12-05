@@ -112,8 +112,8 @@ console.log('portable-ok');`,
         '--ignore-scripts',
         '--no-audit',
         '--no-fund',
-        '@alchemy.run/domain@2.0.0-beta.85',
-        'alchemy@2.0.0-beta.85',
+        '@alchemy.run/domain@2.0.0-beta.88',
+        'alchemy@2.0.0-beta.88',
         'effect@4.2.0',
       ],
       { cwd: dir, maxBuffer: 5e6 },
@@ -128,7 +128,7 @@ console.log('portable-ok');`,
       `import {inspectAlchemyModel,projectAlchemyModel} from '@opsydyn/foldkit-zloz-alchemy/domain';
 import {projectAlchemyDescriptor} from '@opsydyn/foldkit-zloz-alchemy';
 import {Bank,calls} from './model.js';
-const options={namespace:'example/bank',revision:'v1',declaredPackageVersion:'2.0.0-beta.85'};
+const options={namespace:'example/bank',revision:'v1',declaredPackageVersion:'2.0.0-beta.88'};
 const inspected=inspectAlchemyModel(Bank,options);if(inspected.type!=='inspected')throw new Error('SDK inspection failed');
 const a=projectAlchemyModel(Bank,options),b=projectAlchemyDescriptor(inspected.descriptor);
 if(a.type!=='reviewable'||JSON.stringify(a)!==JSON.stringify(b)||calls()!==0)throw new Error('SDK composition failed');console.log('sdk-ok');`,
@@ -160,8 +160,9 @@ if(a.type!=='reviewable'||JSON.stringify(a)!==JSON.stringify(b)||calls()!==0)thr
       expect((await exec(runtime, ['sdk.js'], { cwd: dir })).stdout.trim()).toBe('sdk-ok');
     for (const name of ['foldkit', 'react'])
       expect(existsSync(path.join(dir, 'node_modules', name))).toBe(false);
+    // beta.88 fixed the omitted-read failure; the stateless-view one remains upstream.
     for (const [file, diagnostic] of [
-      ['omitted-read.ts', "The types of 'definition.read' are incompatible"],
+      ['omitted-read.ts', null],
       ['stateless-view.ts', "Types of property 'state' are incompatible"],
     ] as const) {
       await cp(path.join(here, 'test/negative', file), path.join(dir, file));
@@ -185,6 +186,10 @@ if(a.type!=='reviewable'||JSON.stringify(a)!==JSON.stringify(b)||calls()!==0)thr
         () => ({ stdout: 'unexpected success', code: 0 }),
         (error: { stdout: string; code: number }) => error,
       );
+      if (diagnostic === null) {
+        expect(probe.code).toBe(0);
+        continue;
+      }
       expect(probe.code).toBe(2);
       expect(probe.stdout).toContain(diagnostic);
       expect(probe.stdout).toContain('exactOptionalPropertyTypes');

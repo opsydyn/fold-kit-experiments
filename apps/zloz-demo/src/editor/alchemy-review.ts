@@ -367,7 +367,7 @@ function renderAlchemyReview<M>(h: Html.H<M>, model: Model, send: (message: Mess
             'Host-declared provenance and state claims; authorship and runtime behaviour are unverified. This preview grants no editing or execution authority.',
           ),
           h.p.children(
-            'Compatibility: exact Domain/Alchemy beta.85; native core from this branch. Published core 0.3.0 is not qualified. Omitted-read and stateless-view strict typing remain upstream gates.',
+            'Compatibility: exact Domain/Alchemy beta.88; native core from this branch. Published core 0.3.0 is not qualified. Stateless-view strict typing remains an upstream gate.',
           ),
           h.h3.children('Projection coverage'),
           h.p.children(

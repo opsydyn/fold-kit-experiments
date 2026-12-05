@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
-    "@microsoft/api-extractor": "7.59.4",
+    "@microsoft/api-extractor": "7.60.2",
     "@opsydyn/oxlint-effect": "2.4.0",
     "@types/bun": "1.4.3",
     "@types/pngjs": "6.0.5",

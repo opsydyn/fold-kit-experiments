@@ -68,7 +68,7 @@ export function infrastructureSnapshot(plan: StackPlan, revision: string) {
     format: 'foldkit-zloz-alchemy-infrastructure',
     version: 1,
     source: {
-      packageVersion: '2.0.0-beta.85',
+      packageVersion: '2.0.0-beta.88',
       stack: plan.stack.name,
       stage: plan.stack.stage,
       revision,

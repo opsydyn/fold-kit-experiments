@@ -5,7 +5,7 @@ with static assets. See `docs/superpowers/plans/2026-10-28-tech-radar-app.md`.
 
 ## One Effect with the apps
 
-Alchemy `2.0.0-beta.85` runs on Effect 4.1, so this workspace takes `effect`,
+Alchemy `2.0.0-beta.88` runs on Effect 4.2, so this workspace takes `effect`,
 `@effect/platform-node` and `@effect/platform-bun` from the main catalog like the apps, and
 only the Alchemy packages from the root's `infra` catalog. `packages/effect-three`'s
 single-Effect check walks this workspace too. (Up to beta.84 it kept its own Effect 4.0.7:

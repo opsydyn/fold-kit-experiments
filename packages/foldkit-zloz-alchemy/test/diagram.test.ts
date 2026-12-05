@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import * as Domain from '@alchemy.run/domain';
+import * as Kernel from '@alchemy.run/domain/Kernel';
 import {
   createOperationDocument,
   decideOperation,
@@ -8,7 +9,7 @@ import {
   parseOperationRequest,
 } from '@opsydyn/foldkit-zloz';
 import { parseCouplingAssessment } from '@opsydyn/foldkit-zloz/coupling';
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Exit, Layer, Schema } from 'effect';
 
 import fixture from '../../foldkit-zloz/test/fixtures/operations-v1.json';
 import { DiagramAccessDenied, makeDiagramDomain } from '../src/collaboration';
@@ -29,13 +30,13 @@ const host = () => {
         : Effect.fail(new DiagramAccessDenied()),
     policy: () => ({}),
   });
-  const layer = domain.model.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory));
+  const layer = domain.model.layer(domain.handlers).pipe(Layer.provide(Domain.InMemory));
   return { domain, layer, revoked };
 };
 
 test('real Domain model and local decisions consume the same literal operations and retain independent edits on Undo', async () => {
   const { domain, layer } = host();
-  expect(Domain.verify(domain.model)).toEqual([]);
+  expect(Exit.isSuccess(Effect.runSyncExit(Kernel.make(domain.model.definitions)))).toBe(true);
   await Effect.runPromise(
     Effect.gen(function* () {
       yield* domain.initialize(actor, target, 'initial', graph());
@@ -211,8 +212,8 @@ test('shared assessments use independent revisions, exact retry binding and curr
         : Effect.fail(new DiagramAccessDenied()),
     authorizeRecovery: () => Effect.void,
   });
-  const layer = domain.model.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory));
-  expect(Domain.verify(domain.model)).toEqual([]);
+  const layer = domain.model.layer(domain.handlers).pipe(Layer.provide(Domain.InMemory));
+  expect(Exit.isSuccess(Effect.runSyncExit(Kernel.make(domain.model.definitions)))).toBe(true);
   const authored = parseCouplingAssessment(JSON.stringify(assessmentFixture));
   const request = {
     version: 1 as const,
@@ -346,7 +347,7 @@ test('assessment submission detaches caller-owned evidence before asynchronous a
           Object.assign(input.assessment.scope, { horizon: 'Unexpected caller mutation' });
       }),
   });
-  const layer = domain.model.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory));
+  const layer = domain.model.layer(domain.handlers).pipe(Layer.provide(Domain.InMemory));
   await Effect.runPromise(
     Effect.gen(function* () {
       yield* domain.initialize(actor, target, 'init', graph());

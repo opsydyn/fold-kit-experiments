@@ -129,7 +129,7 @@ export function decodeAlchemyDescriptor(value: unknown): AlchemyDescriptor {
     reject(
       'unsupported-version',
       '/source/packageVersion',
-      'Only the pinned beta.85 declaration format is qualified.',
+      'Only the pinned beta.88 declaration format is qualified.',
     );
   const source: AlchemyDescriptor['source'] = {
     packageVersion: supportedAlchemyDomainVersion,

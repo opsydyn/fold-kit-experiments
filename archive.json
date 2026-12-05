@@ -14890,6 +14890,21 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "apps/web",
+    "selected": 0,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 47509644223,
+    "attempt": 1,
+    "commit": "5764d47d72b3f1dabeafd7f44f26a87f5d9db82e",
+    "startedAt": "2026-12-05T10:29:44Z",
+    "reportSha256": "90fbb4fcf55d13fcc91d1be0575cda89954b285bcfdeb226760db7970a7d2c49",
+    "entries": [],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/effect-three",
     "selected": 6,
     "budgetSkipped": 0,

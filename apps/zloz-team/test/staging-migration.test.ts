@@ -23,7 +23,9 @@ const applyThrough = async (count: number) => {
     .query<{ n: number }, []>('SELECT COUNT(*) AS n FROM __alchemy_migrations')
     .get();
   for (const { name, hash } of manifest.slice(applied?.n ?? 0, count)) {
-    database.run(await readFile(`../zloz-server/migrations/${name}`, 'utf8'));
+    database.run(
+      await readFile(new URL(`../../zloz-server/migrations/${name}`, import.meta.url), 'utf8'),
+    );
     database
       .query(
         'INSERT INTO __alchemy_migrations (name, hash, created_at, applied_at) VALUES (?, ?, NULL, ?)',

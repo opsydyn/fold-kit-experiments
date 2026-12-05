@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { StackPlan } from 'alchemy/Alchemist';
@@ -7,7 +8,10 @@ import { Schema } from 'effect';
 
 import { QuickStagingPlanRejected } from './staging-quick-plan';
 
+// The D1 resource's `migrations` setting, relative to `apps/zloz-team`, as Alchemy stores it.
 const directory = '../zloz-server/migrations';
+// The same folder found from this file, so tests run from any working directory read it.
+const migrationFiles = fileURLToPath(new URL('../../zloz-server/migrations/', import.meta.url));
 /**
  * The one migration this release may apply. Staging's history must already hold every earlier
  * file unchanged. Each new migration needs its own review here: name, hash, count and schema.
@@ -19,14 +23,14 @@ const stop = (message: string): never => {
   throw new QuickStagingPlanRejected({ message });
 };
 export const migrationManifest = async () => {
-  const files = (await readdir(directory, { recursive: true }))
+  const files = (await readdir(migrationFiles, { recursive: true }))
     .filter((name) => name.endsWith('.sql'))
     .sort();
   const manifest = await Promise.all(
     files.map(async (name) => ({
       name,
       hash: createHash('sha256')
-        .update(await readFile(directory + '/' + name))
+        .update(await readFile(migrationFiles + name))
         .digest('hex'),
     })),
   );

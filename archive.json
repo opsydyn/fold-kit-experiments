@@ -14792,5 +14792,37 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 47507171093,
+    "attempt": 1,
+    "commit": "1e5bc873b85e668a74a4346d705bd65ca8331dfc",
+    "startedAt": "2026-12-05T10:01:02Z",
+    "reportSha256": "dc12f227ee4cc777774a2c9bef82f8d799f6548b3e8a90ead46a6656784d5b0c",
+    "entries": [
+      {
+        "id": "cc91766d7ed4ded00a71fab8",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "cf63da33401d92a51dceba7c",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

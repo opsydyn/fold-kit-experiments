@@ -15230,6 +15230,38 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "apps/zloz-demo",
+    "selected": 9,
+    "budgetSkipped": 7,
+    "failed": false,
+    "run": 47509644305,
+    "attempt": 1,
+    "commit": "5764d47d72b3f1dabeafd7f44f26a87f5d9db82e",
+    "startedAt": "2026-12-05T10:29:44Z",
+    "reportSha256": "6d8af9ba4e74f797a4f7c4c4fd769a6f3135fa0578168b17be606afbbc3d9e42",
+    "entries": [
+      {
+        "id": "cc91766d7ed4ded00a71fab8",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      },
+      {
+        "id": "cf63da33401d92a51dceba7c",
+        "file": "src/editor/history.ts",
+        "fn": "historyAllowsMessage",
+        "genre": "BooleanFlip",
+        "line": 15,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/foldkit-dash",
     "selected": 7,
     "budgetSkipped": 0,

@@ -5682,7 +5682,11 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     expect((await rename(data.organizationId, data.owner.cookie, 'Before removal')).body).toContain(
       'Success',
     );
-    await Bun.sleep(150);
+    // The View applies after the command answers (eventual consistency in beta.88), so wait
+    // for the watch to deliver the title rather than for a fixed time.
+    const delivered = () => live.messages.join('\n').includes('Before removal');
+    const deadline = Date.now() + 10_000;
+    while (!delivered() && Date.now() < deadline) await Bun.sleep(50);
     expect(live.messages.join('\n')).toContain('Before removal');
     await applied('/revoke', {
       userId: data.editor.userId,

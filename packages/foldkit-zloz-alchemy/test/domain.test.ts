@@ -21,7 +21,7 @@ import {
 const options = {
   namespace: 'example/bank',
   revision: 'fixture-v1',
-  declaredPackageVersion: '2.0.0-beta.85',
+  declaredPackageVersion: '2.0.0-beta.88',
 };
 test('SDK inspection emits the literal portable descriptor and produces the same native projection through either entry', () => {
   resetCalls();

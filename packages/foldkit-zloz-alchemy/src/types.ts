@@ -1,5 +1,5 @@
 import type { ZlozGraph } from '@opsydyn/foldkit-zloz';
-export const supportedAlchemyDomainVersion = '2.0.0-beta.85';
+export const supportedAlchemyDomainVersion = '2.0.0-beta.88';
 export type AlchemyDeclarationKind =
   | 'model'
   | 'aggregate'

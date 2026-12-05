@@ -12,9 +12,9 @@ session namespace or server handler. The frontend's existing local-storage keys
 remain unchanged, but browser storage is origin-specific: export/import canonical
 JSON to carry a draft from localhost to the public workbench.
 
-The pinned infrastructure catalog is Alchemy beta.85 on Effect 4.1, matching
-Tech Radar and its state-store v8. Read `docs/releases/alchemy-beta-85.md` before
-changing that version. Do not copy another stack's local/remote state or deploy
+The pinned infrastructure catalog is Alchemy beta.88 on Effect 4.2, matching
+Tech Radar and its state-store v8. Read `docs/releases/alchemy-beta-85.md` and
+`docs/releases/alchemy-beta-88.md` before changing that version. Do not copy another stack's local/remote state or deploy
 with an older CLI. Build memo includes app and package sources, logo assets and
 the lockfile.
 

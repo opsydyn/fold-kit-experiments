@@ -1,5 +1,7 @@
 import * as Cloudflare from '@alchemy.run/cloudflare';
+import * as DomainCloudflare from '@alchemy.run/domain/Cloudflare';
 import * as Alchemy from 'alchemy';
+import { Layer } from 'effect';
 
 import { localApp } from './tools/local-app';
 import { requireLocalDevelopment } from './tools/local-only';
@@ -10,7 +12,7 @@ requireLocalDevelopment();
 export default Alchemy.Stack(
   'zloz-team-qualification',
   {
-    providers: Cloudflare.providers(),
+    providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()),
     state: Alchemy.localState(),
   },
   localApp,

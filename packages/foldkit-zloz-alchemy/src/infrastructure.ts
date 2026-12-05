@@ -24,7 +24,7 @@ export type InfrastructureSnapshot = Readonly<{
   format: 'foldkit-zloz-alchemy-infrastructure';
   version: 1;
   source: Readonly<{
-    packageVersion: '2.0.0-beta.85';
+    packageVersion: '2.0.0-beta.88';
     stack: string;
     stage: string;
     revision: string;
@@ -47,7 +47,7 @@ const fields = (value: JsonValue | undefined, keys: readonly string[]): value is
   keys.every((key) => Object.hasOwn(value, key));
 const isSource = (value: JsonValue | undefined): value is InfrastructureSnapshot['source'] =>
   fields(value, ['stack', 'stage', 'revision', 'packageVersion']) &&
-  value.packageVersion === '2.0.0-beta.85' &&
+  value.packageVersion === '2.0.0-beta.88' &&
   text(value.stack, 120) &&
   text(value.stage, 60) &&
   text(value.revision, 80);

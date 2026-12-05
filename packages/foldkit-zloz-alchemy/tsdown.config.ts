@@ -11,9 +11,6 @@ export default defineConfig({
     hash: 'src/hash.ts',
     session: 'src/session.ts',
   },
-  // The pinned Domain SDK's aggregate types model omitted reads as undefined.
-  // The portable read-only entry retains its separate strict typecheck.
-  tsconfig: 'tsconfig.collaboration.json',
   dts: true,
   format: 'esm',
   outDir: 'dist',

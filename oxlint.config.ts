@@ -151,27 +151,6 @@ export default defineConfig({
       rules: { 'linteffect/no-mixed-pillar-function': 'off' },
     },
     {
-      // Controlled SDK test boundary: native Promise storage accepts intentionally
-      // malformed persisted JSON, and exported constructors need explicit Effect
-      // service/layer assembly. These exceptions do not apply to product code.
-      files: ['apps/zloz-server/test/domain-store-fixture.ts'],
-      rules: {
-        'anti-slop/no-unknown-parameters': 'off',
-        'anti-slop/no-unsafe-dictionary-type': 'off',
-        'anti-slop/no-runtime-typeof': 'off',
-        'linteffect/no-effect-wrapper-alias': 'off',
-        'linteffect/no-mixed-pillar-function': 'off',
-        'linteffect/no-try-catch': 'off',
-        'linteffect/no-call-tower': 'off',
-        'linteffect/no-nested-effect-gen': 'off',
-        'linteffect/no-piped-yield-in-gen': 'off',
-        'linteffect/prefer-decorated-effect-before-gen': 'off',
-        'linteffect/no-inline-layer-provide-in-program': 'off',
-        'linteffect/no-effect-succeed-variable': 'off',
-        'linteffect/no-manual-effect-channels': 'off',
-      },
-    },
-    {
       // D1 row decoding boundary: SQL normalizes provider dates to epoch ms.
       files: ['apps/zloz-server/src/team-routes.ts'],
       rules: { 'linteffect/no-raw-time-domain-field': 'off' },

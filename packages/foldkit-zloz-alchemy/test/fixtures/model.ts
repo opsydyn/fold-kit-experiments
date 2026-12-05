@@ -19,58 +19,54 @@ const unexpected = (): never => {
 export class MoneyDeposited extends Domain.Event('MoneyDeposited', { amount: Schema.Number }) {}
 export class MoneyWithdrawn extends Domain.Event('MoneyWithdrawn', { amount: Schema.Number }) {}
 export class DepositMoney extends Domain.Command('DepositMoney', {
-  target: Schema.String,
-  input: { amount: Schema.Number },
+  input: { id: Schema.String, amount: Schema.Number },
   events: [MoneyDeposited],
 }) {}
 export class GrantBonus extends Domain.Command('GrantBonus', {
-  target: Schema.String,
-  input: {},
+  input: { id: Schema.String },
   events: [MoneyDeposited],
 }) {}
 export class CreditMoney extends Domain.Command('CreditMoney', {
-  target: Schema.String,
-  input: { amount: Schema.Number },
+  input: { id: Schema.String, amount: Schema.Number },
   events: [MoneyDeposited],
 }) {}
 export class WithdrawMoney extends Domain.Command('WithdrawMoney', {
-  target: Schema.String,
-  input: { amount: Schema.Number },
+  input: { id: Schema.String, amount: Schema.Number },
   events: [MoneyWithdrawn],
 }) {}
 export class Account extends Domain.Aggregate('Account', {
-  read: {},
   id: Schema.String,
   state: Schema.Struct({ balance: Schema.Number }),
   initial: { balance: 0 },
   commands: [DepositMoney, GrantBonus],
+  keyOf: (command) => command.id,
   decide: { DepositMoney: unexpected, GrantBonus: unexpected },
   evolve: { MoneyDeposited: unexpected },
 }) {}
 export class AccountNext extends Domain.Aggregate('Account', {
-  read: {},
   id: Schema.String,
   state: Schema.Struct({ balance: Schema.Number }),
   initial: { balance: 0 },
   commands: [DepositMoney, GrantBonus, WithdrawMoney],
+  keyOf: (command) => command.id,
   decide: { DepositMoney: unexpected, GrantBonus: unexpected, WithdrawMoney: unexpected },
   evolve: { MoneyDeposited: unexpected, MoneyWithdrawn: unexpected },
 }) {}
 export class AccountReordered extends Domain.Aggregate('Account', {
-  read: {},
   id: Schema.String,
   state: Schema.Struct({ balance: Schema.Number }),
   initial: { balance: 0 },
   commands: [GrantBonus, DepositMoney],
+  keyOf: (command) => command.id,
   decide: { GrantBonus: unexpected, DepositMoney: unexpected },
   evolve: { MoneyDeposited: unexpected },
 }) {}
 export class AccountRenamed extends Domain.Aggregate('Account', {
-  read: {},
   id: Schema.String,
   state: Schema.Struct({ balance: Schema.Number }),
   initial: { balance: 0 },
   commands: [CreditMoney, GrantBonus],
+  keyOf: (command) => command.id,
   decide: { CreditMoney: unexpected, GrantBonus: unexpected },
   evolve: { MoneyDeposited: unexpected },
 }) {}

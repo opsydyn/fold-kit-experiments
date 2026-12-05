@@ -51,7 +51,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
-    "@microsoft/api-extractor": "7.59.4",
+    "@microsoft/api-extractor": "7.60.2",
     "@opsydyn/effect-three": "workspace:*",
     "@opsydyn/oxlint-effect": "2.4.0",
     "@types/bun": "1.4.3",

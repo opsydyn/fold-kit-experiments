@@ -76,7 +76,7 @@ test('review is detached, keeps provenance/losses and rejects edits and working 
   preserved(source, reviewed);
   expect(review.editor.readOnly).toBe(true);
   expect(review.projection.source.source).toEqual({
-    packageVersion: '2.0.0-beta.85',
+    packageVersion: '2.0.0-beta.88',
     namespace: 'example/bank',
     modelName: 'Bank',
     revision: 'fixture-v1',

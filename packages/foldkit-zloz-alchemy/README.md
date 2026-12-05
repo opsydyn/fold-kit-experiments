@@ -6,7 +6,7 @@ Read-only Domain inspection and portable graph projection. This package is
 | Entry                                  | Responsibility                                                          | Required runtime                           |
 | -------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
 | `@opsydyn/foldkit-zloz-alchemy`        | Validate/serialize a v1 descriptor; recompute graph and findings        | ZLOZ core only                             |
-| `@opsydyn/foldkit-zloz-alchemy/domain` | Inspect trusted, already-loaded Domain declarations; optionally project | Core, exact Domain/Alchemy beta.85, Effect |
+| `@opsydyn/foldkit-zloz-alchemy/domain` | Inspect trusted, already-loaded Domain declarations; optionally project | Core, exact Domain/Alchemy beta.88, Effect |
 
 The portable entry's JavaScript and declarations have no SDK, Effect, Foldkit or
 React imports. SDK/Alchemy/Effect peers are optional so data-only consumers do not
@@ -23,7 +23,7 @@ import { inspectAlchemyModel } from '@opsydyn/foldkit-zloz-alchemy/domain';
 const inspection = inspectAlchemyModel(Bank, {
   namespace: 'example/bank',
   revision: 'v1',
-  declaredPackageVersion: '2.0.0-beta.85',
+  declaredPackageVersion: '2.0.0-beta.88',
 });
 if (inspection.type === 'inspected') {
   const portable = serializeAlchemyDescriptor(inspection.descriptor);
@@ -70,17 +70,17 @@ provided.
 
 ## Explicit compatibility gates
 
-- Qualified SDK pair: `@alchemy.run/domain@2.0.0-beta.85` and
-  `alchemy@2.0.0-beta.85`, with `effect@4.1.0` and TypeScript `6.0.3`.
+- Qualified SDK pair: `@alchemy.run/domain@2.0.0-beta.88` and
+  `alchemy@2.0.0-beta.88`, with `effect@4.2.0` and TypeScript `6.0.3`.
   Other versions are unqualified; inspection blocks a different version claim.
 - Qualified core is this branch's native read-model/declared-consumption artifact
   (contract introduced at `aaa1186`). Its manifest still says `0.3.0`, but the
   **published 0.3.0 lacks these contracts**. Peer metadata is not proof of published
   compatibility. Do not install the registry core and infer support.
-- Two beta.85 negative TypeScript probes remain gates with
-  `exactOptionalPropertyTypes`: omitted Aggregate `read` and stateless View
-  `state` fail SDK structural typing. Positive synthetic fixtures declare explicit
-  read definitions and state schemas. This is not advice to change production read semantics to
+- A negative TypeScript probe remains a gate with `exactOptionalPropertyTypes`:
+  a stateless View's `state` fails SDK structural typing. The beta.85 omitted
+  Aggregate `read` probe now compiles (beta.88 removed aggregate reads) and is
+  kept as a positive gate. Positive synthetic fixtures declare state schemas. This is not advice to change production read semantics to
   silence a compiler. Runtime stateless data remains non-native and reports loss.
 - Stateful views map to native DDD read-models; feeds become declared consumption
   only when core accepts both endpoints. Streams and other relation meanings

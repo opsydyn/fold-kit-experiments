@@ -148,7 +148,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     });
   const rpc = async (
     tag: string,
-    payload: { key: string } | { target: string; commandId: string; input: { title: string } },
+    payload:
+      | { key: string }
+      | { commandId: string; input: { organizationId: string; title: string } },
     cookie = '',
     extraHeaders: Readonly<Record<string, string>> = {},
   ) => {
@@ -163,9 +165,8 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     rpc(
       'RenameProbe',
       {
-        target: organizationId,
         commandId: crypto.randomUUID(),
-        input: { title },
+        input: { organizationId, title },
       },
       cookie,
     );
@@ -173,7 +174,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const url = new URL('/api/zloz/domain', origin.replace('http:', 'ws:'));
     url.searchParams.set(
       'read',
-      JSON.stringify({ id: '1', tag: 'DiagramProbe.watch', payload: { key: organizationId } }),
+      JSON.stringify({ id: '1', tag: 'DiagramProbeTitle.watch', payload: { key: organizationId } }),
     );
     const socket = new NativeWebSocket(url, { headers: { cookie, origin } });
     const messages: string[] = [];
@@ -1086,7 +1087,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       format: 'foldkit-zloz-alchemy-infrastructure',
       version: 1,
       source: {
-        packageVersion: '2.0.0-beta.85',
+        packageVersion: '2.0.0-beta.88',
         stack: 'team-stack',
         stage: 'staging',
         revision: 'a1b2c3',
@@ -2367,7 +2368,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       format: 'foldkit-zloz-alchemy-infrastructure',
       version: 1,
       source: {
-        packageVersion: '2.0.0-beta.85',
+        packageVersion: '2.0.0-beta.88',
         stack: 'zloz-team-staging',
         stage: 'staging',
         revision: 'pilot-revision',
@@ -5622,13 +5623,13 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
 
   test('raw HTTP rejects forged identities, other tenants and viewer writes', async () => {
     const data = await fixture();
-    const forged = await rpc('DiagramProbe.get', { key: data.organizationId }, '', {
+    const forged = await rpc('DiagramProbeTitle.get', { key: data.organizationId }, '', {
       'x-user-id': data.owner.userId,
       'x-role': 'owner',
     });
     expect(forged.body).toContain('AccessDenied');
     const other = await rpc(
-      'DiagramProbe.get',
+      'DiagramProbeTitle.get',
       { key: data.otherOrganizationId },
       data.owner.cookie,
     );
@@ -5638,7 +5639,11 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     );
     const accepted = await rename(data.organizationId, data.editor.cookie, 'Durable title');
     expect(accepted.body).toContain('Success');
-    const current = await rpc('DiagramProbe.get', { key: data.organizationId }, data.viewer.cookie);
+    const current = await rpc(
+      'DiagramProbeTitle.get',
+      { key: data.organizationId },
+      data.viewer.cookie,
+    );
     expect(current.body).toContain('Durable title');
     expect(current.response.headers.get('cache-control')).toBe('private, no-store');
     const commandId = crypto.randomUUID();
@@ -5646,7 +5651,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       (
         await rpc(
           'RenameProbe',
-          { target: data.organizationId, commandId, input: { title: 'Owner change' } },
+          { commandId, input: { organizationId: data.organizationId, title: 'Owner change' } },
           data.owner.cookie,
         )
       ).body,
@@ -5655,7 +5660,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       (
         await rpc(
           'RenameProbe',
-          { target: data.organizationId, commandId, input: { title: 'Viewer replay' } },
+          { commandId, input: { organizationId: data.organizationId, title: 'Viewer replay' } },
           data.viewer.cookie,
         )
       ).body,
@@ -5673,7 +5678,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
   test('an open watch receives no new state after membership removal', async () => {
     const data = await fixture();
     const live = watch(data.organizationId, data.editor.cookie);
-    expect(await live.first).toContain('Untitled');
+    expect(await live.first).toContain('"_tag":"Chunk"');
     expect((await rename(data.organizationId, data.owner.cookie, 'Before removal')).body).toContain(
       'Success',
     );
@@ -5694,7 +5699,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
   test('an open watch rechecks an expired ISO timestamp before delivering another state', async () => {
     const data = await fixture();
     const live = watch(data.organizationId, data.editor.cookie);
-    expect(await live.first).toContain('Untitled');
+    expect(await live.first).toContain('"_tag":"Chunk"');
     await applied('/expire', {
       userId: data.editor.userId,
       organizationId: data.organizationId,
@@ -5719,7 +5724,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     for (const mode of ['expire', 'revoke', 'downgrade', 'logout']) {
       const data = await fixture();
       const live = watch(data.organizationId, data.editor.cookie);
-      expect(await live.first).toContain('Untitled');
+      expect(await live.first).toContain('"_tag":"Chunk"');
       if (mode === 'logout') {
         const response = await fetch(`${origin}/logout`, {
           method: 'POST',
@@ -5752,7 +5757,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       const again = watch(data.organizationId, data.editor.cookie);
       const first = await again.first;
       if (mode === 'downgrade') {
-        expect(first).toContain('Untitled');
+        expect(first).toContain('"_tag":"Chunk"');
         again.socket.close();
       } else expect(first).toContain('AccessDenied');
       await again.closed;

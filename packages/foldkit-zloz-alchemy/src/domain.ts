@@ -1,6 +1,7 @@
 /** Trusted declaration inspection; optional SDK/Effect runtime entry. @module AlchemyDomain */
 import * as Domain from '@alchemy.run/domain';
-import { Result } from 'effect';
+import * as Kernel from '@alchemy.run/domain/Kernel';
+import { Effect, Exit, Result } from 'effect';
 
 import { decodeAlchemyDescriptor, AlchemyAdapterError, freezeData, reject } from './descriptor';
 import { projectAlchemyDescriptor } from './projection';
@@ -171,12 +172,13 @@ export function inspectAlchemyModel(
   options: AlchemyInspectionOptions,
 ): AlchemyInspection {
   if (options.declaredPackageVersion !== supportedAlchemyDomainVersion)
-    return blocked('unsupported-version', 'Only @alchemy.run/domain beta.85 is qualified.');
+    return blocked('unsupported-version', 'Only @alchemy.run/domain beta.88 is qualified.');
   return Result.match(
     Result.try({
       try: () => {
         const descriptor = extract(model, options);
-        if (Domain.verify(model).length)
+        // beta.88 dropped Domain.verify; building the kernel runs the same handler-free checks.
+        if (Exit.isFailure(Effect.runSyncExit(Kernel.make(model.definitions))))
           return blocked('invalid-model', 'Pinned Domain static definition verification failed.');
         return freezeData({ type: 'inspected' as const, descriptor });
       },

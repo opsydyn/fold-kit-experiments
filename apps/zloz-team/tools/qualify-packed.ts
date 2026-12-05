@@ -32,17 +32,17 @@ async function qualifyPacked() {
     '--no-fund',
     artifacts.core,
     artifacts.adapter,
-    '@alchemy.run/cloudflare@2.0.0-beta.85',
-    '@alchemy.run/domain@2.0.0-beta.85',
-    'alchemy@2.0.0-beta.85',
-    'effect@4.1.0',
-    '@effect/platform-browser@4.1.0',
-    '@effect/sql-d1@4.1.0',
-    '@effect/platform-bun@4.1.0',
-    '@effect/platform-node@4.1.0',
+    '@alchemy.run/cloudflare@2.0.0-beta.88',
+    '@alchemy.run/domain@2.0.0-beta.88',
+    'alchemy@2.0.0-beta.88',
+    'effect@4.2.0',
+    '@effect/platform-browser@4.2.0',
+    '@effect/sql-d1@4.2.0',
+    '@effect/platform-bun@4.2.0',
+    '@effect/platform-node@4.2.0',
   ]);
   const installedEffect = Schema.decodeUnknownSync(
-    Schema.fromJsonString(Schema.Struct({ version: Schema.Literal('4.1.0') })),
+    Schema.fromJsonString(Schema.Struct({ version: Schema.Literal('4.2.0') })),
   )(await readFile(`${directory}/node_modules/effect/package.json`, 'utf8'));
   console.log(`Native consumer Effect ${installedEffect.version}`);
   await copyFile(
@@ -142,7 +142,7 @@ export default Alchemy.Stack('zloz-packed-consumer', { providers: Cloudflare.pro
           nativeDirectory: directory,
           result: 'passed',
           runtime: 'native workerd 1.20261110.1',
-          cohort: 'Alchemy beta.85, Effect 4.1.0',
+          cohort: 'Alchemy beta.88, Effect 4.2.0',
           testIdentity: 'synthetic token-guarded fixture',
           retainedAfterRestart: expected,
           log,

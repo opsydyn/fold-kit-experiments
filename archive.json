@@ -14824,5 +14824,45 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "packages/foldkit-viz",
+    "selected": 3,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 47509644294,
+    "attempt": 1,
+    "commit": "5764d47d72b3f1dabeafd7f44f26a87f5d9db82e",
+    "startedAt": "2026-12-05T10:29:44Z",
+    "reportSha256": "a1143ace62b45023202ddb3252151b7d2ba2d62a2bd371d3a5b807840c6af408",
+    "entries": [
+      {
+        "id": "2892ff12a0e7b25138905cb6",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "2d65796a5e350ff05626bfd3",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      },
+      {
+        "id": "3777141d46f6481b92978fb1",
+        "file": "src/chart/layout.ts",
+        "fn": "linearLabels",
+        "genre": "FnValue",
+        "line": 197,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

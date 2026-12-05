@@ -10,9 +10,11 @@ if (outcome._tag === 'Redirect') return outcome.response;
 const loaded = await loadAgents(Astro.request, teamId);
 if (loaded._tag === 'Failure' && loaded.status === 401)
   return Astro.redirect(loginPath(`/app/${teamId}/agents`), 303);
-// A created token appears in this one response; nothing may cache it.
+// A created token appears in this one response; nothing may cache it. The token is never in
+// the URL. `same-origin` keeps this page's URL from other sites; `no-referrer` would make
+// browsers send `Origin: null` on this page's own forms, which agentAction refuses.
 Astro.response.headers.set('cache-control', 'private, no-store');
-Astro.response.headers.set('referrer-policy', 'no-referrer');
+Astro.response.headers.set('referrer-policy', 'same-origin');
 if (loaded._tag === 'Failure') Astro.response.status = loaded.status;
 else if (outcome._tag === 'Rejected') Astro.response.status = outcome.status;
 const now = Date.now();

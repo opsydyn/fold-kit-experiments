@@ -26,7 +26,7 @@ import {
   strict,
   type Mutation,
 } from './admin-wire';
-import { PublishKey, Register, Retire, RotateKey } from './model';
+import { PublishKey, PublishPds, Register, Retire, RotateKey } from './model';
 import { didKeyPrefix, importP256Multikey, isLowS } from './multikey';
 import { AccountDid } from './names';
 
@@ -51,7 +51,7 @@ export const pinIssuer = async (didKey: string | undefined): Promise<IssuerPin |
   return key === undefined ? undefined : { did: didKey, key };
 };
 
-export type AdminCommand = Register | PublishKey | RotateKey | Retire;
+export type AdminCommand = Register | PublishKey | RotateKey | PublishPds | Retire;
 
 export type Verified = { readonly commandId: string; readonly command: AdminCommand };
 
@@ -62,6 +62,7 @@ const toCommand = (mutation: Mutation, did: AccountDid): AdminCommand =>
     Register: (): AdminCommand => new Register({ did }),
     PublishKey: ({ key }): AdminCommand => new PublishKey({ did, key }),
     RotateKey: ({ key }): AdminCommand => new RotateKey({ did, key }),
+    PublishPds: ({ endpoint }): AdminCommand => new PublishPds({ did, endpoint }),
     Retire: (): AdminCommand => new Retire({ did }),
   });
 

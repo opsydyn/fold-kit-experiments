@@ -7,16 +7,19 @@
  *   bun run test:workerd
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { closeSync, openSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { closeSync, mkdtempSync, openSync } from 'node:fs';
+import { readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { IdResolver } from '@atproto/identity';
 import { Schema } from 'effect';
 
 import { stopLocalStack } from '../../../apps/zloz-team/tools/stop-local-stack';
-import { serviceDid } from '../src/names';
+import { call } from '../cli/send';
+import { didKeyPrefix } from '../src/multikey';
+import { serviceDid, serviceHost } from '../src/names';
 import { removeStageBundles } from './bundles';
 import { localPds } from './pds-env';
 
@@ -31,10 +34,37 @@ const unusedPort = () => {
 };
 
 const pdsPort = unusedPort();
+const zidPort = unusedPort();
 const stage = `test-${crypto.randomUUID()}`;
 const pds = await localPds(pdsPort);
 const base = `http://127.0.0.1:${pdsPort}`;
 const log = join(tmpdir(), `zid-pds-workerd-${crypto.randomUUID()}.log`);
+// The operator's key directory for this run: outside the repository, removed afterwards.
+const zidHome = mkdtempSync(join(tmpdir(), 'zid-home-'));
+const zid = (...args: Array<string>) => {
+  const result = Bun.spawnSync([process.execPath, 'cli/zid.ts', ...args], {
+    cwd: root,
+    env: { ...process.env, ZID_HOME: zidHome },
+  });
+  return { code: result.exitCode, out: result.stdout.toString().trim() };
+};
+const issuerDid = zid('keygen').out;
+const sending = ['--service', '--connect', `127.0.0.1:${zidPort}`];
+
+/** Sends a resolver's request for a virtual host to the local identity Worker. */
+const loopbackFetch = async (input: Request | URL | string) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  const reply = await call({
+    connect: { host: '127.0.0.1', port: zidPort },
+    host: url.hostname,
+    path: url.pathname,
+  });
+  return new Response(reply.status === 204 ? null : reply.body, {
+    status: reply.status,
+    headers: reply.headers,
+  });
+};
+
 type LocalStack = { child?: ReturnType<typeof Bun.spawn> };
 const stack: LocalStack = {};
 
@@ -67,9 +97,9 @@ beforeAll(async () => {
       stderr: fd,
       env: {
         ...process.env,
-        ZID_PORT: String(unusedPort()),
+        ZID_PORT: String(zidPort),
         ZID_STAGE: stage,
-        ZID_ISSUER: '',
+        ZID_ISSUER: issuerDid,
         ...pds.env,
       },
     },
@@ -90,6 +120,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (stack.child !== undefined) await stopLocalStack(stack.child);
+  await rm(zidHome, { recursive: true, force: true });
   await removeStageBundles(root, stage);
 }, 30_000);
 
@@ -148,6 +179,36 @@ describe('Cirrus as the operator repository under workerd', () => {
     });
     expect(deleted.status).toBe(200);
     expect((await xrpc('com.atproto.repo.getRecord', where)).status).toBe(400);
+  });
+
+  test('Q2 (local): the identity Worker publishes the repository key, the issuer key and the PDS', async () => {
+    const staged = [...sending, '--stage', stage];
+    const registered = zid('register', ...staged, '--key', pds.signingKeyPublic);
+    expect(registered.code).toBe(0);
+    expect(zid('publish-issuer', ...staged).code).toBe(0);
+    expect(zid('pds', ...staged, '--endpoint', 'https://zid-pds.opsydyn.xyz').code).toBe(0);
+    // An agent has no issuer key, and a PDS is an https origin.
+    expect(zid('publish-issuer', 'scribe', 'core', ...staged.slice(1)).code).not.toBe(0);
+    expect(zid('pds', ...staged, '--endpoint', 'http://zid-pds.opsydyn.xyz').code).not.toBe(0);
+
+    const resolver = new IdResolver({ fetch: loopbackFetch, timeout: 5000 });
+    expect(await resolver.handle.resolveHttp(serviceHost)).toBe(serviceDid);
+    // Phase A's document had no PDS, and this call was refused.
+    expect(await resolver.did.resolveAtprotoData(serviceDid, true)).toEqual({
+      did: serviceDid,
+      signingKey: `${didKeyPrefix}${pds.signingKeyPublic}`,
+      handle: serviceHost,
+      pds: 'https://zid-pds.opsydyn.xyz',
+    });
+    const document = await resolver.did.resolve(serviceDid, true);
+    const issuer = document?.verificationMethod?.find((method) =>
+      method.id.includes('#zid-issuer-'),
+    );
+    expect(`${didKeyPrefix}${issuer?.publicKeyMultibase}`).toBe(issuerDid);
+
+    // The key the document publishes is the key Cirrus signs with.
+    const described = await xrpc('com.atproto.repo.describeRepo', `?repo=${serviceDid}`);
+    expect(described.status).toBe(200);
   });
 
   test('asks no real relay to crawl it', async () => {

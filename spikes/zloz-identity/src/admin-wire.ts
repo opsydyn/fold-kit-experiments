@@ -30,6 +30,7 @@ export const Mutation = Schema.TaggedUnion({
   Register: { did: Did },
   PublishKey: { did: Did, key: Key },
   RotateKey: { did: Did, key: Key },
+  PublishPds: { did: Did, endpoint: Schema.String.check(Schema.isMaxLength(256)) },
   Retire: { did: Did },
 });
 export type Mutation = typeof Mutation.Type;

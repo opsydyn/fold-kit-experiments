@@ -2,7 +2,9 @@
  * P-256 public keys as atproto multikeys (`z` + base58btc of `0x80 0x24` and the compressed
  * point), and ES256 signatures in the low-S form atproto verifiers require.
  *
- * Phase A accepts P-256 only, so WebCrypto can verify every key it publishes. The point
+ * Phase A accepted P-256 only, so WebCrypto can verify every key it publishes. Phase B also
+ * recognises secp256k1 multikeys, without verifying with them: Cirrus signs the repository
+ * with one, and the document only has to publish it. The point
  * decompression follows the curve equation, as Rat King's `packages/lexicon/did-key.ts`
  * (joelhooks/rat-king@02065c35, MIT) does; this is a separate implementation over BigInt.
  */
@@ -88,14 +90,42 @@ const power = (base: bigint, exponent: bigint, modulus: bigint): bigint => {
   return result;
 };
 
+/** A short Weierstrass curve `y² = x³ + ax + b` over a prime field with `p ≡ 3 (mod 4)`. */
+type Curve = { readonly p: bigint; readonly a: bigint; readonly b: bigint };
+const p256: Curve = { p, a: -3n, b };
+// Curve secp256k1 (SEC 2, 2.4.1).
+const secp256k1: Curve = {
+  p: 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn,
+  a: 0n,
+  b: 7n,
+};
+
 /** `y` on the curve for `x` with the given parity, or `undefined` if `x` is not on it. */
-const yFor = (x: bigint, odd: boolean): bigint | undefined => {
-  if (x >= p) return undefined;
-  const rhs = mod(x * x * x - 3n * x + b, p);
+const yOn = (curve: Curve, x: bigint, odd: boolean): bigint | undefined => {
+  if (x >= curve.p) return undefined;
+  const rhs = mod(x * x * x + curve.a * x + curve.b, curve.p);
   // p ≡ 3 (mod 4), so a square root is rhs^((p+1)/4).
-  const root = power(rhs, (p + 1n) / 4n, p);
-  if ((root * root) % p !== rhs) return undefined;
-  return (root & 1n) === (odd ? 1n : 0n) ? root : p - root;
+  const root = power(rhs, (curve.p + 1n) / 4n, curve.p);
+  if ((root * root) % curve.p !== rhs) return undefined;
+  return (root & 1n) === (odd ? 1n : 0n) ? root : curve.p - root;
+};
+
+const yFor = (x: bigint, odd: boolean): bigint | undefined => yOn(p256, x, odd);
+
+/** The multicodec prefix of a compressed secp256k1 public key (`secp256k1-pub`, 0xe7). */
+const secp256k1Prefix = [0xe7, 0x01] as const;
+/** A secp256k1 multikey, the kind Cirrus signs a repository with. */
+export const secp256k1MultikeyPattern = /^zQ3s[1-9A-HJ-NP-Za-km-z]{45}$/;
+
+/** Whether a text is a secp256k1 multikey whose point lies on the curve. */
+export const isSecp256k1Multikey = (multibase: string): boolean => {
+  if (!secp256k1MultikeyPattern.test(multibase)) return false;
+  const bytes = base58btc.decode(multibase.slice(1));
+  if (bytes?.length !== 35) return false;
+  const [first, second, sign] = bytes;
+  if (first !== secp256k1Prefix[0] || second !== secp256k1Prefix[1]) return false;
+  if (sign !== 2 && sign !== 3) return false;
+  return yOn(secp256k1, toBigInt(bytes.subarray(3)), sign === 3) !== undefined;
 };
 
 /** Encode an uncompressed P-256 point (`0x04 ‖ x ‖ y`, as WebCrypto exports it). */

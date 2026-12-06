@@ -239,8 +239,28 @@ under workerd, beside the identity Worker (`test-workerd/pds.test.ts`, 4 tests):
 - **No real relay is asked to crawl.** The local stack sets `RELAYS` to a closed local port, and
   the log shows `requestCrawl` going only there.
 
-Still to build locally: secp256k1 keys, a service endpoint and the `zid-issuer` purpose in the
-identity model; `zid delegate`, `revoke` and `verify`; and Q5's refusals.
+**2026-12-06, the identity model.** The identity Worker can now publish what the operator
+account needs (`test/operator.test.ts`, 4 tests; `test-workerd/pds.test.ts`, now 5):
+
+- **Q2, local half, passes.** Through `zid`, the service account is registered with Cirrus's
+  secp256k1 key as `#atproto`, the issuer's key as `#zid-issuer-<n>`, and
+  `https://zid-pds.opsydyn.xyz` as its `#atproto_pds` service. `@atproto/identity`'s
+  `resolveAtprotoData` then returns the DID, the handle, the signing key and the PDS from the
+  identity Worker's document. Phase A's document was refused by the same call.
+- **secp256k1 keys are published, never verified with.** The Worker checks that a `zQ3s…`
+  multikey is a point on the curve and lists it. The issuer's key stays P-256, since the
+  issuer signs with WebCrypto.
+- **Only the service account has an issuer key.** `zid-issuer` on an agent is refused as
+  `PurposeNotAllowed`. A key is never published twice on an account, whatever its purpose.
+- **A PDS is an `https` origin and nothing else.** Publishing it again moves the account;
+  the same endpoint twice is refused. A retired account's document lists no PDS.
+- **Stored records still read.** `pds` is an optional field, so records written before
+  phase B, including the probe agent's on the spike stage, decode unchanged.
+- **New commands:** `zid publish-issuer --service` and `zid pds --service --endpoint <url>`,
+  and `--service` on `register`, `rotate` and `retire`.
+
+Still to build locally: `zid delegate`, `revoke` and `verify`, the record's issuer signature,
+and Q5's refusals.
 
 ### Out of scope
 

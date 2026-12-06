@@ -7,6 +7,11 @@
  *   zid register <agent> <team> --key <multibase>
  *   zid rotate <agent> <team> --key <multibase>
  *   zid retire <agent> <team>
+ *   zid publish-issuer --service        publishes the issuer's public key as `#zid-issuer-<n>`
+ *   zid pds --service --endpoint <url>  names the account's PDS in its DID document
+ *
+ * `--service` targets the service account, `did:web:zid.opsydyn.xyz`, in place of
+ * `<agent> <team>`. Its `--key` is the repository's signing key, which the PDS holds.
  *
  * Every command that sends takes `--stage <stage>`, and either `--connect 127.0.0.1:<port>`
  * for a local Worker or `--remote` for the deployed spike stage. A remote `register` first
@@ -29,8 +34,13 @@ import { Option, Result, Schema } from 'effect';
 
 import { audienceFor, type Mutation } from '../src/admin-wire';
 import { agentHosts } from '../src/hosts';
-import { encodeP256Multikey, multikeyPattern } from '../src/multikey';
-import { agentDid, hostOf, serviceHost, type AccountDid } from '../src/names';
+import {
+  didKeyPrefix,
+  encodeP256Multikey,
+  multikeyPattern,
+  secp256k1MultikeyPattern,
+} from '../src/multikey';
+import { agentDid, hostOf, serviceAccount, serviceHost, type AccountDid } from '../src/names';
 import { call, remote, type Reply } from './send';
 import { issuerDidKey, payloadFor, signPayload } from './sign';
 
@@ -130,6 +140,8 @@ const { values, positionals } = parseArgs({
     remote: { type: 'boolean' },
     stage: { type: 'string' },
     key: { type: 'string' },
+    service: { type: 'boolean' },
+    endpoint: { type: 'string' },
   },
 });
 
@@ -159,13 +171,18 @@ const transport = (): ((request: Request) => Promise<Reply>) => {
 
 const agent = (): AccountDid => {
   const [, name, team] = positionals;
+  if (values.service === true) {
+    return name === undefined ? serviceAccount : stop('pass --service or <agent> <team>, not both');
+  }
   const did = agentDid(name ?? '', team ?? '');
   return Result.isSuccess(did) ? did.success : stop(did.failure.reason);
 };
 
 const multibase = () => {
   const key = values.key ?? stop('pass --key <multibase>');
-  if (!multikeyPattern.test(key)) stop('--key is not a P-256 multikey');
+  if (!multikeyPattern.test(key) && !secp256k1MultikeyPattern.test(key)) {
+    stop('--key is not a P-256 or secp256k1 multikey');
+  }
   return key;
 };
 
@@ -206,7 +223,7 @@ const read = (did: AccountDid, path: string) => transport()({ host: hostOf(did),
 const preflight = async (did: AccountDid) => {
   if (values.remote !== true) return;
   const host = hostOf(did);
-  if (!agentHosts.includes(host))
+  if (host !== serviceHost && !agentHosts.includes(host))
     stop(`${host} is not in src/hosts.ts: declare and deploy it first`);
   const reply = await read(did, '/.well-known/atproto-did');
   if (reply.headers.get('x-zid') !== '1') stop(`${host} is not served by the identity Worker yet`);
@@ -270,6 +287,19 @@ const commands = {
         key: { purpose: 'atproto', publicKeyMultibase: multibase() },
       }),
     );
+  },
+  'publish-issuer': async () => {
+    const did = values.service === true ? agent() : stop('pass --service: only it has an issuer');
+    const issuer = await loadIssuer();
+    const key = {
+      purpose: 'zid-issuer' as const,
+      publicKeyMultibase: issuer.didKey.slice(didKeyPrefix.length),
+    };
+    report('PublishKey', await send({ _tag: 'PublishKey', did, key }));
+  },
+  pds: async () => {
+    const endpoint = values.endpoint ?? stop('pass --endpoint <https origin>');
+    report('PublishPds', await send({ _tag: 'PublishPds', did: agent(), endpoint }));
   },
   retire: async () => {
     report('Retire', await send({ _tag: 'Retire', did: agent() }));

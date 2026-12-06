@@ -37,18 +37,28 @@ export type VerificationMethod = {
   readonly rotatedOutAt?: number;
 };
 
+export type Service = {
+  readonly id: '#atproto_pds';
+  readonly type: 'AtprotoPersonalDataServer';
+  readonly serviceEndpoint: string;
+};
+
 export type DidDocument = {
   readonly '@context': ReadonlyArray<string>;
   readonly id: string;
   readonly alsoKnownAs: ReadonlyArray<string>;
   readonly verificationMethod: ReadonlyArray<VerificationMethod>;
+  /** Present only while an active account has a PDS. */
+  readonly service?: ReadonlyArray<Service>;
 };
 
 /**
  * The document for a DID, or `null` if it was never registered. Each key is listed as
  * `#atproto-<version>`, oldest first, so signatures made before a rotation still verify;
- * the current key is listed first again as `#atproto`, which atproto resolvers read. A
- * retired DID keeps its document, with every key rotated out and no handle.
+ * the current key is listed first again as `#atproto`, which atproto resolvers read. The
+ * issuer's keys are listed the same way, as `#zid-issuer-<version>`, with no moving alias: a
+ * delegation names the exact key that signed it. A retired DID keeps its document, with
+ * every key rotated out, no handle and no PDS.
  */
 export const documentFor = (did: AccountDid, record: AccountState): DidDocument | null => {
   if (record.status === 'unregistered') return null;
@@ -62,7 +72,7 @@ export const documentFor = (did: AccountDid, record: AccountState): DidDocument 
     return key.rotatedOutAt === null ? listed : { ...listed, rotatedOutAt: key.rotatedOutAt };
   };
   const current = record.keys.find((key) => key.purpose === 'atproto' && key.rotatedOutAt === null);
-  return {
+  const document: DidDocument = {
     '@context': didContext,
     id: did,
     alsoKnownAs:
@@ -72,6 +82,14 @@ export const documentFor = (did: AccountDid, record: AccountState): DidDocument 
       ...record.keys.map((key) => method(`${key.purpose}-${key.version}`, key)),
     ],
   };
+  return record.status === 'active' && record.pds !== undefined
+    ? {
+        ...document,
+        service: [
+          { id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: record.pds },
+        ],
+      }
+    : document;
 };
 
 /** The DID a handle names: only an active account whose handle is this hostname. */

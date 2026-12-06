@@ -19,13 +19,13 @@ it contains no renderer of its own: it re-exports the integration, `astroCompone
 `defineIslands` from this package, at one exact version, so a project that already
 installs the old name keeps working.
 
-|                              | `@opsydyn/astro-effect-ui`             | `@opsydyn/astro-foldkit`                     |
-| ---------------------------- | -------------------------------------- | -------------------------------------------- |
-| What it is                   | The renderer                           | The earlier name, forwarding to the renderer |
-| Start a new project with it  | Yes                                    | No                                           |
-| Integration, `/component`    | Yes                                    | Yes, re-exported                             |
-| `/runtime` (`defineIslands`) | Yes                                    | Yes, re-exported from `1.2.0`                |
-| Versions                     | `1.0.0-next.*`, on `next` and `latest` | `1.x` forwards; `0.x` is the FoldKit runtime |
+|                              | `@opsydyn/astro-effect-ui`             | `@opsydyn/astro-foldkit`                              |
+| ---------------------------- | -------------------------------------- | ----------------------------------------------------- |
+| What it is                   | The renderer                           | The earlier name, forwarding to the renderer          |
+| Start a new project with it  | Yes                                    | No                                                    |
+| Integration, `/component`    | Yes                                    | Yes, re-exported                                      |
+| `/runtime` (`defineIslands`) | Yes                                    | Yes, re-exported from `1.2.0`                         |
+| Versions                     | `1.0.0-next.*`, on `next` and `latest` | `1.x` and `2.x` forward; `0.x` is the FoldKit runtime |
 
 ## Install
 

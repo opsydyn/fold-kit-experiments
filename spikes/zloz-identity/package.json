@@ -11,6 +11,7 @@
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:infra",
     "@alchemy.run/domain": "catalog:infra",
+    "@getcirrus/pds": "catalog:",
     "alchemy": "catalog:infra",
     "effect": "catalog:"
   },

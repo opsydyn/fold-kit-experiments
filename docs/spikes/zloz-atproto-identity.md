@@ -2,7 +2,7 @@
 
 Planned 2026-12-05, with the owner's decisions on the zone and the issuer key. Phase A ran the
 same day, locally and then on a spike stage at `zid.opsydyn.xyz`; its findings are
-[below](#what-it-found).
+[below](#what-it-found). Phase B was planned on 2026-12-06.
 
 The [agent board assessment](../assessments/2026-12-03-zloz-atproto-agent-board.md) puts
 atproto identity and agent delegation at step 3. On 2026-12-05 the owner chose architecture
@@ -75,20 +75,178 @@ Record the read latency of a DID document, warm and cold. There is no threshold 
 **Stop if** a public resolver refuses our `did:web` hostnames, if keeping the issuer key off
 Cloudflare proves unworkable, or if the Domain model can't run on beta.88.
 
-## Phase B: delegation records and a PDS
+## Phase B: delegation records in an operator repository
 
-Planned only after phase A passes, because its choices depend on A's answers.
+Planned 2026-12-06, after phase A passed and [ADR 0138](../adr/0138-serve-agent-identities-as-did-web-under-opsydyn-xyz.md)
+was accepted. The owner chose **one operator account** on the same day: one repository, for
+the operator, holding the delegation records and their Lexicon. Agents get no repositories in
+this phase. A repository per agent, for profiles, status and receipts as Rat King's "public
+face" plans (`VISION.md`, "Path to AT Protocol", step 2), stays a later phase.
 
-- A Lexicon for agent delegation, `xyz.opsydyn.zloz.agent.delegation`: who delegated, to
-  which agent DID, which team, which capabilities, until when. The record lives in the
-  operator's repository and is signed by it.
-- **Where the repository lives depends on how many accounts we need:**
-  - one operator account could run serverless on Cirrus (Workers, a Durable Object, R2);
-  - a repository per agent, as Rat King plans, needs a multi-account PDS. Neither serverless
-    PDS we checked (Cirrus, pds.js) holds more than one account, so it would run on a host
-    behind a Cloudflare Tunnel, as Rat King's does.
-- **Pass:** the relay crawls the PDS, Jetstream shows the record, and a verifier follows it
-  from the record to the operator's DID to the agent's DID.
+**Rat King is a loose reference here.** Its delegation (`apps/mailbox/src/delegation.ts`) hands
+encrypted mail to a delegate; it is not a published grant of authority. Its Lexicon records are
+signed with detached ES256 signatures over domain-separated DAG-CBOR, which `docs/edge.md`
+says "are not atproto repository-commit proofs". Phase B takes that idea for its records.
+
+**Rat King does not use Cirrus.** Its `stacks/pds` (same pin) stages Bluesky's reference
+`@atproto/pds` 0.5.65 as systemd units on its own Linux host, reached through a Cloudflare
+Tunnel that admits only reads and the firehose; writes and administration stay on loopback.
+Alchemy renders and copies the units over SSH but installs nothing. Its first release has
+one account too, a **publisher** for its Lexicons (`lexicons.pds.ratking.dev`). That account
+is a `did:plc` from plain signup, with an offline recovery key, because the reference PDS
+creates an imported `did:web` account deactivated until its controller publishes the PDS's
+key and endpoint. Before the first account it requires encrypted snapshots (`age`, then
+restic) and a restore drill. Phase B differs on hosting (serverless, no host of ours) and on
+the account's DID (our own `did:web`, under ADR 0138). On 2026-12-06 the owner kept Cirrus for
+the MVP. Rat King's way, the reference PDS on a host of ours, stays the path if Cirrus fails
+a stop condition or when agents get repositories of their own.
+
+### The design
+
+- **The operator is the service DID**, `did:web:zid.opsydyn.xyz`, which phase A left
+  unregistered. The identity Worker keeps serving its document and handle, and the document
+  gains:
+  - `#atproto`: the repository's signing key, held by the PDS;
+  - `#zid-issuer-<n>`: the issuer's public key, the one the Worker already pins, now published
+    so that anyone can verify the issuer's signatures;
+  - a `#atproto_pds` service naming the PDS.
+- **The PDS is Cirrus** ([`@getcirrus/pds`](https://github.com/ascorbic/cirrus) 0.20.2, MIT,
+  by Matt Kane): one account, a Worker, a Durable Object with SQLite for the repository, and R2
+  for blobs. It describes itself as experimental beta software. It runs at
+  `zid-pds.opsydyn.xyz`, one label so the zone's Universal SSL covers it. It is deployed by
+  this spike's Alchemy stack (a Worker re-exporting Cirrus's entry and `AccountDurableObject`,
+  an R2 bucket and its secrets), with the same removal protection as the identity Worker.
+- **The repository's key lives on Cloudflare**, as Cirrus's `SIGNING_KEY` secret: any PDS has
+  to sign its commits. That key proves only that the repository published a record. It does
+  not authorise anything.
+- **Authority comes from the issuer.** Each delegation record carries a detached signature by
+  the issuer key, made on the operator machine by `zid`. It covers the record's DAG-CBOR
+  without the signature, under its own domain prefix, and names its key as
+  `did:web:zid.opsydyn.xyz#zid-issuer-<n>`. A verifier trusts a delegation only if that
+  signature verifies. Someone who controls the Cloudflare account can publish or delete
+  records, but cannot forge a delegation.
+- **The record, `xyz.opsydyn.zloz.agent.delegation`**, keyed by a TID:
+  - `agent`: the agent's DID, which must be one this registry serves;
+  - `team`: the team's name, already public in the agent's hostname;
+  - `capabilities`: an open set of known strings, starting with ADR 0136's `read` and
+    `presence`;
+  - `notBefore` and `expiresAt`, at most 7 days apart, as ADR 0136 grants are;
+  - `issuerSignature`: the key's DID URL and the signature bytes.
+
+  **Revoking a delegation** means deleting the record: the firehose carries the deletion, and
+  a verifier reads the repository's current state, not a cached copy.
+
+- **The Lexicon is published in the same repository**, as a `com.atproto.lexicon.schema`
+  record keyed by the NSID. The spec's resolution is by DNS:
+  `_lexicon.agent.zloz.opsydyn.xyz` TXT `did=did:web:zid.opsydyn.xyz`. There is no recursion
+  up or down the DNS tree, so one record serves every NSID under `xyz.opsydyn.zloz.agent`.
+  The record is declared in the stack, since beta.88 has a DNS record resource. On 2026-12-06
+  that name returned NXDOMAIN, so nothing answers there yet.
+- **Federation:** Cirrus asks the relays in its `RELAYS` setting (`https://bsky.network` by
+  default) to crawl it when it has not been heard from. Bluesky's relay admits a new PDS with
+  up to 100 accounts, 50 events a second, 2,600 an hour and 21,000 a day by default
+  ([rate limits](https://docs.bsky.app/docs/advanced-guides/rate-limits)). One account is far
+  inside those limits.
+
+### Questions, each with a pass condition
+
+1. **Does Cirrus run in our stack?** Cirrus deploys with Alchemy beta.88 next to the identity
+   Worker, with no Wrangler configuration, and `packages/effect-three/scripts/check-single-effect.ts`
+   still finds one Effect. Cirrus does not use Effect.
+2. **Does Cirrus accept a DID document that another Worker serves?** With `DID` set to
+   `did:web:zid.opsydyn.xyz`, Cirrus creates records, and `@atproto/identity`'s
+   `resolveAtprotoData` now returns the PDS and key, where phase A's refused for lack of a PDS.
+   Cirrus generates secp256k1 keys, while the identity Worker publishes P-256 only. Either
+   Cirrus accepts a P-256 key, or the Worker learns secp256k1 multikeys (`zQ3s…`); the first
+   needs no change to the published key format, so try it first.
+3. **Does the network see the records?** The relay crawls `zid-pds.opsydyn.xyz`, and Jetstream,
+   filtered to the collection and the DID, shows a delegation being created and then deleted.
+4. **Does the Lexicon resolve?** A resolver that follows the spec (DNS TXT, then the DID, then
+   the PDS, then the record) returns the published schema, and a delegation record validates
+   against it.
+5. **Can a verifier follow the chain?** From an AT-URI alone, a verifier resolves the operator's
+   DID, fetches the record with its commit proof (`com.atproto.sync.getRecord`), checks the
+   commit against `#atproto`, checks the issuer's signature against `#zid-issuer-<n>`, and
+   resolves the agent's DID to an active account. It refuses:
+   - a record whose issuer signature is missing, altered, or made by the repository's key;
+   - a record outside its time window;
+   - a deleted record;
+   - an agent this registry does not serve, or one that is retired;
+   - an issuer key rotated out before the record's `notBefore`.
+6. **Does the key separation hold?** No issuer private key reaches Cloudflare, as in phase A's
+   Q2. A record written straight to the repository with Cirrus's credentials, without `zid`,
+   fails verification.
+
+Record the time from `zid` creating a record to Jetstream showing it, and from deletion to the
+verifier refusing it. There is no threshold yet.
+
+**Stop if** Bluesky's relay will not crawl a PDS whose account is a `did:web`; if Cirrus cannot
+use a DID document served elsewhere and the operator DID would have to move to Cirrus's own
+hostname (revisit ADR 0138 first); or if Cirrus cannot be deployed by Alchemy without a
+second deployment tool.
+
+### Changes this needs from phase A's code
+
+- The identity model gains a service endpoint for an account, and a second key purpose,
+  `zid-issuer`, next to `atproto`. Both are new commands signed by the issuer, and both appear
+  in the document's history as keys do.
+- `zid` gains `delegate` and `revoke`. It signs the record on the operator machine, then writes
+  and deletes it through Cirrus's XRPC API with the account's session.
+- A verifier, as a library and a `zid verify <at-uri>` command, carrying the checks in Q5.
+- The reserved names gain `zid-pds`.
+
+### Order
+
+1. Locally, under `alchemy dev`: the model changes, Cirrus beside the identity Worker, `zid
+   delegate`, `revoke` and `verify`, and Q5's refusals as workerd tests. Q2 is answered here.
+2. On the spike stage, with the owner's go-ahead for that deploy: the Cirrus Worker and its
+   Custom Domain, the `_lexicon` record, then registering the service account and its keys.
+   Then delegate to the probe agent, watch Jetstream, revoke, and check the existing hosts
+   before and after, as in phase A.
+
+### Accepted risks
+
+- Cirrus is experimental, maintained by one person, and may change in breaking ways.
+- The repository's signing key and session secret live on Cloudflare. The issuer signature
+  limits a compromise to publishing or deleting records, not forging them.
+- Delegation records are public. They show which agents act for which team, with which
+  capabilities, until when.
+- The operator account becomes visible to Bluesky's AppView as an account with the handle
+  `zid.opsydyn.xyz`, with no posts or profile.
+- One more of the zone's 100 Custom Domains is used.
+
+### Progress
+
+**2026-12-06, locally.** Cirrus `@getcirrus/pds` 0.20.2 runs in the spike's local Alchemy stack
+under workerd, beside the identity Worker (`test-workerd/pds.test.ts`, 4 tests):
+
+- **Q1, local half, passes.** The stack declares a Worker that re-exports Cirrus's entry and
+  `AccountDurableObject`, an R2 bucket, and Cirrus's secrets as `Config.Redacted` values
+  (`src/pds.ts`). There is no Wrangler configuration. The PDS answers in about 3 s, and the
+  workspace still loads one Effect, 4.2.0.
+- **The account is `did:web:zid.opsydyn.xyz`.** With the operator's token, a delegation record
+  is created, read, returned with its proof as a CAR, and deleted; a write without the token, or
+  with another, gets 401. Cirrus reports `validationStatus: unknown` for the record, since it
+  knows no schema for the collection and validates fail-open.
+- **Cirrus signs with secp256k1 only.** `Secp256k1Keypair` is hard-coded where it signs and
+  imports its key, so Q2's P-256 branch is closed: the identity Worker must learn secp256k1
+  multikeys (`zQ3s…`) to publish the repository's key.
+- **Cirrus serves its own DID document** on its hostname, built from its settings. Resolvers
+  never read it, because the DID names `zid.opsydyn.xyz`, which the identity Worker serves.
+- **The admin token is a static bearer** that Cirrus compares with its `AUTH_TOKEN` secret. It
+  gives full control of the repository, so it stays on the operator machine with the issuer
+  key, and on Cloudflare only as that secret.
+- **No real relay is asked to crawl.** The local stack sets `RELAYS` to a closed local port, and
+  the log shows `requestCrawl` going only there.
+
+Still to build locally: secp256k1 keys, a service endpoint and the `zid-issuer` purpose in the
+identity model; `zid delegate`, `revoke` and `verify`; and Q5's refusals.
+
+### Out of scope
+
+Repositories for agents, Teams changes (a grant naming its agent's DID, and request signing),
+Spaces, encrypted records, and production. A record that names an ADR 0136 grant waits until
+Teams can check it.
 
 ## Names on opsydyn.xyz
 
@@ -294,5 +452,4 @@ Locally, the stack answered about 3–4 s after start, and a warm DID document r
 
 **Next.** Phase A passes. [ADR 0138](../adr/0138-serve-agent-identities-as-did-web-under-opsydyn-xyz.md)
 (accepted 2026-12-05) goes ahead on `did:web` under `opsydyn.xyz`, with Alchemy owning the hostnames, and keeps
-the probe agent as a canary until phase B passes. Phase B, the delegation records and
-a PDS, can then be planned.
+the probe agent as a canary until phase B passes. Phase B is planned [above](#phase-b-delegation-records-in-an-operator-repository).

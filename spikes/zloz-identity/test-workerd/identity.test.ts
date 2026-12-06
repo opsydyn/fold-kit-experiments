@@ -21,6 +21,8 @@ import { call } from '../cli/send';
 import { payloadFor, signPayload, signText } from '../cli/sign';
 import { audienceFor, type Mutation } from '../src/admin-wire';
 import { didKeyPrefix, signLowS } from '../src/multikey';
+import { removeStageBundles } from './bundles';
+import { localPds } from './pds-env';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const scribe = 'did:web:scribe--core--zid.opsydyn.xyz';
@@ -67,7 +69,14 @@ const zid = (...args: Array<string>) => {
 
 const keygen = zid('keygen');
 const issuerDid = keygen.out;
-const stackEnv = { ZID_PORT: String(port), ZID_STAGE: stage, ZID_ISSUER: issuerDid };
+// The stack also runs the operator's PDS, which needs credentials even when unused here.
+const pds = await localPds(unusedPort());
+const stackEnv = {
+  ZID_PORT: String(port),
+  ZID_STAGE: stage,
+  ZID_ISSUER: issuerDid,
+  ...pds.env,
+};
 
 const sending = ['--connect', `127.0.0.1:${port}`, '--stage', stage];
 
@@ -164,6 +173,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (stack.child !== undefined) await stopLocalStack(stack.child);
   await rm(zidHome, { recursive: true, force: true });
+  await removeStageBundles(root, stage);
 }, 30_000);
 
 describe('the identity Worker under workerd', () => {

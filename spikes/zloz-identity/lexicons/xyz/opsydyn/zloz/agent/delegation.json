@@ -1,0 +1,49 @@
+{
+  "lexicon": 1,
+  "id": "xyz.opsydyn.zloz.agent.delegation",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "The operator delegates capabilities in one team to one agent, for a limited time. Authority comes from issuerSignature, not from the repository's commit signature.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["agent", "team", "capabilities", "notBefore", "expiresAt", "issuerSignature"],
+        "properties": {
+          "agent": {
+            "type": "string",
+            "format": "did",
+            "maxLength": 256,
+            "description": "The agent's DID."
+          },
+          "team": { "type": "string", "maxLength": 256, "description": "The team's name." },
+          "capabilities": {
+            "type": "array",
+            "maxLength": 16,
+            "items": { "type": "string", "maxLength": 64, "knownValues": ["read", "presence"] }
+          },
+          "notBefore": { "type": "string", "format": "datetime" },
+          "expiresAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "At most 7 days after notBefore."
+          },
+          "issuerSignature": { "type": "ref", "ref": "#issuerSignature" }
+        }
+      }
+    },
+    "issuerSignature": {
+      "type": "object",
+      "description": "A detached ES256 signature, low-S, over the prefix 'opsydyn.zid.delegation.v1\\u0000' and the DAG-CBOR of { repo, rkey, record }, where record is this record without issuerSignature.",
+      "required": ["key", "signature"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "The DID URL of the signing key in the repository owner's DID document."
+        },
+        "signature": { "type": "bytes", "maxLength": 64 }
+      }
+    }
+  }
+}

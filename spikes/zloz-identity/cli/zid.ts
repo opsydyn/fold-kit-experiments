@@ -9,6 +9,13 @@
  *   zid retire <agent> <team>
  *   zid publish-issuer --service        publishes the issuer's public key as `#zid-issuer-<n>`
  *   zid pds --service --endpoint <url>  names the account's PDS in its DID document
+ *   zid delegate <agent> <team> [--capabilities read,presence] [--hours 24]
+ *   zid revoke <at-uri>                 deletes a delegation record
+ *   zid verify <at-uri>                 follows a delegation from its record to its agent
+ *   zid publish-lexicon                 publishes the delegation Lexicon in the repository
+ *
+ * The four repository commands also take `--connect-pds 127.0.0.1:<port>` locally. Writes
+ * use the PDS's operator token, read from `$ZID_HOME/pds-token`.
  *
  * `--service` targets the service account, `did:web:zid.opsydyn.xyz`, in place of
  * `<agent> <team>`. Its `--key` is the repository's signing key, which the PDS holds.
@@ -33,6 +40,7 @@ import { parseArgs } from 'node:util';
 import { Option, Result, Schema } from 'effect';
 
 import { audienceFor, type Mutation } from '../src/admin-wire';
+import { delegationCollection } from '../src/delegation';
 import { agentHosts } from '../src/hosts';
 import {
   didKeyPrefix,
@@ -40,7 +48,18 @@ import {
   multikeyPattern,
   secp256k1MultikeyPattern,
 } from '../src/multikey';
-import { agentDid, hostOf, serviceAccount, serviceHost, type AccountDid } from '../src/names';
+import {
+  agentDid,
+  hostOf,
+  pdsEndpoint,
+  pdsHost,
+  serviceAccount,
+  serviceDid,
+  serviceHost,
+  type AccountDid,
+} from '../src/names';
+import { verifyDelegation, type Fetch } from '../src/verify';
+import { claimFor, newRecordKey, signDelegation } from './delegate';
 import { call, remote, type Reply } from './send';
 import { issuerDidKey, payloadFor, signPayload } from './sign';
 
@@ -140,8 +159,12 @@ const { values, positionals } = parseArgs({
     remote: { type: 'boolean' },
     stage: { type: 'string' },
     key: { type: 'string' },
+    purpose: { type: 'string' },
     service: { type: 'boolean' },
     endpoint: { type: 'string' },
+    'connect-pds': { type: 'string' },
+    capabilities: { type: 'string' },
+    hours: { type: 'string' },
   },
 });
 
@@ -261,6 +284,97 @@ const currentKey = (body: string, did: AccountDid): string | undefined => {
     ?.publicKeyMultibase;
 };
 
+/** The PDS's base URL: the deployed one, or a local Worker's. */
+const pdsBase = (): string => {
+  if (values.remote === true) return pdsEndpoint;
+  const target = values['connect-pds'] ?? stop('pass --connect-pds 127.0.0.1:<port>, or --remote');
+  const [host] = target.split(':');
+  if (host !== '127.0.0.1' && host !== 'localhost') stop('--connect-pds takes a local PDS only');
+  return `http://${target}`;
+};
+
+/** `fetch` for the verifier: real hosts when remote, else each host's local Worker. */
+const verifierFetch = (): Fetch => {
+  if (values.remote === true) return (url) => fetch(url, { redirect: 'error' });
+  const base = pdsBase();
+  const to = transport();
+  return async (url) => {
+    const { hostname, pathname, search } = new URL(url);
+    if (hostname === pdsHost) return fetch(`${base}${pathname}${search}`);
+    const reply = await to({ host: hostname, path: pathname });
+    return new Response(reply.status === 204 ? null : reply.body, { status: reply.status });
+  };
+};
+
+type RepoWrite = {
+  readonly repo: string;
+  readonly collection: string;
+  readonly rkey: string;
+  readonly record?: object;
+};
+
+/** A repository write, with the operator's PDS token. */
+const writeRepo = async (
+  method: 'createRecord' | 'putRecord' | 'deleteRecord',
+  body: RepoWrite,
+) => {
+  const path = join(home(), 'pds-token');
+  const token = (await readFile(path, 'utf8').catch(() => stop(`no PDS token at ${path}`))).trim();
+  const response = await fetch(`${pdsBase()}/xrpc/com.atproto.repo.${method}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (response.status !== 200) stop(`${method}: ${response.status} ${await response.text()}`);
+};
+
+/** The DID URL under which the operator's document lists this machine's issuer key. */
+const issuerKeyId = async (didKey: string): Promise<string> => {
+  const reply = await read(serviceAccount, '/.well-known/did.json');
+  const document: {
+    verificationMethod?: Array<{ id: string; publicKeyMultibase?: string; rotatedOutAt?: number }>;
+  } = reply.status === 200 ? JSON.parse(reply.body) : {};
+  const listed = document.verificationMethod?.find(
+    (method) =>
+      method.id.startsWith(`${serviceDid}#zid-issuer-`) &&
+      method.rotatedOutAt === undefined &&
+      `${didKeyPrefix}${method.publicKeyMultibase}` === didKey,
+  );
+  return listed?.id ?? stop('the operator document does not list this issuer key');
+};
+
+const delegationUri = (): string => positionals[1] ?? stop('pass an at:// URI');
+
+const delegate = async () => {
+  const did = agent();
+  if (did === serviceAccount) stop('delegate to an agent, not the service');
+  const team = positionals[2] ?? stop('pass <agent> <team>');
+  const hours = Number(values.hours ?? '24');
+  if (!Number.isFinite(hours) || hours <= 0 || hours > 168) stop('--hours is between 0 and 168');
+  const issuer = await loadIssuer();
+  const rkey = newRecordKey();
+  const record = await signDelegation({
+    privateKey: issuer.privateKey,
+    issuerKey: await issuerKeyId(issuer.didKey),
+    repo: serviceDid,
+    rkey,
+    claim: claimFor({
+      agent: did,
+      team,
+      capabilities: (values.capabilities ?? 'read,presence').split(','),
+      now: Date.now(),
+      ttlMillis: hours * 3_600_000,
+    }),
+  });
+  await writeRepo('createRecord', {
+    repo: serviceDid,
+    collection: delegationCollection,
+    rkey,
+    record,
+  });
+  console.log(`at://${serviceDid}/${delegationCollection}/${rkey}`);
+};
+
 const commands = {
   keygen: async () => {
     const pair = await generate();
@@ -284,7 +398,11 @@ const commands = {
       await send({
         _tag: 'RotateKey',
         did,
-        key: { purpose: 'atproto', publicKeyMultibase: multibase() },
+        key: {
+          // `--purpose zid-issuer` replaces the published issuer key on the service account.
+          purpose: values.purpose === 'zid-issuer' ? 'zid-issuer' : 'atproto',
+          publicKeyMultibase: multibase(),
+        },
       }),
     );
   },
@@ -300,6 +418,38 @@ const commands = {
   pds: async () => {
     const endpoint = values.endpoint ?? stop('pass --endpoint <https origin>');
     report('PublishPds', await send({ _tag: 'PublishPds', did: agent(), endpoint }));
+  },
+  delegate,
+  revoke: async () => {
+    const uri = delegationUri();
+    const prefix = `at://${serviceDid}/${delegationCollection}/`;
+    if (!uri.startsWith(prefix)) stop('not a delegation in the operator repository');
+    await writeRepo('deleteRecord', {
+      repo: serviceDid,
+      collection: delegationCollection,
+      rkey: uri.slice(prefix.length),
+    });
+    console.log(`revoked ${uri}`);
+  },
+  verify: async () => {
+    const verdict = await verifyDelegation({
+      uri: delegationUri(),
+      now: Date.now(),
+      fetch: verifierFetch(),
+    });
+    console.log(JSON.stringify(verdict));
+    if (verdict._tag !== 'Valid') process.exit(1);
+  },
+  'publish-lexicon': async () => {
+    const file = new URL('../lexicons/xyz/opsydyn/zloz/agent/delegation.json', import.meta.url);
+    const lexicon: { id: string } = JSON.parse(await readFile(file, 'utf8'));
+    await writeRepo('putRecord', {
+      repo: serviceDid,
+      collection: 'com.atproto.lexicon.schema',
+      rkey: lexicon.id,
+      record: { $type: 'com.atproto.lexicon.schema', ...lexicon },
+    });
+    console.log(`at://${serviceDid}/com.atproto.lexicon.schema/${lexicon.id}`);
   },
   retire: async () => {
     report('Retire', await send({ _tag: 'Retire', did: agent() }));

@@ -11,6 +11,9 @@ import { Option, Result, Schema } from 'effect';
 export const zone = 'opsydyn.xyz';
 export const serviceHost = `zid.${zone}`;
 export const serviceDid = `did:web:${serviceHost}`;
+/** The operator's PDS: one label, so the zone's Universal SSL covers it. */
+export const pdsHost = `zid-pds.${zone}`;
+export const pdsEndpoint = `https://${pdsHost}`;
 
 /** Lowercase letters and digits, joined by single hyphens: never `--`. */
 const part = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

@@ -8,18 +8,22 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { closeSync, mkdtempSync, openSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { Secp256k1Keypair } from '@atproto/crypto';
 import { IdResolver } from '@atproto/identity';
 import { Schema } from 'effect';
 
 import { stopLocalStack } from '../../../apps/zloz-team/tools/stop-local-stack';
+import { claimFor, newRecordKey, signDelegation, type DelegationJson } from '../cli/delegate';
 import { call } from '../cli/send';
+import { maxDelegationMillis, type DelegationClaim } from '../src/delegation';
 import { didKeyPrefix } from '../src/multikey';
-import { serviceDid, serviceHost } from '../src/names';
+import { pdsHost, serviceDid, serviceHost } from '../src/names';
+import { verifyDelegation, type Fetch } from '../src/verify';
 import { removeStageBundles } from './bundles';
 import { localPds } from './pds-env';
 
@@ -65,6 +69,16 @@ const loopbackFetch = async (input: Request | URL | string) => {
   });
 };
 
+/** The verifier's fetch: each real hostname goes to its local Worker. */
+const localFetch: Fetch = (url) => {
+  const { hostname, pathname, search } = new URL(url);
+  return hostname === pdsHost ? fetch(`${base}${pathname}${search}`) : loopbackFetch(url);
+};
+const verdict = async (uri: string, now = Date.now()) => {
+  const result = await verifyDelegation({ uri, now, fetch: localFetch });
+  return result._tag === 'Valid' ? 'Valid' : result.reason;
+};
+
 type LocalStack = { child?: ReturnType<typeof Bun.spawn> };
 const stack: LocalStack = {};
 
@@ -73,7 +87,7 @@ const xrpc = (method: string, query = '') => fetch(`${base}/xrpc/${method}${quer
 type WriteBody = {
   readonly repo: string;
   readonly collection: string;
-  readonly record?: Readonly<Record<string, string | ReadonlyArray<string>>>;
+  readonly record?: object;
   readonly rkey?: string;
 };
 const Created = Schema.Struct({ uri: Schema.String });
@@ -209,6 +223,192 @@ describe('Cirrus as the operator repository under workerd', () => {
     // The key the document publishes is the key Cirrus signs with.
     const described = await xrpc('com.atproto.repo.describeRepo', `?repo=${serviceDid}`);
     expect(described.status).toBe(200);
+  });
+
+  test('Q5 and Q6 (local): a verifier follows a delegation, and refuses what the issuer did not sign', async () => {
+    const identity = ['--connect', `127.0.0.1:${zidPort}`, '--stage', stage];
+    const repository = [...identity, '--connect-pds', `127.0.0.1:${pdsPort}`];
+    await writeFile(join(zidHome, 'pds-token'), pds.authToken, { mode: 0o600 });
+    const register = (name: string) => {
+      const key = zid('agent-key', name, 'core').out;
+      expect(zid('register', name, 'core', ...identity, '--key', key).code).toBe(0);
+    };
+    register('scribe');
+    register('retiree');
+    const uriOf = (name: string) => {
+      const made = zid('delegate', name, 'core', ...repository);
+      expect(made.code).toBe(0);
+      return made.out;
+    };
+
+    // The whole chain, through the CLI.
+    const uri = uriOf('scribe');
+    const verified = zid('verify', uri, ...repository);
+    expect(verified.code).toBe(0);
+    expect(JSON.parse(verified.out)).toMatchObject({
+      _tag: 'Valid',
+      claim: {
+        agent: 'did:web:scribe--core--zid.opsydyn.xyz',
+        team: 'core',
+        capabilities: ['read', 'presence'],
+      },
+    });
+    const stored = await xrpc(
+      'com.atproto.repo.getRecord',
+      `?repo=${serviceDid}&collection=${collection}&rkey=${uri.split('/').at(-1)}`,
+    );
+    expect(await stored.text()).toContain('"$bytes"');
+
+    // The window: not yet valid, then expired.
+    expect(await verdict(uri, Date.now() - 3_600_000)).toBe('NotYetValid');
+    expect(await verdict(uri, Date.now() + 25 * 3_600_000)).toBe('Expired');
+    // Another repository, another collection, no record.
+    expect(await verdict(uri.replace(serviceDid, 'did:web:example.com'))).toBe('WrongOperator');
+    expect(await verdict(uri.replace(collection, 'app.bsky.feed.post'))).toBe('NotADelegationUri');
+    expect(await verdict(`at://${serviceDid}/${collection}/${newRecordKey()}`)).toBe(
+      'RecordNotFound',
+    );
+
+    // Records written straight to the repository with its token, without the issuer.
+    const jwk: JsonWebKey = JSON.parse(await readFile(join(zidHome, 'issuer.jwk'), 'utf8'));
+    const p256 = { name: 'ECDSA', namedCurve: 'P-256' };
+    const issuerPrivate = await crypto.subtle.importKey('jwk', jwk, p256, false, ['sign']);
+    const stranger = await crypto.subtle.generateKey(p256, false, ['sign']);
+    const document = await new IdResolver({ fetch: loopbackFetch }).did.resolve(serviceDid, true);
+    const issuerKey =
+      document?.verificationMethod?.find((method) => method.id.includes('#zid-issuer-'))?.id ?? '';
+    const claim = (overrides: { now?: number; ttlMillis?: number; agent?: string } = {}) =>
+      claimFor({
+        agent: overrides.agent ?? 'did:web:scribe--core--zid.opsydyn.xyz',
+        team: 'core',
+        capabilities: ['read'],
+        now: overrides.now ?? Date.now(),
+        ttlMillis: overrides.ttlMillis ?? 3_600_000,
+      });
+    const publish = async (record: DelegationClaim | DelegationJson, rkey = newRecordKey()) => {
+      const made = await write('com.atproto.repo.createRecord', {
+        repo: serviceDid,
+        collection,
+        rkey,
+        record,
+      });
+      expect(made.status).toBe(200);
+      return `at://${serviceDid}/${collection}/${rkey}`;
+    };
+    const signedAt = async (
+      rkey: string,
+      options: { privateKey?: CryptoKey; key?: string; claim?: ReturnType<typeof claim> } = {},
+    ) =>
+      signDelegation({
+        privateKey: options.privateKey ?? issuerPrivate,
+        issuerKey: options.key ?? issuerKey,
+        repo: serviceDid,
+        rkey,
+        claim: options.claim ?? claim(),
+      });
+
+    // No signature at all.
+    expect(await verdict(await publish(claim()))).toBe('MalformedRecord');
+    // Signed by someone else, under the issuer's name.
+    const forgedKey = newRecordKey();
+    expect(
+      await verdict(
+        await publish(await signedAt(forgedKey, { privateKey: stranger.privateKey }), forgedKey),
+      ),
+    ).toBe('BadIssuerSignature');
+    // Naming the repository's key as the issuer.
+    const repoKey = newRecordKey();
+    expect(
+      await verdict(
+        await publish(await signedAt(repoKey, { key: `${serviceDid}#atproto` }), repoKey),
+      ),
+    ).toBe('WrongIssuerKey');
+    // A real signature, moved to another record key, or over a changed claim.
+    const moved = await signedAt(newRecordKey());
+    expect(await verdict(await publish(moved))).toBe('BadIssuerSignature');
+    const alteredKey = newRecordKey();
+    const altered = { ...(await signedAt(alteredKey)), capabilities: ['read', 'presence', 'edit'] };
+    expect(await verdict(await publish(altered, alteredKey))).toBe('BadIssuerSignature');
+    // The issuer itself cannot sign a window longer than 7 days: `claimFor` caps it, so build one.
+    const longKey = newRecordKey();
+    const long = {
+      ...claim(),
+      expiresAt: claim({ now: Date.now() + maxDelegationMillis, ttlMillis: 3_600_000 }).expiresAt,
+    };
+    expect(await verdict(await publish(await signedAt(longKey, { claim: long }), longKey))).toBe(
+      'WindowTooLong',
+    );
+    // An agent the registry does not serve, never registered, or of another team.
+    const elsewhereKey = newRecordKey();
+    const elsewhere = claim({ agent: 'did:web:example.com' });
+    expect(
+      await verdict(
+        await publish(await signedAt(elsewhereKey, { claim: elsewhere }), elsewhereKey),
+      ),
+    ).toBe('AgentNotServed');
+    const ghostKey = newRecordKey();
+    const ghost = claim({ agent: 'did:web:ghost--core--zid.opsydyn.xyz' });
+    expect(await verdict(await publish(await signedAt(ghostKey, { claim: ghost }), ghostKey))).toBe(
+      'AgentUnresolved',
+    );
+    const otherTeamKey = newRecordKey();
+    const otherTeam = claim({ agent: 'did:web:scribe--ops--zid.opsydyn.xyz' });
+    expect(
+      await verdict(
+        await publish(await signedAt(otherTeamKey, { claim: otherTeam }), otherTeamKey),
+      ),
+    ).toBe('TeamMismatch');
+
+    // A document that names another repository key: the commit's signature no longer proves it.
+    const impostor = (await Secp256k1Keypair.create()).did().slice(didKeyPrefix.length);
+    const swapped: Fetch = async (url) => {
+      const response = await localFetch(url);
+      return url === `https://${serviceHost}/.well-known/did.json`
+        ? new Response((await response.text()).replaceAll(pds.signingKeyPublic, impostor))
+        : response;
+    };
+    const wrongKey = await verifyDelegation({ uri, now: Date.now(), fetch: swapped });
+    expect(wrongKey).toEqual({ _tag: 'Refused', reason: 'BadProof' });
+
+    // A retired agent: its delegation stops verifying.
+    const retireeUri = uriOf('retiree');
+    expect(await verdict(retireeUri)).toBe('Valid');
+    expect(zid('retire', 'retiree', 'core', ...identity).code).toBe(0);
+    expect(await verdict(retireeUri)).toBe('AgentRetired');
+
+    // Revocation is deletion.
+    const started = performance.now();
+    expect(zid('revoke', uri, ...repository).code).toBe(0);
+    expect(await verdict(uri)).toBe('RecordNotFound');
+    console.log(`revoked and refused after ${Math.round(performance.now() - started)} ms (local)`);
+    expect(zid('verify', uri, ...repository).code).toBe(1);
+
+    // The issuer key rotated out: what it signed before still verifies, nothing after does.
+    const before = uriOf('scribe');
+    const replacement = zid('agent-key', 'spare', 'core').out;
+    expect(
+      zid('rotate', ...sending, '--stage', stage, '--purpose', 'zid-issuer', '--key', replacement)
+        .code,
+    ).toBe(0);
+    expect(await verdict(before)).toBe('Valid');
+    await Bun.sleep(1100);
+    const afterKey = newRecordKey();
+    expect(await verdict(await publish(await signedAt(afterKey), afterKey))).toBe(
+      'IssuerKeyRotatedOut',
+    );
+    // The CLI refuses to sign with a key the document no longer lists as current.
+    expect(zid('delegate', 'scribe', 'core', ...repository).code).not.toBe(0);
+  }, 120_000);
+
+  test('publishes the Lexicon as a record keyed by its NSID', async () => {
+    const published = zid('publish-lexicon', '--connect-pds', `127.0.0.1:${pdsPort}`);
+    expect(published.code).toBe(0);
+    expect(published.out).toBe(`at://${serviceDid}/com.atproto.lexicon.schema/${collection}`);
+    const read = await xrpc(
+      'com.atproto.repo.getRecord',
+      `?repo=${serviceDid}&collection=com.atproto.lexicon.schema&rkey=${collection}`,
+    );
+    expect(await read.json()).toMatchObject({ value: { lexicon: 1, id: collection } });
   });
 
   test('asks no real relay to crawl it', async () => {

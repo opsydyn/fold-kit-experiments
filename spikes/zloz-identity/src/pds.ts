@@ -10,10 +10,8 @@ import { fileURLToPath } from 'node:url';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Config } from 'effect';
 
-import { serviceDid, serviceHost, zone } from './names';
+import { pdsHost, serviceDid, serviceHost } from './names';
 
-/** The PDS's hostname: one label, so the zone's Universal SSL covers it. */
-export const pdsHost = `zid-pds.${zone}`;
 export const pdsWorkerName = 'ZlozIdentityPds';
 export const pdsBucketName = 'ZidPdsBlobs';
 

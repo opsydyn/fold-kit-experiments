@@ -75,6 +75,9 @@
       "@atproto/identity": "0.5.29",
       "@atproto/syntax": "0.8.0",
       "@getcirrus/pds": "0.20.2",
+      "@atproto/repo": "0.8.13",
+      "@atcute/cbor": "2.3.8",
+      "@atcute/tid": "1.1.4",
       "workerd": "1.20261110.1"
     },
     "catalogs": {

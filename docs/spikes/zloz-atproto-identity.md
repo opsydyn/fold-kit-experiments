@@ -259,8 +259,50 @@ account needs (`test/operator.test.ts`, 4 tests; `test-workerd/pds.test.ts`, now
 - **New commands:** `zid publish-issuer --service` and `zid pds --service --endpoint <url>`,
   and `--service` on `register`, `rotate` and `retire`.
 
-Still to build locally: `zid delegate`, `revoke` and `verify`, the record's issuer signature,
-and Q5's refusals.
+**2026-12-06, delegations.** The record, its issuer signature, the verifier and the CLI
+commands exist and run against the local stack (`test-workerd/pds.test.ts`, now 7 tests).
+
+- **Q5, local half, passes.** `zid delegate` signs a claim with the issuer key and writes it
+  to Cirrus; `zid verify <at-uri>` follows it from the record's proof to the operator's
+  document to the agent's document and answers `Valid`. The verifier
+  (`src/verify.ts`) refuses, each with its own reason:
+  - another repository, another collection, or no record;
+  - a proof whose commit the document's `#atproto` key did not sign;
+  - a record with no issuer signature, one signed by another key, one naming `#atproto` as its
+    issuer, a real signature moved to another record key, and a changed claim;
+  - a window over 7 days, one not yet begun, and one that has ended;
+  - an agent outside the registry, of another team, never registered, or retired;
+  - an issuer key rotated out before the record's window began. A record signed before the
+    rotation still verifies.
+- **Q6, local half, passes.** Every forged record above was written straight to the repository
+  with Cirrus's own token, and none verified.
+- **Revocation is deletion.** After `zid revoke` the next verification answered
+  `RecordNotFound`, 129 ms later locally.
+- **The signature binds the location.** The signed bytes are the prefix
+  `opsydyn.zid.delegation.v1\0` and the DAG-CBOR of `{ repo, rkey, record }`, so a signature
+  copied to another repository or record key fails. `zid` picks the record key (a TID) before
+  signing.
+- **Bytes survive the round trip.** The signature is sent as `{ "$bytes": … }`, stored by Cirrus
+  as CBOR bytes, and returned as bytes by `@atproto/repo`'s `verifyRecords`.
+- **The Lexicon is written** (`lexicons/xyz/opsydyn/zloz/agent/delegation.json`), and
+  `zid publish-lexicon` stores it as a `com.atproto.lexicon.schema` record keyed by its NSID.
+  Resolving it through DNS is Q4, on the stage.
+
+**What this found:**
+
+- **Someone holding the repository's token can restore a revoked delegation** until it
+  expires, by writing the same signed record back under the same key. They cannot extend it
+  or change it. So the window, at most 7 days and 24 hours by default, is the real bound on a
+  revoked delegation if Cloudflare is compromised. A revocation list signed by the issuer
+  would close this; it is not built.
+- **The verifier ran under Bun and Node-style APIs only.** `@atproto/repo` has not been loaded
+  in a Worker. Teams would need that before it could check a delegation itself.
+- **The verifier resolves `did:web` itself**, with a plain HTTPS fetch of the document, since
+  both DIDs it follows are ours. It needs no DNS and no PLC directory.
+
+Still to do, on the stage and only with the owner's go-ahead: deploy Cirrus at
+`zid-pds.opsydyn.xyz` with the `_lexicon` record, register the service account, then Q3 (the
+relay and Jetstream), Q4 (Lexicon resolution) and the deployed halves of Q1, Q2, Q5 and Q6.
 
 ### Out of scope
 

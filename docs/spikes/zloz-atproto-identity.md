@@ -157,13 +157,13 @@ Phase A ran on 2026-12-05, on the branch `spike/zloz-atproto-identity`, in
 Durable Objects). With the owner's go-ahead, stage `spike` was then deployed to
 `zid.opsydyn.xyz`, with one probe agent, `did:web:probe--spike--zid.opsydyn.xyz`.
 
-| Question                              | Result                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| Q1, resolvers accept our identities   | Passes, including Bluesky's public resolver. The stop condition does not apply. |
-| Q2, the key stays off Cloudflare      | Passes, locally and on the deployed endpoint.                                   |
-| Q3, rotation keeps history verifiable | Passes locally, in WebCrypto and `@atproto/crypto`.                             |
-| Q4, runs on beta.88 and Effect 4.2    | Passes, in memory, under workerd and deployed. One Effect, 4.2.0.               |
-| Q5, grants naming an agent            | Design note below.                                                              |
+| Question                              | Result                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Q1, resolvers accept our identities   | Passes, including Bluesky's public resolver. The stop condition does not apply.   |
+| Q2, the key stays off Cloudflare      | Passes, locally and on the deployed endpoint.                                     |
+| Q3, rotation keeps history verifiable | Passes, locally and on the deployed endpoint, in WebCrypto and `@atproto/crypto`. |
+| Q4, runs on beta.88 and Effect 4.2    | Passes, in memory, under workerd and deployed. One Effect, 4.2.0.                 |
+| Q5, grants naming an agent            | Design note below.                                                                |
 
 **Q1, deployed.** On the spike stage:
 
@@ -275,6 +275,13 @@ machine, and the Worker pins its `did:key`.
 - **Latency.** A DID document read took 165 ms (median of 20, p90 457 ms) to first byte from
   the operator machine. Each request opened a new TLS connection, so that time includes the
   handshake.
+- **Rotation, deployed.** On 2026-12-05 the probe agent's key was rotated with
+  `zid rotate --remote`, answered in under a second at stream version 3. A message signed
+  with key 1 before the rotation still verifies against `#atproto-1`, which now carries
+  `rotatedOutAt`. It fails against `#atproto` and `#atproto-2`, which hold key 2. A message
+  signed with key 2 verifies against those two and fails against `#atproto-1`. WebCrypto and
+  `@atproto/crypto` agree on all six checks. Straight after the rotation, `@atproto/identity`
+  returned key 2 as the atproto key, and Bluesky's `resolveHandle` still returned the DID.
 
 Locally, the stack answered about 3–4 s after start, and a warm DID document read took about 1 ms.
 
@@ -282,15 +289,10 @@ Locally, the stack answered about 3–4 s after start, and a warm DID document r
 
 - Two accounts may publish the same key; `KeyReused` is checked per account.
 - The service DID is not registered; which key it publishes is phase B's choice.
-- Rotation (Q3) was verified locally, not on the stage.
 - Adding an agent host is checked by hand, not by the CLI: no exact DNS record, route or
   Custom Domain. Alchemy refuses a hostname attached to another Worker; it was not tested here.
 
-**Next.** Phase A passes. The ADR that follows the spike should decide:
-
-- whether agent identity goes ahead on `did:web` under `opsydyn.xyz`, with Alchemy owning the
-  hostnames;
-- when the probe agent is retired. Its hostname stays declared for ever, since a hostname
-  is never reissued.
-
-Phase B, the delegation records and a PDS, can then be planned.
+**Next.** Phase A passes. [ADR 0138](../adr/0138-serve-agent-identities-as-did-web-under-opsydyn-xyz.md)
+(accepted 2026-12-05) goes ahead on `did:web` under `opsydyn.xyz`, with Alchemy owning the hostnames, and keeps
+the probe agent as a canary until phase B passes. Phase B, the delegation records and
+a PDS, can then be planned.

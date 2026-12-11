@@ -31,7 +31,8 @@ guard disagree.
 
 The `teams-staging` environment restricts deployment to `main` and supplies the
 staging Google client and operator token. The workflow uses the existing
-Cloudflare deployment credentials and keeps bootstrap disabled and OPY enabled.
+Cloudflare deployment credentials and keeps bootstrap disabled, and OPY and
+[agent access](#agent-access) enabled.
 Keep these GitHub Actions variables in the `teams-staging` environment in
 sync with the approved settings on the serving Workers.
 
@@ -280,6 +281,46 @@ applied and verifies the completed state.
 
 Record the dates, Worker version IDs, the diagram count and the digest results in
 [the beta.88 release notes](../../../docs/releases/alchemy-beta-88.md).
+
+## Agent access
+
+[ADR 0136](../../../docs/adr/0136-admit-agents-to-zloz-rooms-through-a-scoped-mcp-endpoint.md)
+lets an owner admit coding agents to a team's diagrams through one MCP endpoint,
+`POST /api/zloz/agents/mcp`. Agents read diagrams and presence and announce their own
+presence; they cannot edit. `ZLOZ_AGENT_ACCESS` turns it on. The **Deploy Teams staging**
+workflow sets it to `true`, and its smoke check expects the endpoint to refuse a request
+without a grant with `401` and `AgentGrantRequired`. With the flag off, the endpoint
+answers `404`.
+
+The flag also declares the `ZLOZ_AGENT_LIMIT` rate-limit binding (60 calls a minute per
+grant), so turning it on or off is a binding change: the quick deploy stops with
+`ZlozTeamServer has binding changes`. Change it with a direct deploy:
+
+1. Prepare a candidate and plan as in
+   [Direct staging deploy](#direct-staging-deploy-from-a-worktree), with
+   `ZLOZ_AGENT_ACCESS=true` (or `false`) added to the same values the workflow uses.
+2. Expect `ZlozTeamServer` to create (or delete) only the `ZLOZ_AGENT_LIMIT` binding
+   and change only `ZLOZ_AGENT_ACCESS` in its environment. The new build marker can
+   also trigger a code-only update to `ZlozTeamStagingApp`. Stop on any other change.
+3. Apply, then check the endpoint without a token: `401` with the flag on, `404` off.
+4. Merge the workflow's matching value. Its deploy passes the guard only when the flag
+   agrees with staging.
+
+### Try it as an owner
+
+1. Open `/app/<team>/agents` from the team page. Create a grant with a name and an
+   expiry of 1, 3 or 7 days. The page shows the token once, with the endpoint and an MCP
+   client configuration. A team holds at most ten live grants.
+2. Put the configuration in the agent's MCP settings yourself, outside Git. The token is a
+   bearer credential: never paste it into chat, issues or logs.
+3. The agent has four tools: `list_diagrams`, `read_diagram`, `read_presence` and
+   `announce_presence`. Open the same diagram in a browser: the agent appears in **Here
+   now** with its status, and the nodes it names carry its badge. Agents take at most 8 of
+   a room's 32 presence places.
+4. Revoke the grant on the same page. The agent's next call gets `401`.
+
+A grant stops working when it expires, is revoked, or its owner is no longer an owner or
+editor of the team.
 
 ## Invited email sign-in
 

@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 
 import { Effect, Schema } from 'effect';
-import { Html } from 'effect/ui/html';
+import { Component, Mount, Renderer, UiSchema } from 'effect/ui';
+import { BrowserHost, Html } from 'effect/ui/html';
 import { HtmlScene } from 'effect/ui/html/testing';
+import { Window } from 'happy-dom';
 
 import { resolveEdgeGeometry } from '../src/edge-geometry';
 import { graphSurface } from '../src/effect-ui';
@@ -84,6 +86,62 @@ test('a repeated render of the surface rebuilds no memoised part, edges included
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(Board, {});
       scene.expectMount(surfaceInput({})).expectLazyReused();
+    }).pipe(Effect.scoped),
+  );
+});
+
+test('one node move commits the new stroke and hit path in the same flush', async () => {
+  const next = moved(graph, 'c');
+  const before = createEditor(graph);
+  const after = createEditor(next);
+  const snapshots: Array<readonly (string | null | undefined)[]> = [];
+  const observe = Mount.make('ObserveEdges', {}, (element: HTMLElement) => {
+    const capture = () => {
+      snapshots.push([
+        element.querySelector('[data-flow-edge-stroke="ab"]')?.getAttribute('d'),
+        element.querySelector('[data-flow-edge-stroke="bc"]')?.getAttribute('d'),
+        element.querySelector('[data-flow-edge="bc"]')?.getAttribute('d'),
+      ]);
+    };
+    return Renderer.onFlush({ before: capture, after: capture }).pipe(
+      Effect.map(() => Component.noop),
+    );
+  });
+  const Message = UiSchema.TaggedEnum({ MovedNode: {}, ObservedInput: {} });
+  const Board = Html.component({
+    name: 'EdgeFlushBoard',
+    model: Schema.Boolean,
+    message: Message,
+  }).make({
+    init: () => false,
+    update: {
+      MovedNode: () => true,
+      ObservedInput: ($) => $.model,
+    },
+    view: (h, changed) =>
+      h.div.onMount(observe()).children(
+        graphSurface(h, changed ? after : before, {
+          id: 'flush',
+          label: 'Flush board',
+          onInput: () => Message.ObservedInput(),
+        }),
+      ),
+  });
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const body: unknown = new Window().document.body;
+      // SAFETY: Happy DOM implements the browser host's element operations.
+      const root = yield* BrowserHost.mountEffect(Board, {}, body as HTMLElement);
+      root.send(Message.MovedNode());
+      yield* Effect.promise(() => new Promise<void>(queueMicrotask));
+      const fixed = resolveEdgeGeometry(graph, ab).path;
+      const oldPath = resolveEdgeGeometry(graph, bc).path;
+      const newPath = resolveEdgeGeometry(next, bc).path;
+      expect(newPath).not.toBe(oldPath);
+      expect(snapshots).toEqual([
+        [fixed, oldPath, oldPath],
+        [fixed, newPath, newPath],
+      ]);
     }).pipe(Effect.scoped),
   );
 });

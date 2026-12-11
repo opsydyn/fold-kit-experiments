@@ -15666,6 +15666,76 @@
     "typescriptVersion": "6.0.2"
   },
   {
+    "workspace": "packages/effect-three",
+    "selected": 6,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 48897048841,
+    "attempt": 1,
+    "commit": "bcc5a00e799945ff8008113f1c091dd96bcd7412",
+    "startedAt": "2026-12-11T23:20:50Z",
+    "reportSha256": "5ee615a8af8fc878dac6668e5516251913d03fe7e6404e08c60729394840ec45",
+    "entries": [
+      {
+        "id": "caba15f2281144bb01acec53",
+        "file": "src/kernel/orbit.ts",
+        "fn": "fitCamera",
+        "genre": "FnValue",
+        "line": 511,
+        "outcome": "caught",
+        "description": "replace fitCamera -> Camera with ({ \"_tag\": (\"Perspective\" as const), \"autoRotate\": 0, \"damping\": 0, \"far\": 0, \"fov\": 0, \"lookAt\": [0, 0, 0], \"near\": 0, \"position\": [0, 0, 0], \"shake\": null })"
+      },
+      {
+        "id": "f4098cef419525ebffc20871",
+        "file": "src/kernel/orbit.ts",
+        "fn": "fitCamera",
+        "genre": "FnValue",
+        "line": 511,
+        "outcome": "caught",
+        "description": "replace fitCamera -> Camera with ({ \"_tag\": (\"Orthographic\" as const), \"autoRotate\": 0, \"damping\": 0, \"far\": 0, \"lookAt\": [0, 0, 0], \"near\": 0, \"position\": [0, 0, 0], \"shake\": null, \"zoom\": 0 })"
+      },
+      {
+        "id": "f4ab018a3b3c5a5d66ee8e50",
+        "file": "src/kernel/orbit.ts",
+        "fn": "fitCamera",
+        "genre": "FnValue",
+        "line": 511,
+        "outcome": "caught",
+        "description": "replace fitCamera -> Camera with camera"
+      },
+      {
+        "id": "2c8f2607321325384232b54a",
+        "file": "src/kernel/orbit.ts",
+        "fn": "clipCamera",
+        "genre": "FnValue",
+        "line": 551,
+        "outcome": "caught",
+        "description": "replace clipCamera -> Camera with ({ \"_tag\": (\"Orthographic\" as const), \"autoRotate\": 0, \"damping\": 0, \"far\": 0, \"lookAt\": [0, 0, 0], \"near\": 0, \"position\": [0, 0, 0], \"shake\": null, \"zoom\": 0 })"
+      },
+      {
+        "id": "e4b7528ecb3cfbfc658d7b97",
+        "file": "src/kernel/orbit.ts",
+        "fn": "clipCamera",
+        "genre": "FnValue",
+        "line": 551,
+        "outcome": "caught",
+        "description": "replace clipCamera -> Camera with camera"
+      },
+      {
+        "id": "fe21ccb298b8678ac1a3ecab",
+        "file": "src/kernel/orbit.ts",
+        "fn": "clipCamera",
+        "genre": "FnValue",
+        "line": 551,
+        "outcome": "caught",
+        "description": "replace clipCamera -> Camera with ({ \"_tag\": (\"Perspective\" as const), \"autoRotate\": 0, \"damping\": 0, \"far\": 0, \"fov\": 0, \"lookAt\": [0, 0, 0], \"near\": 0, \"position\": [0, 0, 0], \"shake\": null })"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
+  },
+  {
     "workspace": "packages/foldkit-zloz",
     "selected": 3,
     "budgetSkipped": 0,

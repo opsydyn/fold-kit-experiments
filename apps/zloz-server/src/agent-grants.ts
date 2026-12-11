@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { Auth as BetterAuth } from 'better-auth';
-import { Option, Schema } from 'effect';
+import { Boolean as Bool, Config, Option, Schema } from 'effect';
 
 import {
   AgentCapability,
@@ -17,6 +17,19 @@ import { BodyRejected, bodyText } from './http-body';
 type NativeAuth = Readonly<{
   api: Pick<BetterAuth<ReturnType<typeof authOptions>>['api'], 'getSession'>;
 }>;
+
+/** ADR 0137. Grant issue, MCP discovery and the Domain must agree on the same switches. */
+export const agentAccessConfig = Config.all({
+  agentAccess: Config.Boolean('ZLOZ_AGENT_ACCESS').pipe(Config.withDefault(false)),
+  decisionAuthoring: Config.Boolean('ZLOZ_DECISION_AUTHORING').pipe(Config.withDefault(false)),
+  proposals: Config.Boolean('ZLOZ_AGENT_PROPOSALS').pipe(Config.withDefault(false)),
+}).pipe(
+  Config.map(({ agentAccess, decisionAuthoring, proposals }) => ({
+    agentAccess,
+    decisionAuthoring,
+    proposalsEnabled: agentAccess && decisionAuthoring && proposals,
+  })),
+);
 
 /** A Domain actor: agents never share an identity with a person (ADR 0136). */
 export type AgentActor = Readonly<{ userId: string; sessionId: string }>;
@@ -68,8 +81,8 @@ type GrantRow = {
   name: string;
   capabilities: string;
 };
-const capabilitiesOf = (text: string): ReadonlyArray<AgentCapability> =>
-  Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(AgentCapability)))(text);
+const GrantCapabilities = Schema.fromJsonString(Schema.Array(AgentCapability));
+const capabilitiesOf = Schema.decodeUnknownSync(GrantCapabilities);
 
 // A grant is live while it is unrevoked, unexpired and its creator is still an owner or editor
 // of the same team. Every check reads the current rows; nothing is cached.
@@ -98,10 +111,28 @@ export async function resolveAgentToken(
   );
 }
 
-/**
- * The Domain host's check for an agent actor. Agents may read a live grant's own team and
- * may never edit: the aggregate refuses their commands even if a route exposed one.
- */
+async function liveActorGrant(
+  db: D1Database,
+  grantId: Option.Option<string>,
+  teamId: string,
+  now: number,
+) {
+  if (Option.isNone(grantId)) return Option.none();
+  const row = await db
+    .prepare(`${liveGrantSql} AND agentGrant.id = ? AND agentGrant.organizationId = ?`)
+    .bind(now, grantId.value, teamId)
+    .first<GrantRow>();
+  return Option.fromNullishOr(row).pipe(
+    Option.map(({ id, name, capabilities }) => ({
+      id,
+      name,
+      capabilities: capabilitiesOf(capabilities),
+    })),
+    Option.filter((grant) => grant.capabilities.includes('read')),
+  );
+}
+
+/** A proposal capability never grants edit access, even through another route. */
 export async function agentMayAccess(
   db: D1Database,
   actor: AgentActor,
@@ -109,13 +140,22 @@ export async function agentMayAccess(
   edit: boolean,
   now: number,
 ): Promise<boolean> {
-  const grantId = agentGrantIdOf(actor);
-  if (Option.isNone(grantId) || edit) return false;
-  const row = await db
-    .prepare(`${liveGrantSql} AND agentGrant.id = ? AND agentGrant.organizationId = ?`)
-    .bind(now, grantId.value, teamId)
-    .first<GrantRow>();
-  return row !== null && capabilitiesOf(row.capabilities).includes('read');
+  return !edit && Option.isSome(await liveActorGrant(db, agentGrantIdOf(actor), teamId, now));
+}
+
+/** Re-read D1 at the command boundary. Only the grant supplies the recorded name and id. */
+export async function resolveAgentProposer(
+  db: D1Database,
+  actor: AgentActor,
+  teamId: string,
+  now: number,
+  proposalsEnabled: boolean,
+) {
+  const grantId = agentGrantIdOf(actor).pipe(Option.filter(() => proposalsEnabled));
+  return (await liveActorGrant(db, grantId, teamId, now)).pipe(
+    Option.filter((grant) => grant.capabilities.includes('propose')),
+    Option.map(({ id, name }) => ({ kind: 'agent' as const, grantId: id, name })),
+  );
 }
 
 /** Best effort and coarse: at most one write a minute per grant. */
@@ -159,6 +199,7 @@ export async function handleAgentGrantRequest(
   auth: NativeAuth,
   endpoint: string,
   now: number,
+  proposalsEnabled = false,
 ): Promise<Response> {
   const match = new URL(request.url).pathname.match(
     /^\/api\/zloz\/teams\/([A-Za-z0-9_-]{1,128})\/agents(?:\/(create|revoke))?$/,
@@ -180,13 +221,16 @@ export async function handleAgentGrantRequest(
     return problem(403, 'OwnerRequired', 'Only a team owner can manage agent access.');
 
   if (!action) {
+    // Keep every live grant reachable for revocation, even after heavy grant turnover.
     const rows = await db
       .prepare(
-        'SELECT id, name, capabilities, createdBy, createdAt, expiresAt, revokedAt, lastUsedAt FROM agentGrant WHERE organizationId = ? ORDER BY createdAt DESC LIMIT 50',
+        `SELECT id, name, capabilities, createdBy, createdAt, expiresAt, revokedAt, lastUsedAt
+          FROM agentGrant WHERE organizationId = ?
+          ORDER BY (revokedAt IS NULL AND expiresAt > ?) DESC, createdAt DESC, id DESC LIMIT 50`,
       )
-      .bind(teamId)
+      .bind(teamId, now)
       .all<ViewRow>();
-    return json({ grants: rows.results.map(viewOf), endpoint });
+    return json({ grants: rows.results.map(viewOf), endpoint, proposalsEnabled });
   }
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     return problem(415, 'JsonRequired', 'Submit a JSON agent action.');
@@ -201,31 +245,39 @@ export async function handleAgentGrantRequest(
 
   if (action === 'revoke') {
     const input = Schema.decodeUnknownOption(Schema.fromJsonString(RevokeAgentGrant), strict)(text);
-    if (input._tag === 'None') return problem(400, 'InvalidGrant', 'Choose an agent grant.');
+    if (Option.isNone(input)) return problem(400, 'InvalidGrant', 'Choose an agent grant.');
     const result = await db
       .prepare(
         'UPDATE agentGrant SET revokedAt = ? WHERE id = ? AND organizationId = ? AND revokedAt IS NULL',
       )
       .bind(now, input.value.grantId, teamId)
       .run();
-    if (!result.meta.changes)
-      return problem(409, 'Changed', 'This grant is already revoked or not part of this team.');
-    return json({ revoked: input.value.grantId });
+    return Bool.match(result.meta.changes > 0, {
+      onFalse: () =>
+        problem(409, 'Changed', 'This grant is already revoked or not part of this team.'),
+      onTrue: () => json({ revoked: input.value.grantId }),
+    });
   }
 
   const input = Schema.decodeUnknownOption(Schema.fromJsonString(CreateAgentGrant), strict)(text);
-  if (input._tag === 'None')
+  if (Option.isNone(input))
     return problem(
       400,
       'InvalidGrant',
       'Name the agent with lower-case letters, digits and dashes, and choose 1, 3 or 7 days.',
     );
+  if (input.value.propose && !proposalsEnabled)
+    return problem(403, 'ProposalsDisabled', 'Agent proposals are unavailable. Refresh this page.');
+  const capabilities = Bool.match(input.value.propose === true, {
+    onTrue: () => [...agentCapabilities, 'propose'] as const,
+    onFalse: () => agentCapabilities,
+  });
   const id = hex(crypto.getRandomValues(new Uint8Array(16)));
   const token = `${tokenPrefix}${base64Url(crypto.getRandomValues(new Uint8Array(32)))}`;
   const row: ViewRow = {
     id,
     name: input.value.name,
-    capabilities: JSON.stringify(agentCapabilities),
+    capabilities: Schema.encodeSync(GrantCapabilities)(capabilities),
     createdBy: session.user.id,
     createdAt: now,
     expiresAt: now + input.value.days * dayMs,

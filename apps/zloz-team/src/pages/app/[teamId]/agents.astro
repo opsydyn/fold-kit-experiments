@@ -33,9 +33,9 @@ const revoked = Astro.url.searchParams.get('notice') === 'revoked';
   ) : (
     <>
       <p>
-        An agent reads this team's diagrams and shows who it is and what it is looking at. It cannot
-        change anything. Each grant lasts at most seven days and stops working as soon as you revoke
-        it or stop being an owner or editor.
+        An agent can read this team's diagrams and show what it is looking at. It cannot edit the
+        graph or accept decisions. Each grant lasts at most seven days and stops working as soon as
+        you revoke it or stop being an owner or editor.
       </p>
       {revoked && <p role="status">Grant revoked. The agent's next request will be refused.</p>}
       {outcome._tag === 'Rejected' && (
@@ -78,6 +78,13 @@ const revoked = Astro.url.searchParams.get('notice') === 'revoked';
       )}
       <section aria-labelledby="grant-heading">
         <h2 id="grant-heading">Grant an agent</h2>
+        {loaded.value.proposalsEnabled && (
+          <p id="proposal-scope">
+            If you allow proposals, this agent can share relationship decisions for human review and
+            withdraw its own open proposals. Each diagram can hold eight agent proposals in total,
+            including withdrawn ones.
+          </p>
+        )}
         <form method="post" class="invite-form">
           <input type="hidden" name="action" value="create" />
           <label>
@@ -102,6 +109,18 @@ const revoked = Astro.url.searchParams.get('notice') === 'revoked';
               ))}
             </select>
           </label>
+          {loaded.value.proposalsEnabled && (
+            <label class="agent-propose">
+              <input
+                type="checkbox"
+                name="propose"
+                value="true"
+                autocomplete="off"
+                aria-describedby="proposal-scope"
+              />
+              May propose relationship decisions
+            </label>
+          )}
           <button type="submit">Create token</button>
         </form>
       </section>

@@ -313,7 +313,7 @@ grant), so turning it on or off is a binding change: the quick deploy stops with
    client configuration. A team holds at most ten live grants.
 2. Put the configuration in the agent's MCP settings yourself, outside Git. The token is a
    bearer credential: never paste it into chat, issues or logs.
-3. The agent has four tools: `list_diagrams`, `read_diagram`, `read_presence` and
+3. A standard grant has four tools: `list_diagrams`, `read_diagram`, `read_presence` and
    `announce_presence`. Open the same diagram in a browser: the agent appears in **Here
    now** with its status, and the nodes it names carry its badge. Agents take at most 8 of
    a room's 32 presence places.
@@ -321,6 +321,42 @@ grant), so turning it on or off is a binding change: the quick deploy stops with
 
 A grant stops working when it expires, is revoked, or its owner is no longer an owner or
 editor of the team.
+
+### Review an agent's relationship proposal
+
+[ADR 0137](../../../docs/adr/0137-let-agents-propose-relationship-decisions.md)
+adds a separate permission for proposals on existing relationships. An agent can never
+accept a decision, change the graph or perform a restore. Keep the staging workflow's
+`ZLOZ_AGENT_PROPOSALS` setting **absent** for the first deployment. This ships the reader
+with proposal writes disabled. Standard grants keep their four tools.
+
+1. Verify the reader release and refresh any editor tabs that predate it. An older tab
+   cannot decode a decision with agent provenance. Confirm standard grants still work.
+2. Only in a later staging release, review a direct plan with `ZLOZ_AGENT_PROPOSALS=true`
+   alongside `ZLOZ_AGENT_ACCESS=true` and `ZLOZ_DECISION_AUTHORING=true`. Expect the
+   server environment change and a possible code-only app refresh for the marker.
+   Follow the direct deployment checks above and match the workflow setting afterwards.
+   No D1 migration is required.
+3. On a disposable diagram, have an owner create a fresh grant with **May propose
+   relationship decisions** checked. Existing grants cannot be upgraded. Check the
+   three [additional MCP tools](../../zloz-server/README.md#agent-relationship-tools).
+4. Open **Ask OPY** as an editor. Verify the named agent, its claim and evidence,
+   then choose **Accept decision** or **Withdraw proposal**. A changed relationship
+   prevents acceptance. Verify the result after a reload and confirm that graph export
+   and Undo are unchanged. Revoke the grant and check for a 401 on its next call.
+
+Record accepted and withdrawn counts for the ADR review. A diagram retains up to eight
+agent records across all grants, including withdrawn records. The shared byte budget can
+fill sooner. For rollback, disable proposal writes by removing the flag in a reviewed
+direct deployment, align the workflow, and revoke proposal grants before re-enabling.
+Keep the reader deployed so existing records and grant capabilities remain readable.
+
+The local test uses a disposable Alchemy stack with all three switches enabled. From
+the workspace root, after the Teams workspace dependencies have been built, run
+
+```sh
+ZLOZ_RUN_OPY_CONTRACT=1 bun test apps/zloz-team/test/runtime.test.ts --test-name-pattern 'OPY relationship decision|an owner grants an agent'
+```
 
 ## Invited email sign-in
 

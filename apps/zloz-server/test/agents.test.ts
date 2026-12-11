@@ -5,15 +5,17 @@ import type { ZlozGraph } from '@opsydyn/foldkit-zloz';
 import { betterAuth } from 'better-auth';
 import { getCookies } from 'better-auth/cookies';
 import { makeSignature } from 'better-auth/crypto';
-import { Boolean as Bool, Data, Option, Schema } from 'effect';
+import { Boolean as Bool, ConfigProvider, Data, Effect, Option, Schema } from 'effect';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
 import { AgentGrantList, CreatedAgentGrant } from '../src/agent-contract';
 import {
+  agentAccessConfig,
   agentActorFor,
   agentMayAccess,
   handleAgentGrantRequest,
   hashAgentToken,
+  resolveAgentProposer,
   resolveAgentToken,
 } from '../src/agent-grants';
 import { type AgentMcpService, handleAgentMcp, mcpProtocolVersions } from '../src/agent-mcp';
@@ -137,6 +139,7 @@ describe('ADR 0136 agent grants and MCP endpoint on real local D1', () => {
     action: '' | 'create' | 'revoke',
     body: Json = null,
     now = Date.now(),
+    proposalsEnabled = false,
   ) => {
     const headers = new Headers({ cookie: person.cookie, origin });
     const init: RequestInit = { method: 'GET', headers };
@@ -151,6 +154,7 @@ describe('ADR 0136 agent grants and MCP endpoint on real local D1', () => {
       await auth,
       endpoint,
       now,
+      proposalsEnabled,
     );
   };
   const issue = async (teamId: string, owner: Person, name = 'refactor-auth', days = 1) => {
@@ -226,6 +230,181 @@ describe('ADR 0136 agent grants and MCP endpoint on real local D1', () => {
         .bind(issued[1]!.grant.id)
         .run(),
     ).rejects.toThrow(/zloz_agent_grant_immutable/);
+  });
+
+  test('an owner can still revoke a live proposing grant after 50 newer grants close', async () => {
+    const owner = await user('history-owner');
+    const teamId = await team(owner);
+    const db = await database;
+    const now = Date.now();
+    const issued = await grants(
+      teamId,
+      owner,
+      'create',
+      { name: 'reviewer', days: 7, propose: true },
+      now,
+      true,
+    );
+    const { grant, token } = Schema.decodeUnknownSync(CreatedAgentGrant)(await issued.json());
+    await grants(teamId, owner, 'create', { name: 'newer', days: 7 }, now + 1);
+    const closed = db.prepare(`INSERT INTO agentGrant
+      (id, organizationId, createdBy, name, tokenHash, capabilities, createdAt, expiresAt, revokedAt)
+      VALUES (lower(hex(randomblob(16))), ?, ?, ?, hex(randomblob(32)), '["read","presence"]', ?, ?, ?)`);
+    await db.batch(
+      Array.from({ length: 50 }, (_, index) =>
+        closed.bind(
+          teamId,
+          owner.user.id,
+          `closed-${index}`,
+          now + 2 + index,
+          now + 3 * day,
+          now + 99,
+        ),
+      ),
+    );
+    await grants(teamId, owner, 'create', { name: 'expired', days: 1 }, now + 100);
+    const listedAt = now + 100 + day;
+    const list = Schema.decodeUnknownSync(AgentGrantList)(
+      await (await grants(teamId, owner, '', null, listedAt, true)).json(),
+    );
+    expect(list.grants).toHaveLength(50);
+    expect(list.grants.slice(0, 4).map((item) => item.name)).toEqual([
+      'newer',
+      'reviewer',
+      'expired',
+      'closed-49',
+    ]);
+    const reviewer = list.grants[1];
+    expect(reviewer).toEqual(grant);
+    expect(Option.isSome(await resolveAgentToken(db, token, listedAt))).toBe(true);
+    const revoked = await grants(teamId, owner, 'revoke', { grantId: reviewer.id }, listedAt, true);
+    expect(revoked.status).toBe(200);
+    expect(await resolveAgentToken(db, token, listedAt)).toEqual(Option.none());
+  });
+
+  test('ADR 0137 grants proposal access only on explicit owner opt-in', async () => {
+    const owner = await user('propose-owner');
+    const teamId = await team(owner);
+    const editor = await user('propose-editor');
+    await join(teamId, editor, 'editor');
+    const now = Date.now();
+    const legacyList = Schema.decodeUnknownSync(AgentGrantList)({ grants: [], endpoint });
+    expect(legacyList.proposalsEnabled).toBe(false);
+    const optIn = { name: 'reviewer', days: 1, propose: true };
+    const create = (body: Json) => grants(teamId, owner, 'create', body, now, true);
+    const result = await create(optIn);
+    expect(result.status).toBe(200);
+    const { token, grant } = Schema.decodeUnknownSync(CreatedAgentGrant)(await result.json());
+    expect(grant.capabilities).toEqual(['read', 'presence', 'propose']);
+    expect(await resolveAgentToken(await database, token, now)).toEqual(
+      Option.some({
+        actor: agentActorFor(grant.id),
+        grantId: grant.id,
+        teamId,
+        name: optIn.name,
+        capabilities: ['read', 'presence', 'propose'],
+      }),
+    );
+    for (const input of [
+      { name: 'regular', days: 1 },
+      { ...optIn, propose: false },
+    ]) {
+      const ordinary = Schema.decodeUnknownSync(CreatedAgentGrant)(
+        await (await create(input)).json(),
+      );
+      expect(ordinary.grant.capabilities).toEqual(['read', 'presence']);
+    }
+    expect((await grants(teamId, editor, 'create', optIn, now, true)).status).toBe(403);
+    expect((await create({ ...optIn, propose: 'true' })).status).toBe(400);
+    expect((await create({ ...optIn, capabilities: ['propose'] })).status).toBe(400);
+    const disabled = await grants(teamId, owner, 'create', optIn);
+    expect(disabled.status).toBe(403);
+    expect(await disabled.json()).toMatchObject({ code: 'ProposalsDisabled' });
+    for (const enabled of [false, true]) {
+      const list = Schema.decodeUnknownSync(AgentGrantList)(
+        await (await grants(teamId, owner, '', null, now, enabled)).json(),
+      );
+      expect(list.proposalsEnabled).toBe(enabled);
+      expect(list.grants).toHaveLength(3);
+      expect(list.grants.find((item) => item.id === grant.id)).toEqual(grant);
+    }
+  });
+
+  test('ADR 0137 rechecks proposal switches, capability, actor and live creator on every decision', async () => {
+    const owner = await user('proposal-author');
+    const teamId = await team(owner);
+    const otherTeam = await team(await user('proposal-other'));
+    const db = await database;
+    const regular = await issue(teamId, owner);
+    const now = Date.now();
+    const input = { name: 'architecture-review', days: 1, propose: true };
+    const created = await grants(teamId, owner, 'create', input, now, true);
+    const { grant } = Schema.decodeUnknownSync(CreatedAgentGrant)(await created.json());
+    const actor = agentActorFor(grant.id);
+    const expected = Option.some({ kind: 'agent' as const, grantId: grant.id, name: input.name });
+    const check = () => resolveAgentProposer(db, actor, teamId, now, true);
+    const on = {
+      ZLOZ_AGENT_ACCESS: 'true',
+      ZLOZ_DECISION_AUTHORING: 'true',
+      ZLOZ_AGENT_PROPOSALS: 'true',
+    };
+    expect(
+      Effect.runSync(agentAccessConfig.parse(ConfigProvider.fromUnknown(on))).proposalsEnabled,
+    ).toBe(true);
+    expect(Effect.runSync(agentAccessConfig.parse(ConfigProvider.fromUnknown({})))).toEqual({
+      agentAccess: false,
+      decisionAuthoring: false,
+      proposalsEnabled: false,
+    });
+    // Reader-first rollout keeps both existing switches on and omits the new one.
+    const reader = ConfigProvider.fromUnknown({
+      ZLOZ_AGENT_ACCESS: 'true',
+      ZLOZ_DECISION_AUTHORING: 'true',
+    });
+    expect(Effect.runSync(agentAccessConfig.parse(reader))).toEqual({
+      agentAccess: true,
+      decisionAuthoring: true,
+      proposalsEnabled: false,
+    });
+    for (const flag of Object.keys(on)) {
+      const provider = ConfigProvider.fromUnknown({ ...on, [flag]: 'false' });
+      const { proposalsEnabled } = Effect.runSync(agentAccessConfig.parse(provider));
+      expect(proposalsEnabled).toBe(false);
+      expect(await resolveAgentProposer(db, actor, teamId, now, proposalsEnabled)).toEqual(
+        Option.none(),
+      );
+      expect((await grants(teamId, owner, 'create', input, now, proposalsEnabled)).status).toBe(
+        403,
+      );
+    }
+    expect(await check()).toEqual(expected);
+    expect(await agentMayAccess(db, actor, teamId, true, now)).toBe(false);
+    await expect(
+      db
+        .prepare('UPDATE agentGrant SET capabilities = ? WHERE id = ?')
+        .bind('["read","presence","propose"]', regular.grant.id)
+        .run(),
+    ).rejects.toThrow(/zloz_agent_grant_immutable/);
+    for (const denied of [
+      agentActorFor(regular.grant.id),
+      { ...actor, userId: owner.user.id },
+      { ...actor, sessionId: 'person' },
+    ]) {
+      expect(await resolveAgentProposer(db, denied, teamId, now, true)).toEqual(Option.none());
+    }
+    expect(await resolveAgentProposer(db, actor, otherTeam, now, true)).toEqual(Option.none());
+    expect(await resolveAgentProposer(db, actor, teamId, grant.expiresAt, true)).toEqual(
+      Option.none(),
+    );
+    const successor = await user('proposal-successor');
+    await join(teamId, successor, 'owner');
+    await setRole(teamId, owner, 'viewer');
+    expect(await check()).toEqual(Option.none());
+    await setRole(teamId, owner, 'editor');
+    expect(await check()).toEqual(expected);
+    const revoked = await grants(teamId, successor, 'revoke', { grantId: grant.id });
+    expect(revoked.status).toBe(200);
+    expect(await check()).toEqual(Option.none());
   });
 
   test('a token resolves only while its grant is live and its creator can still edit', async () => {

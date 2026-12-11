@@ -58,6 +58,7 @@ jobs:
       ZLOZ_DECISION_AUTHORING: 'true'
       ZLOZ_STAGING_BOOTSTRAP: 'false'
       ZLOZ_QUALIFICATION_PROBE: 'false'
+      ZLOZ_AGENT_ACCESS: 'true'
       ALCHEMY_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,6 +140,11 @@ jobs:
           curl -fsS --max-time 8 "$ZLOZ_ORIGIN/login" > "$RUNNER_TEMP/teams-staging-login.html"
           grep -Fq 'class="brand-mark"' "$RUNNER_TEMP/teams-staging-login.html"
           grep -Fq 'Continue with Google' "$RUNNER_TEMP/teams-staging-login.html"
+          agent_mcp="$RUNNER_TEMP/teams-staging-agent-mcp.json"
+          agent_status=$(curl -sS --max-time 8 -o "$agent_mcp" -w '%{http_code}' -X POST \
+            -H 'content-type: application/json' --data '{}' "$ZLOZ_ORIGIN/api/zloz/agents/mcp")
+          test "$agent_status" = 401
+          jq -e '.error == "AgentGrantRequired"' "$agent_mcp" >/dev/null
           smoke_finished=$(date -u +%s)
           dispatched=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
           elapsed=$(( smoke_finished - $(date -u -d "$dispatched" +%s) ))
@@ -146,4 +152,5 @@ jobs:
             echo '### Teams staging verified'
             printf '\n- Commit `%s`\n- Run %s attempt %s\n- Dispatch to hosted smoke %ss\n' "$RELEASE_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$elapsed"
             echo '- Hosted build marker, anonymous session, Google and email sign-in configuration, and sign-in shell passed.'
+            echo '- Agent MCP rejected an anonymous request with 401 AgentGrantRequired.'
           } | tee -a "$GITHUB_STEP_SUMMARY"

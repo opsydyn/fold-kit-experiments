@@ -320,7 +320,7 @@
         "@types/node": "^22.0.0",
         "astro": "7.4.11",
         "bun-types": "^1.3.14",
-        "effect": "4.2.0",
+        "effect": "4.2.1",
         "tsdown": "^0.21.8",
         "typescript": "^6.0.3",
       },
@@ -345,7 +345,7 @@
     },
     "packages/effect-three": {
       "name": "@opsydyn/effect-three",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
         "@microsoft/api-extractor": "7.60.2",
@@ -353,7 +353,7 @@
         "@types/bun": "1.4.3",
         "@types/pngjs": "6.0.5",
         "@types/three": "0.186.0",
-        "effect": "4.2.0",
+        "effect": "4.2.1",
         "oxlint": "1.88.0",
         "oxlint-tsgolint": "7.0.2004",
         "pixelmatch": "8.0.0",
@@ -370,10 +370,10 @@
     },
     "packages/effect-three-foldkit": {
       "name": "@opsydyn/effect-three-foldkit",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
-        "@effect/platform-browser": "4.2.0",
+        "@effect/platform-browser": "4.2.1",
         "@fontsource/inter": "5.3.0",
         "@microsoft/api-extractor": "7.60.2",
         "@opsydyn/effect-three": "workspace:*",
@@ -382,7 +382,7 @@
         "@types/bun": "1.4.3",
         "@types/pngjs": "6.0.5",
         "@types/three": "0.186.0",
-        "effect": "4.2.0",
+        "effect": "4.2.1",
         "iwer": "2.5.0",
         "oxlint": "1.88.0",
         "oxlint-tsgolint": "7.0.2004",
@@ -394,14 +394,14 @@
         "typescript": "7.0.2",
       },
       "peerDependencies": {
-        "@opsydyn/effect-three": "0.8.0",
+        "@opsydyn/effect-three": "0.9.0",
         "effect": "~4.2.0",
         "three": ">=0.186.0 <0.187.0",
       },
     },
     "packages/effect-three-rapier": {
       "name": "@opsydyn/effect-three-rapier",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
         "@dimforge/rapier3d-compat": "0.21.0",
       },
@@ -421,7 +421,7 @@
       },
       "peerDependencies": {
         "@dimforge/rapier3d-deterministic-compat": "0.21.0",
-        "@opsydyn/effect-three": "0.8.0",
+        "@opsydyn/effect-three": "0.9.0",
         "three": ">=0.186.0 <0.187.0",
       },
       "optionalPeers": [
@@ -451,7 +451,7 @@
     },
     "packages/effect-three-troika": {
       "name": "@opsydyn/effect-three-troika",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
         "troika-three-text": "0.52.5",
       },
@@ -469,7 +469,7 @@
         "typescript": "7.0.2",
       },
       "peerDependencies": {
-        "@opsydyn/effect-three": "0.8.0",
+        "@opsydyn/effect-three": "0.9.0",
         "three": ">=0.186.0 <0.187.0",
       },
     },
@@ -518,7 +518,7 @@
     },
     "packages/foldkit-viz": {
       "name": "@opsydyn/foldkit-viz",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "devDependencies": {
         "@duckdb/node-api": "2.0.0-r.1",
         "@opsydyn/effect-three": "workspace:*",
@@ -527,7 +527,7 @@
         "ajv": "8.20.0",
         "apache-arrow": "17.0.0",
         "bun-types": "^1.3.14",
-        "effect": "4.2.0",
+        "effect": "4.2.1",
         "fast-check": "^4.11.0",
         "happy-dom": "^21.0.4",
         "ts-json-schema-generator": "2.9.0",
@@ -557,12 +557,12 @@
     },
     "packages/foldkit-zloz": {
       "name": "@opsydyn/foldkit-zloz",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
         "@types/node": "^22.0.0",
         "bun-types": "^1.3.14",
-        "effect": "4.2.0",
+        "effect": "4.2.1",
         "fast-check": "^4.11.0",
         "happy-dom": "^21.0.4",
         "publint": "0.3.25",
@@ -626,7 +626,7 @@
     },
     "packages/foldkit-zloz-elk": {
       "name": "@opsydyn/foldkit-zloz-elk",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "dependencies": {
         "elkjs": "0.12.1",
       },
@@ -640,12 +640,12 @@
         "typescript": "^6.0.3",
       },
       "peerDependencies": {
-        "@opsydyn/foldkit-zloz": "0.12.0",
+        "@opsydyn/foldkit-zloz": "0.13.0",
       },
     },
     "packages/foldkit-zloz-force": {
       "name": "@opsydyn/foldkit-zloz-force",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "dependencies": {
         "@opsydyn/foldkit-viz": "workspace:*",
       },
@@ -659,25 +659,25 @@
         "typescript": "^6.0.3",
       },
       "peerDependencies": {
-        "@opsydyn/foldkit-zloz": "0.12.0",
+        "@opsydyn/foldkit-zloz": "0.13.0",
       },
     },
     "packages/foldkit-zloz-mermaid": {
       "name": "@opsydyn/foldkit-zloz-mermaid",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",
         "@opsydyn/foldkit-zloz": "workspace:*",
         "@types/node": "^22.0.0",
         "bun-types": "^1.3.14",
-        "effect": "4.2.0",
+        "effect": "4.2.1",
         "happy-dom": "^21.0.4",
         "publint": "0.3.25",
         "tsdown": "^0.21.8",
         "typescript": "^6.0.3",
       },
       "peerDependencies": {
-        "@opsydyn/foldkit-zloz": "0.12.0",
+        "@opsydyn/foldkit-zloz": "0.13.0",
         "effect": "~4.2.0",
       },
       "optionalPeers": [
@@ -703,11 +703,11 @@
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
     "@effect/language-service": "^0.86.2",
-    "@effect/platform-browser": "4.2.0",
-    "@effect/platform-bun": "4.2.0",
-    "@effect/platform-node": "4.2.0",
-    "@effect/ui-devtools": "4.2.0",
-    "@effect/vitest": "4.2.0",
+    "@effect/platform-browser": "4.2.1",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@effect/ui-devtools": "4.2.1",
+    "@effect/vitest": "4.2.1",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/b612": "5.3.0",
     "@fontsource/b612-mono": "5.3.0",
@@ -730,7 +730,7 @@
     "astro": "7.4.11",
     "axe-core": "4.14.1",
     "bun-types": "^1.3.14",
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "elkjs": "0.12.1",
     "fast-check": "^4.11.0",
     "happy-dom": "^21.0.4",
@@ -1034,19 +1034,19 @@
 
     "@effect/language-service": ["@effect/language-service@0.86.2", "", { "bin": { "effect-language-service": "cli.js" } }, "sha512-SaPln+8srOqDJDUwNTDmP5e+IYpEDr9+1epGznnsLqu8xvo6VnxyWARdeLpqvZJlb0Pgy9ca7ppqvvdWbHPXAg=="],
 
-    "@effect/platform-browser": ["@effect/platform-browser@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0" } }, "sha512-9rU28t5eEv7tJR+NMIZc6NlrCTtflaKtK2Jnfffkz7LU10Z0ZSI204q3O4R8lyLjRl3OmIyz7g+xXSoM1TcglQ=="],
+    "@effect/platform-browser": ["@effect/platform-browser@4.2.1", "", { "peerDependencies": { "effect": "^4.2.1" } }, "sha512-fb/98o5bprBBYPA1QmsQs8Ce4r/A0Atlz7p7Z2LqtJ8ZRqAMicGQWzgXOuV6y8Rt9hP8pE1NNanHbYhzBNRRbw=="],
 
-    "@effect/platform-bun": ["@effect/platform-bun@4.2.0", "", { "dependencies": { "@effect/platform-node-shared": "4.2.0" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-cfkZD1TAMFbLqujyMjTrMKiawBS3I6Yaf8piaGXdZvGSyMXYjnGoQaqxi0RB8BG53MWnGnEgprWgQUm/8Rzd9w=="],
+    "@effect/platform-bun": ["@effect/platform-bun@4.2.1", "", { "dependencies": { "@effect/platform-node-shared": "4.2.1" }, "peerDependencies": { "effect": "^4.2.1" } }, "sha512-Qlb5gRX487De7gpTTcBkpBhkLqbX2LLF9PXkXDXu1Ayz6FQ7pmWc6396aa/6tGbf1rcOl5ETlprzsGQXMOflMw=="],
 
-    "@effect/platform-node": ["@effect/platform-node@4.2.0", "", { "dependencies": { "@effect/platform-node-shared": "4.2.0", "undici": "^8.14.0" }, "peerDependencies": { "effect": "^4.2.0", "redis": ">=5.1.0 <7.0.0" } }, "sha512-WkG7WrPHMqwt4qEZJ7areQD3jrCqErPsfcwpi/qqgC2aw5ylkIf5iabNxKxzVyyqkkrM6Dmp5BKwZZ+9SXQKHw=="],
+    "@effect/platform-node": ["@effect/platform-node@4.2.1", "", { "dependencies": { "@effect/platform-node-shared": "4.2.1", "undici": "^8.14.0" }, "peerDependencies": { "effect": "^4.2.1", "redis": ">=5.1.0 <7.0.0" } }, "sha512-CnhbuIoM8oxEzgsRznv7cCyaQtN8XBMoDuUtd7z/V759GlJOBZccu6L84Su5LQb+i1ywoZQ+K2laF8ZX9v7rHQ=="],
 
-    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.2.0", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.1" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-jDUwIMXXv+K0cGVg/3P/rFeDNbmPZw1gMwLBXIl8YWo4tExNtE2BI6fSpiFG2ivF8vQ80ee9IZZ0D2YMoTXIEg=="],
+    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.2.1", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.1" }, "peerDependencies": { "effect": "^4.2.1" } }, "sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ=="],
 
-    "@effect/sql-d1": ["@effect/sql-d1@4.2.0", "", { "dependencies": { "@cloudflare/workers-types": "^5.20261128.1" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-qsmn9m34NF6hSIlYTxQMtKd7Fe4MD3BRx9vNZjTWXeokaZ2HPY+7ej5u14YfiB8sE2xU+l3R9qG93cbsoP4dYA=="],
+    "@effect/sql-d1": ["@effect/sql-d1@4.2.1", "", { "dependencies": { "@cloudflare/workers-types": "^5.20261128.1" }, "peerDependencies": { "effect": "^4.2.1" } }, "sha512-zZY9r3Maefehz3ZmauZNrczJyXpHO+hp4/lqhKw5nvEZ3DG0aelVuoFV0vCUna2+DfeKCR1LUWKfbcYqYd3bnw=="],
 
-    "@effect/ui-devtools": ["@effect/ui-devtools@4.2.0", "", { "peerDependencies": { "@effect/platform-node": "^4.2.0", "effect": "^4.2.0" }, "optionalPeers": ["@effect/platform-node"], "bin": { "effect-ui-devtools": "./dist/node/internal/bin.js" } }, "sha512-E830ux0P0YtfYFI/GgDSc3jY4J+QECp1WRvcCPzGYjxnLCIkxTJlgwuNM9V72WQOsn1L8TCLjuxEpI+c/l1BLw=="],
+    "@effect/ui-devtools": ["@effect/ui-devtools@4.2.1", "", { "peerDependencies": { "@effect/platform-node": "^4.2.1", "effect": "^4.2.1" }, "optionalPeers": ["@effect/platform-node"], "bin": { "effect-ui-devtools": "./dist/node/internal/bin.js" } }, "sha512-xiVobha7xTKz8WDRn3BK6tNOBsJynsbGFlo1VCbhpxxQ1vLa6ToBoWELySnMHvlNji1k6KRfg0BZkCJ/v0WuYA=="],
 
-    "@effect/vitest": ["@effect/vitest@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-Aifs7PrGY+6tSYrUjHsnWsdA/DY3RmPiwom0kIbF4U7pf3KwVPe5OllrBhUTQabdFiS4+trc76rPbPEwQBWIfA=="],
+    "@effect/vitest": ["@effect/vitest@4.2.1", "", { "peerDependencies": { "effect": "^4.2.1", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-7F/u/v1xbegPssiyTjGUzpFe2U0V/+jJ4I0KgPPjdc4HNHb35fDPJBWd57Ok8GdT2EDF9n8DIa6EHMcFCCFQfg=="],
 
     "@emmetio/abbreviation": ["@emmetio/abbreviation@2.3.3", "", { "dependencies": { "@emmetio/scanner": "^1.0.4" } }, "sha512-mgv58UrU3rh4YgbE/TzgLQwJ3pFsHHhCLqY20aJq+9comytTXUDNGG/SMtSeMJdkpxgXSXunBGLD8Boka3JyVA=="],
 
@@ -2114,7 +2114,7 @@
 
     "ee-first": ["ee-first@1.1.1", "", {}, "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow=="],
 
-    "effect": ["effect@4.2.0", "", {}, "sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ=="],
+    "effect": ["effect@4.2.1", "", {}, "sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw=="],
 
     "electron-to-chromium": ["electron-to-chromium@1.5.356", "", {}, "sha512-9NgFd7m5t5MCJ5rUSjJITUXAH9mEGlrlofnMf4YEr+pz6JlP7cWmTAH+JFmbPnaSW8koVTkuW7pacORWAnA5Yw=="],
 
@@ -3387,8 +3387,6 @@
     "@cspotcode/source-map-support/@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.9", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.0.3", "@jridgewell/sourcemap-codec": "^1.4.10" } }, "sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ=="],
 
     "@effect/platform-node-shared/ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
-
-    "@effect/sql-d1/@cloudflare/workers-types": ["@cloudflare/workers-types@5.20261202.1", "", {}, "sha512-bFux97sAXO2i2mECH8YoFmL2b4TH3+wDXL/4NWUNzLIKZr7SAVmcGUUHeuzPuZ1h9GiBxpQgguXuvFCJ2HvI6w=="],
 
     "@eslint-community/eslint-utils/eslint-visitor-keys": ["eslint-visitor-keys@3.4.3", "", {}, "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag=="],
 

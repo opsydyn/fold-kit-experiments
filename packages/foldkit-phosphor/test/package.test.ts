@@ -48,7 +48,7 @@ test('a packed consumer imports both entries in Node/Bun and resolves public typ
     );
     await exec(
       'npm',
-      ['install', '--ignore-scripts', '--no-audit', '--no-fund', archive, 'effect@4.2.0'],
+      ['install', '--ignore-scripts', '--no-audit', '--no-fund', archive, 'effect@4.2.1'],
       { cwd: directory, maxBuffer: 1024 * 1024 },
     );
     const manifest = JSON.parse(

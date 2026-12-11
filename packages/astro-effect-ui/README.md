@@ -30,7 +30,7 @@ installs the old name keeps working.
 ## Install
 
 ```sh
-npm install @opsydyn/astro-effect-ui@next effect@4.2.0
+npm install @opsydyn/astro-effect-ui@next effect@4.2.1
 ```
 
 `astro` and `effect` are peer dependencies. Effect UI is part of `effect`, as `effect/ui`.

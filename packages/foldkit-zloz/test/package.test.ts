@@ -43,7 +43,7 @@ async function checkNativeGroupPackage(
   );
   await exec(
     'npm',
-    ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, elk, 'effect@4.2.0'],
+    ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, elk, 'effect@4.2.1'],
     native,
   );
   expect(existsSync(path.join(work, 'node_modules', 'foldkit'))).toBe(false);

@@ -45,7 +45,7 @@ arrived in renderer `1.0.0-next.1`, so they need `1.1.1` or later of this packag
 ## Install
 
 ```sh
-npm install @opsydyn/astro-foldkit effect@4.2.0
+npm install @opsydyn/astro-foldkit effect@4.2.1
 ```
 
 `astro` (`>=5.0.0 <8`) and `effect` (`~4.2.0`) are peer dependencies. Effect UI is part of

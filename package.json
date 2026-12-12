@@ -6,7 +6,8 @@
       "packages/*",
       "apps/*",
       "infra/*",
-      "tools/testing"
+      "tools/testing",
+      "spikes/*"
     ],
     "catalog": {
       "@arethetypeswrong/cli": "0.18.5",
@@ -69,7 +70,15 @@
       "@cloudflare/workers-types": "5.20261203.1",
       "@phosphor-icons/core": "2.1.1",
       "@types/sax": "1.2.7",
-      "sax": "1.6.1"
+      "sax": "1.6.1",
+      "@atproto/crypto": "0.5.9",
+      "@atproto/identity": "0.5.29",
+      "@atproto/syntax": "0.8.0",
+      "@getcirrus/pds": "0.20.2",
+      "@atproto/repo": "0.8.13",
+      "@atcute/cbor": "2.3.8",
+      "@atcute/tid": "1.1.4",
+      "workerd": "1.20261110.1"
     },
     "catalogs": {
       "published": {

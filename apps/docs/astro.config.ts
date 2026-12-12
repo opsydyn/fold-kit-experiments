@@ -62,6 +62,8 @@ export default defineConfig({
             'spikes/teams-save-trace',
             'spikes/svg-namespace-upstream-report',
             'spikes/effect-monorepo-snapshot',
+            'spikes/zloz-atproto-identity',
+            'spikes/zloz-atproto-identity-handoff',
             'effect-three/spike-results',
             'examples/ag-ui-spike',
           ],

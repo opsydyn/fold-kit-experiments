@@ -72,9 +72,11 @@ relationship decisions only. Graph-change proposals need their own decision (see
    text, so no migration is needed. Existing grants keep read and presence. On the owner page,
    the creating owner ticks "May propose relationship decisions"; the box is off by default.
 4. **Three MCP tools.**
-   - `read_relationship(diagramId, relationshipId)` returns the server's context, its
-     fingerprint and the relationship's current record, if any. An agent cannot compute the
-     fingerprint itself, because the recovery version is not in the graph.
+   - `read_relationship(diagramId, relationshipId)` returns the current edge and endpoints,
+     the server's fingerprint and the grant's own current record, if any. The fingerprint
+     incorporates the recovery version. The response omits that counter, other authors'
+     decisions, past graph context and actor identities. Read the aggregate directly so a
+     retry can see the latest committed decision even when the editor feed is catching up.
    - `propose_relationship_decision` takes the diagram, the relationship, the reviewed
      fingerprint and the OPY content (statement, rationale, up to three evidence excerpts
      and an open question). It shares a proposal with a server-generated id. A retry after a
@@ -86,11 +88,15 @@ relationship decisions only. Graph-change proposals need their own decision (see
    Inputs are decoded with Effect Schema, refusing unknown properties, within ADR 0136's
    64 KiB body limit and 60-calls-a-minute grant limit.
 
-5. **Agents keep three quarters of the capacity for people.** A diagram holds at most 8
+5. **Agents leave at least 24 of the 32 record slots for people.** A diagram holds at most 8
    agent-proposed records of any status. Records are never pruned, so this is a lifetime
    budget for the diagram, and withdrawn records count, or an agent could exhaust the
    32-record capacity by sharing and withdrawing. The ninth agent proposal is refused with
-   `DecisionCapacity`. This matches agents' 8 of 32 presence places.
+   `DecisionCapacity`. This matches agents' 8 of 32 presence places. The shared 32 KiB byte
+   limit can bind first. Five large agent records could otherwise block even a small human
+   proposal. When admitting an agent share, reserve a further 8,193 bytes for one maximum
+   human record and its array separator, after reserving terminal attribution on open
+   records. This admission check leaves existing readers and human submissions unchanged.
 6. **A person rejects by withdrawing.** Any person who may edit the diagram may withdraw an
    agent's open proposal, and the record keeps who withdrew it. Without this, an agent's open
    proposal would block editors from proposing on that relationship until an owner stepped

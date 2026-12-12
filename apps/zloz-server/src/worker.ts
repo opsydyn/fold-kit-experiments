@@ -4,22 +4,35 @@ import * as DomainCloudflare from '@alchemy.run/domain/Cloudflare';
 import { canonicalOperationValue, serializeGraph } from '@opsydyn/foldkit-zloz';
 import {
   DiagramAccessDenied,
+  type DiagramHost,
   makeDiagramDomain,
 } from '@opsydyn/foldkit-zloz-alchemy/collaboration';
 import { RuntimeContext } from 'alchemy';
-import { Clock, Config, Effect, Layer, Option, Redacted, Schema, type Result } from 'effect';
+import {
+  Boolean as Bool,
+  Clock,
+  Config,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+  type Result,
+} from 'effect';
 import { HttpServerResponse, HttpServerRequest as HttpRequest } from 'effect/http';
 import { HttpServerRequest } from 'effect/http/HttpServerRequest';
 
 import {
+  agentAccessConfig,
   agentMayAccess,
   handleAgentGrantRequest,
   isAgentActor,
   type AgentActor,
+  resolveAgentProposer,
   resolveAgentToken,
   touchAgentGrant,
 } from './agent-grants';
-import { agentMcpPath, handleAgentMcp } from './agent-mcp';
+import { agentMcpPath, handleAgentMcp, type AgentMcpService } from './agent-mcp';
 import { Auth, AuthLive } from './auth';
 import { reviewWithClef } from './clef-review';
 import { AuthDb } from './database';
@@ -41,6 +54,12 @@ import { stagingBootstrapRequest } from './staging-bootstrap';
 import { handleTeamIcons } from './team-icons';
 import { handleTeamRequest } from './team-routes';
 import { workshopLinkDenial } from './workshop-link';
+
+// Preserve typed authorization denials across the native Promise boundary.
+const unwrap = <A, E>(result: Result.Result<A, E>): A => {
+  if (result._tag === 'Failure') throw result.failure;
+  return result.success;
+};
 
 const sessionLayer = (access: AccessPolicy) =>
   Layer.effect(
@@ -105,9 +124,7 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
     const qualificationProbe = yield* Config.Boolean('ZLOZ_QUALIFICATION_PROBE').pipe(
       Config.withDefault(false),
     );
-    const decisionAuthoring = yield* Config.Boolean('ZLOZ_DECISION_AUTHORING').pipe(
-      Config.withDefault(false),
-    );
+    const { agentAccess, decisionAuthoring, proposalsEnabled } = yield* agentAccessConfig;
     const clefShadow = yield* Config.Boolean('ZLOZ_CLEF_SHADOW').pipe(Config.withDefault(true));
     const clef =
       clefShadow && decisionAuthoring && origin === 'https://teams-staging.opsydyn.xyz'
@@ -119,7 +136,6 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           simple: { limit: 5, period: 60 },
         })
       : undefined;
-    const agentAccess = yield* Config.Boolean('ZLOZ_AGENT_ACCESS').pipe(Config.withDefault(false));
     const agentLimit = agentAccess
       ? yield* Cloudflare.Workers.RateLimit('ZLOZ_AGENT_LIMIT', {
           namespaceId: '2026120401',
@@ -136,9 +152,9 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
     const iconBucket = yield* Cloudflare.R2.Bucket('ZlozTeamIcons');
     const icons = yield* Cloudflare.R2.ReadWriteBucket(iconBucket);
     // ADR 0136: an agent actor is checked against its live grant and never edits.
+    const agentDatabase = database.raw.pipe(Effect.provide(RuntimeContext.phantom));
     const agentAllowed = (actor: AgentActor, organizationId: string, edit: boolean, now: number) =>
-      database.raw.pipe(
-        Effect.provide(RuntimeContext.phantom),
+      agentDatabase.pipe(
         Effect.flatMap((db) =>
           Effect.promise(() => agentMayAccess(db, actor, organizationId, edit, now)),
         ),
@@ -167,16 +183,29 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           if (edit && membership.role === 'viewer') return yield* new AccessDenied();
         }),
     };
+    const authorize: DiagramHost['authorize'] = (actor, target, edit) =>
+      access
+        .check(actor, target.teamId, edit)
+        .pipe(Effect.mapError(() => new DiagramAccessDenied()));
     const domain = makeDiagramDomain({
-      authorize: (actor, target, edit) =>
-        access
-          .check(actor, target.teamId, edit)
-          .pipe(Effect.mapError(() => new DiagramAccessDenied())),
+      authorize,
+      authorizeProposal: (actor, target) =>
+        Bool.match(isAgentActor(actor), {
+          onFalse: () =>
+            authorize(actor, target, true).pipe(Effect.map(() => ({ kind: 'manual' }) as const)),
+          onTrue: () =>
+            Effect.gen(function* () {
+              const db = yield* agentDatabase;
+              const now = yield* Clock.currentTimeMillis;
+              const proposer = yield* Effect.promise(() =>
+                resolveAgentProposer(db, actor, target.teamId, now, proposalsEnabled),
+              );
+              return yield* Effect.fromOption(proposer, () => new DiagramAccessDenied());
+            }),
+        }),
       authorizeRecovery: (actor, target) =>
         Effect.gen(function* () {
-          yield* access
-            .check(actor, target.teamId, true)
-            .pipe(Effect.mapError(() => new DiagramAccessDenied()));
+          yield* authorize(actor, target, true);
           const membership = yield* database
             .prepare('SELECT role FROM member WHERE organizationId = ? AND userId = ?')
             .bind(target.teamId, actor.userId)
@@ -227,6 +256,29 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           ),
       ),
     );
+    const graph: AgentMcpService['graph'] = (actor, target) =>
+      Effect.runPromise(
+        diagram.runtime.read(actor, target).pipe(
+          Effect.map((document) => document?.graph ?? null),
+          Effect.result,
+        ),
+      ).then(unwrap);
+    const saveRelationshipDecision = (
+      ...args: Parameters<typeof diagram.runtime.saveRelationshipDecision>
+    ) =>
+      Effect.runPromise(diagram.runtime.saveRelationshipDecision(...args).pipe(Effect.result)).then(
+        unwrap,
+      );
+    const proposals: AgentMcpService['proposals'] = Bool.match(proposalsEnabled, {
+      onFalse: () => undefined,
+      onTrue: () => ({
+        read: (actor, target, relationshipId) =>
+          Effect.runPromise(
+            diagram.runtime.readRelationship(actor, target, relationshipId).pipe(Effect.result),
+          ).then(unwrap),
+        save: saveRelationshipDecision,
+      }),
+    });
     const presence = yield* DiagramPresence;
     const probe = qualification(access);
     const qualificationApi = probe.api.pipe(
@@ -295,16 +347,8 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
                       // oxlint-disable-next-line linteffect/no-raw-time-domain-field -- D1 boundary: the directory's existing epoch-millisecond recency column, not a canonical document clock.
                       .all<{ id: string; name: string; updatedAt: number }>()
                   ).results,
-                graph: (actor, target) =>
-                  Effect.runPromise(
-                    diagram.runtime.read(actor, target).pipe(
-                      Effect.map((document) => document?.graph ?? null),
-                      Effect.result,
-                    ),
-                  ).then((result) => {
-                    if (result._tag === 'Failure') throw result.failure;
-                    return result.success;
-                  }),
+                graph,
+                proposals,
                 peers: (target) =>
                   Effect.runPromise(
                     presenceOf(target).peers().pipe(Effect.provide(RuntimeContext.phantom)),
@@ -358,12 +402,6 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           const web = yield* HttpRequest.toWeb(request).pipe(Effect.orDie);
           const native = yield* auth.auth;
           const db = yield* database.raw;
-          // Project typed Effect failures before the native Promise boundary so an
-          // authorization refusal cannot become an opaque successful HTTP result.
-          const unwrap = <A, E>(result: Result.Result<A, E>): A => {
-            if (result._tag === 'Failure') throw result.failure;
-            return result.success;
-          };
           const response = yield* Effect.promise(() =>
             handleDiagramRequest(
               web,
@@ -399,10 +437,7 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
                           ),
                       }
                     : undefined,
-                saveRelationshipDecision: (...args) =>
-                  Effect.runPromise(
-                    diagram.runtime.saveRelationshipDecision(...args).pipe(Effect.result),
-                  ).then(unwrap),
+                saveRelationshipDecision,
                 saveAssessment: (actor, target, input, parent) =>
                   Effect.runPromise(
                     diagram.runtime.saveAssessment(actor, target, input).pipe(
@@ -420,13 +455,7 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
                   Effect.runPromise(diagram.runtime.recover(...args).pipe(Effect.result)).then(
                     unwrap,
                   ),
-                graph: (...args) =>
-                  Effect.runPromise(
-                    diagram.runtime.read(...args).pipe(
-                      Effect.map((document) => document?.graph ?? null),
-                      Effect.result,
-                    ),
-                  ).then(unwrap),
+                graph,
                 initialize: (...args) =>
                   Effect.runPromise(diagram.runtime.initialize(...args).pipe(Effect.result)).then(
                     unwrap,
@@ -474,7 +503,14 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           const now = yield* Clock.currentTimeMillis;
           return HttpServerResponse.fromWeb(
             yield* Effect.promise(() =>
-              handleAgentGrantRequest(web, db, native, `${origin}${agentMcpPath}`, now),
+              handleAgentGrantRequest(
+                web,
+                db,
+                native,
+                `${origin}${agentMcpPath}`,
+                now,
+                proposalsEnabled,
+              ),
             ),
           );
         }

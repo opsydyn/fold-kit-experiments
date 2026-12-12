@@ -184,7 +184,9 @@ The installed `4.2.1` exports `HtmlMount.OnScreen` even though its [source](http
 
 ### 12 December assessment
 
-[PR #330](https://github.com/opsydyn/fold-kit-experiments/pull/330) landed on main at `97cc1474`. [CI](https://github.com/opsydyn/fold-kit-experiments/actions/runs/48953951176) and [Teams staging](https://github.com/opsydyn/fold-kit-experiments/actions/runs/48954592453) passed. The following local checks use that commit with Effect 4.2.1, Astro 7.4.11 and Bun 1.4.4. They use the workspace sources. No package publication or hosted user acceptance is implied.
+[PR #330](https://github.com/opsydyn/fold-kit-experiments/pull/330) landed on main at `97cc1474`. [CI](https://github.com/opsydyn/fold-kit-experiments/actions/runs/48953951176) and [Teams staging](https://github.com/opsydyn/fold-kit-experiments/actions/runs/48954592453) passed. The first local run used that commit with Effect 4.2.1, Astro 7.4.11 and Bun 1.4.4. The table below records that run.
+
+After [PR #332](https://github.com/opsydyn/fold-kit-experiments/pull/332) landed at `a6247487`, we repeated the checks with Astro 7.5.1 and Cloudflare adapter 14.4.11. All 43 renderer tests and five motion tests passed. The changed-props fixture still showed A under B. Both decoder modes accepted the sample events and rejected the malformed frame. These were local workspace checks.
 
 #### What to repeat on the next release
 

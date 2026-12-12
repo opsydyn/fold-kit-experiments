@@ -400,7 +400,12 @@ test('staging automatically selects the successful same-repository main push SHA
         deploy: Schema.Struct({
           needs: Schema.String,
           concurrency: Schema.Unknown,
-          env: Schema.Struct({ RELEASE_SHA: Schema.String, ZLOZ_AGENT_ACCESS: Schema.String }),
+          env: Schema.Struct({
+            RELEASE_SHA: Schema.String,
+            ZLOZ_AGENT_ACCESS: Schema.String,
+            ZLOZ_AGENT_PROPOSALS: Schema.String,
+            ZLOZ_DECISION_AUTHORING: Schema.String,
+          }),
           steps: Schema.Array(step),
         }),
       }),
@@ -435,6 +440,8 @@ test('staging automatically selects the successful same-repository main push SHA
   // Agent access declares a rate-limit binding: every release keeps it on, and the smoke
   // check proves the MCP endpoint is served and refuses a request without a grant.
   expect(deploy.env.ZLOZ_AGENT_ACCESS).toBe('true');
+  expect(deploy.env.ZLOZ_DECISION_AUTHORING).toBe('true');
+  expect(deploy.env.ZLOZ_AGENT_PROPOSALS).toBe('true');
   expect(steps[smoke]?.run).toContain('/api/zloz/agents/mcp');
   expect(steps[smoke]?.run).toContain('test "$agent_status" = 401');
   expect(steps[smoke]?.run).toContain('AgentGrantRequired');

@@ -52,6 +52,15 @@ const redirected = (location: string, response: Response) => {
   return { _tag: 'Redirect' as const, response: new Response(null, { status: 303, headers }) };
 };
 
+const grantFromForm = (form: URLSearchParams, name: string) => {
+  const grant = { name, days: Number(form.get('days')) };
+  return Match.value(form.get('propose')).pipe(
+    Match.when('true', () => ({ ...grant, propose: true })),
+    Match.orElse(() => grant),
+    Schema.decodeUnknownOption(CreateAgentGrant),
+  );
+};
+
 /** Native SSR form boundary, as `teamAction`: no browser state is trusted. */
 export async function agentAction(request: Request, teamId: string) {
   if (request.method !== 'POST') return { _tag: 'Idle' as const };
@@ -65,10 +74,7 @@ export async function agentAction(request: Request, teamId: string) {
     const name = (form.get('name') ?? '').trim();
     const command = Match.value(form.get('action')).pipe(
       Match.when('create', () => {
-        const input = Schema.decodeUnknownOption(CreateAgentGrant)({
-          name,
-          days: Number(form.get('days')),
-        });
+        const input = grantFromForm(form, name);
         return Option.isSome(input) ? { action: 'create', body: input.value } : undefined;
       }),
       Match.when('revoke', () => ({ action: 'revoke', body: { grantId: form.get('grantId') } })),

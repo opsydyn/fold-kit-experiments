@@ -43,6 +43,38 @@ Alchemy's local multi-Worker D1 emulator reported SQLite locks during parallel
 fixture creation. Runtime tests seed fixtures sequentially; they do not establish
 production concurrency capacity. Keep the planned load/staging gates.
 
+## Agent relationship tools
+
+[ADR 0137](../../docs/adr/0137-let-agents-propose-relationship-decisions.md) extends
+the bearer-only `POST /api/zloz/agents/mcp` endpoint. The following tools require an
+owner-issued `propose` capability and all three switches in the
+[Teams runbook](../zloz-team/docs/staging-runbook.md#review-an-agents-relationship-proposal).
+Use the diagram and edge IDs returned by `list_diagrams` and `read_diagram`.
+
+| Tool                             | Required arguments                                             | Result                                                                                             |
+| -------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `read_relationship`              | `diagramId`, `relationshipId`                                  | Current edge and endpoints, opaque `contextFingerprint` and this grant's current record or `null`. |
+| `propose_relationship_decision`  | `diagramId`, `relationshipId`, `contextFingerprint`, `content` | A proposed record with a server-generated `proposalId`, awaiting human review.                     |
+| `withdraw_relationship_decision` | `diagramId`, `proposalId`                                      | The grant's own open proposal becomes withdrawn. Its history is retained.                          |
+
+The `content` object has the same fields as a human OPY draft.
+
+```json
+{
+  "statement": "Record orders before calling Beta.",
+  "rationale": "An outage must leave a recoverable order.",
+  "evidence": [{ "kind": "excerpt", "text": "Accepted orders must survive an outage." }],
+  "openQuestion": "How do retries avoid duplicate orders?"
+}
+```
+
+Use zero to three excerpts and a string or `null` for the question. The server rejects
+unknown fields and binds attribution to the grant. On `ContextChanged`, review the new
+context before resubmitting. After a lost response or `RelationshipAlreadyAssigned`,
+read again. A null record means this grant has no current proposal. Other people's
+and other grants' records stay private. `DecisionCapacity` means the count or byte
+budget was reached. Withdrawal does not free a record slot.
+
 ## Shared diagram boundary
 
 `diagram-routes.ts` derives the actor from the signed session and checks current

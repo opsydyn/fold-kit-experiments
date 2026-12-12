@@ -277,6 +277,13 @@ globalStyle('.invite-form, .member-form', {
   alignItems: 'end',
 });
 globalStyle('.invite-form label, .member-form label', { flex: '1 1 220px' });
+globalStyle('.invite-form .agent-propose', {
+  display: 'flex',
+  alignItems: 'center',
+  cursor: 'pointer',
+  minHeight: 44,
+});
+globalStyle('.agent-propose input', { width: 'auto', accentColor: theme.accent });
 globalStyle('.entries', { listStyle: 'none', margin: 0, padding: 0 });
 globalStyle('.entries li', {
   padding: '16px 0 24px',

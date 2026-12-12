@@ -10,7 +10,10 @@ import { sha256Text } from './digest';
 
 export const decisionRecordLimit = 8_192;
 const arrayByteLimit = 32_768;
+// A new agent proposal must leave room for a full human record and the JSON array comma.
+const shareByteLimit = { manual: arrayByteLimit, agent: arrayByteLimit - decisionRecordLimit - 1 };
 const recordCountLimit = 32;
+const agentRecordLimit = 8;
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 const boundedText = (max: number) =>
   Schema.String.pipe(
@@ -18,7 +21,10 @@ const boundedText = (max: number) =>
   );
 const Identifier = Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Za-z0-9_-]{1,128}$/)));
 const ActorId = Schema.String.pipe(Schema.check(Schema.isMinLength(1), Schema.isMaxLength(256)));
-const Fingerprint = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-f0-9]{64}$/)));
+export const RelationshipId = boundedText(256);
+export const ContextFingerprint = Schema.String.pipe(
+  Schema.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
+);
 const Counter = Schema.Number.pipe(
   Schema.check(
     Schema.isInt(),
@@ -38,8 +44,8 @@ export const RelationshipDecisionContentSchema = Schema.Struct({
 const Share = Schema.Struct({
   type: Schema.Literal('ShareProposal'),
   proposalId: Identifier,
-  relationshipId: boundedText(256),
-  contextFingerprint: Fingerprint,
+  relationshipId: RelationshipId,
+  contextFingerprint: ContextFingerprint,
   draft: Schema.Struct({
     kind: Schema.Literal('manual'),
     content: RelationshipDecisionContentSchema,
@@ -73,7 +79,7 @@ const Endpoint = Schema.Struct({
 export const RelationshipContextSchema = Schema.Struct({
   recoveryVersion: Counter,
   relationship: Schema.Struct({
-    id: boundedText(256),
+    id: RelationshipId,
     label: Schema.NullOr(Schema.String),
     architecture: Schema.NullOr(Schema.Unknown.pipe(Schema.refine(isEdgeArchitecture))),
   }),
@@ -81,17 +87,26 @@ export const RelationshipContextSchema = Schema.Struct({
   target: Endpoint,
 });
 type BoundContext = typeof RelationshipContextSchema.Type;
+const Manual = Schema.Struct({ kind: Schema.Literal('manual') });
+const Agent = Schema.Struct({
+  kind: Schema.Literal('agent'),
+  grantId: Identifier,
+  name: Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,39}$/))),
+});
+/** A host binds new proposals to a person or a verified agent grant (ADR 0137). */
+export type RelationshipProposer = typeof Manual.Type | typeof Agent.Type;
 const RecordFields = {
   version: Schema.Literal(1),
   proposalId: Identifier,
   revision: Schema.Literal(1),
-  relationshipId: boundedText(256),
+  relationshipId: RelationshipId,
   context: RelationshipContextSchema,
-  contextFingerprint: Fingerprint,
+  contextFingerprint: ContextFingerprint,
   content: RelationshipDecisionContentSchema,
   requestedBy: ActorId,
   proposer: Schema.Union([
-    Schema.Struct({ kind: Schema.Literal('manual') }),
+    Manual,
+    Agent,
     Schema.Struct({ kind: Schema.Literal('opy'), runId: Identifier }),
   ]),
 };
@@ -101,12 +116,32 @@ const DecisionRecord = Schema.Union([
   Schema.Struct({ ...RecordFields, status: Schema.Literal('withdrawn'), withdrawnBy: ActorId }),
 ]);
 export type RelationshipDecision = typeof DecisionRecord.Type;
-const fits = (records: readonly RelationshipDecision[]) =>
+/** A name can be shared by multiple grants. Both recorded identities must match. */
+export const isAgentProposalBy = (
+  record: RelationshipDecision,
+  actorId: string,
+  grantId: string,
+) => {
+  const { proposer } = record;
+  const sameGrant = proposer.kind === Agent.fields.kind.literal && proposer.grantId === grantId;
+  return sameGrant && record.requestedBy === actorId;
+};
+export interface RelationshipReview {
+  readonly context: BoundContext;
+  readonly contextFingerprint: string;
+  readonly record: RelationshipDecision | null;
+}
+const withinRecordBudget = (records: readonly RelationshipDecision[]) =>
   records.length <= recordCountLimit &&
-  bytes(JSON.stringify(records)) <= arrayByteLimit &&
+  // Withdrawals and acceptances retain their original proposer for the diagram's lifetime.
+  records.filter((record) => record.proposer.kind === Agent.fields.kind.literal).length <=
+    agentRecordLimit;
+const fits = (records: readonly RelationshipDecision[], byteLimit: number) =>
+  withinRecordBudget(records) &&
+  bytes(JSON.stringify(records)) <= byteLimit &&
   records.every((record) => bytes(JSON.stringify(record)) <= decisionRecordLimit);
 export const RelationshipDecisionsSchema = Schema.Array(DecisionRecord).pipe(
-  Schema.check(Schema.makeFilter(fits)),
+  Schema.check(Schema.makeFilter((records) => fits(records, arrayByteLimit))),
 );
 export const RelationshipDecisionOutcomeSchema = Schema.Union([
   Schema.Struct({ status: Schema.Literal('recorded'), record: DecisionRecord }),
@@ -173,6 +208,7 @@ export async function decideRelationship(
   records: readonly RelationshipDecision[],
   actorId: string,
   command: RelationshipDecisionRequest['command'],
+  proposer: RelationshipProposer = { kind: 'manual' },
 ): Promise<RelationshipDecisionOutcome> {
   if (command.type === 'ShareProposal') {
     if (records.some((record) => record.proposalId === command.proposalId))
@@ -200,7 +236,7 @@ export async function decideRelationship(
       context,
       contextFingerprint: command.contextFingerprint,
       requestedBy: actorId,
-      proposer: { kind: 'manual' },
+      proposer,
     };
     // Reserve the worst JSON expansion for a valid actor ID for every pending proposal.
     const reserved = [...records, record].map((item) =>
@@ -208,7 +244,9 @@ export async function decideRelationship(
         ? { ...item, status: 'withdrawn' as const, withdrawnBy: '\u0000'.repeat(256) }
         : item,
     );
-    return fits(reserved) ? recorded(record) : rejected('DecisionCapacity');
+    return fits(reserved, shareByteLimit[proposer.kind])
+      ? recorded(record)
+      : rejected('DecisionCapacity');
   }
   const proposal = records.find((record) => record.proposalId === command.proposalId);
   if (proposal?.status !== 'proposed') return rejected('ProposalNotOpen');

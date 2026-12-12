@@ -6,7 +6,7 @@ tasks:
   build:
     script: 'astro build'
     deps: ['typecheck', '^:build']
-    outputs: ['dist/**/*']
+    outputs: ['.cloudflare/output/v1/**/*']
   typecheck:
     script: 'astro check'
     deps: ['^:build']

@@ -14,7 +14,7 @@
   "devDependencies": {
     "@opsydyn/effect-three": "file:dist/effect-three.tgz",
     "@opsydyn/foldkit-viz": "file:dist/foldkit-viz.tgz",
-    "astro": "7.4.11",
+    "astro": "7.5.1",
     "bun-types": "1.4.3",
     "effect": "4.2.0",
     "happy-dom": "21.0.4",

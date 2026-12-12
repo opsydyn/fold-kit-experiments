@@ -20,7 +20,7 @@ needs Effect `4.2`. `0.11.1` and `0.11.2` were built for the separate `@effect/u
 ```sh
 npm install @opsydyn/foldkit-zloz
 # Only for the native view:
-npm install effect@4.2.0
+npm install effect@4.2.1
 ```
 
 For workspace development, use the checked local tarball described in

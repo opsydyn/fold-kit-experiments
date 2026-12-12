@@ -14,7 +14,7 @@ import {
   ClefReference,
   sameClefReference,
 } from '@opsydyn/zloz-server/src/clef-contract';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Match, Option, Schema } from 'effect';
 import { Command, UiSchema } from 'effect/ui';
 import type { View } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
@@ -385,6 +385,17 @@ export function view<M>(
     ['openQuestion', 'Open question', 1024],
   ] as const;
   const card = (record: RelationshipDecision) => {
+    const requested = (source: string) => ({
+      label: `Requested by ${context.actorLabel(record.requestedBy)} · ${source}`,
+      agent: false,
+    });
+    const { label, agent } = Match.value(record.proposer).pipe(
+      Match.discriminatorsExhaustive('kind')({
+        manual: () => requested('Human draft'),
+        opy: () => requested('Proposed by OPY'),
+        agent: ({ name }) => ({ label: `Proposed by agent ${name}`, agent: true }),
+      }),
+    );
     const target = contextFor(context, record.relationshipId);
     const fresh = Option.isSome(target) && sameContext(record.context, target.value);
     const status =
@@ -420,16 +431,17 @@ export function view<M>(
       .children(
         h.h3.children(record.context.source.label + ' → ' + record.context.target.label),
         h.p.class('opy-status').children(status),
+        h.p.children(label),
         ...(fresh ? [] : [h.p.children('Context changed')]),
         h.p.children(record.content.statement),
         h.p.children(record.content.rationale),
+        ...(agent && record.content.evidence.length > 0
+          ? [h.p.children('Agent evidence · unverified')]
+          : []),
         ...record.content.evidence.map(({ text }) => h.blockquote.children(text)),
         ...(record.content.openQuestion
           ? [h.p.children('Open question · ' + record.content.openQuestion)]
           : []),
-        h.p.children(
-          `Requested by ${context.actorLabel(record.requestedBy)} · ${record.proposer.kind === 'opy' ? 'Proposed by OPY' : 'Human draft'}`,
-        ),
         ...(record.status === 'accepted'
           ? [h.p.children(`Accepted by ${context.actorLabel(record.acceptedBy)}`)]
           : []),
@@ -457,7 +469,7 @@ export function view<M>(
           : []),
         ...(record.status === 'proposed' &&
         available &&
-        (context.isOwner || record.requestedBy === context.room.actorId)
+        (agent || context.isOwner || record.requestedBy === context.room.actorId)
           ? [
               button(
                 'Withdraw proposal',

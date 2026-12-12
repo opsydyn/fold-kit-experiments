@@ -59,10 +59,10 @@
     "ajv": "catalog:",
     "axe-core": "catalog:",
     "bun-types": "catalog:",
+    "cf": "catalog:",
     "happy-dom": "catalog:",
     "storybook": "^10.4.6",
     "typescript": "catalog:",
-    "vitest": "catalog:",
-    "wrangler": "catalog:"
+    "vitest": "catalog:"
   }
 }

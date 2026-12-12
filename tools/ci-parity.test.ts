@@ -508,11 +508,14 @@ describe('project tasks are their package scripts', () => {
     expect(blocking).toEqual([]);
   });
 
-  test('every build caches its dist/ and every task for a package script has one', () => {
+  test('every build caches its deployable output and every task for a package script has one', () => {
     const builds = tasks.filter(
       ({ task, config }) => task === 'build' && config.script !== PASS_THROUGH,
     );
-    expect(builds.filter(({ config }) => config.outputs?.[0] !== 'dist/**/*')).toEqual([]);
+    for (const { project, config } of builds) {
+      const output = project.id === 'web' ? '.cloudflare/output/v1/**/*' : 'dist/**/*';
+      expect(config.outputs?.[0], project.id).toBe(output);
+    }
     const missing = projects.flatMap((project) =>
       ['build', 'typecheck', 'test']
         .filter(

@@ -74,6 +74,16 @@
 - Add typed tactical and strategic DDD relationship contracts, pure resolution and opt-in editor policy.
 - Preserve DDD descriptors across codecs, Undo and history; protect them from causal-only controls and audits.
 
+## [0.13.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.12.0...foldkit-zloz-v0.13.0) (2026-12-05)
+
+### ⚠ BREAKING CHANGES
+
+- **zloz:** @opsydyn/foldkit-zloz-alchemy requires @alchemy.run/domain and alchemy 2.0.0-beta.88, hosts must pass `domain.handlers` to `model.layer`, and inspection accepts only the beta.88 declaration format.
+
+### Features
+
+- **zloz:** upgrade Alchemy to 2.0.0-beta.88 ([#317](https://github.com/opsydyn/fold-kit-experiments/issues/317)) ([e9c175a](https://github.com/opsydyn/fold-kit-experiments/commit/e9c175a48fd77261dac821319ad7fa50c5bdd637))
+
 ## [0.12.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-v0.11.2...foldkit-zloz-v0.12.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES

@@ -113,7 +113,22 @@ describe('Astro page rendering smoke', () => {
       maxBuffer,
       env: { ...process.env, NODE_ENV: 'production' },
     });
-    const chunks = path.join(webDir, 'dist', 'client', '_astro');
+    // cf deploy --prebuilt reads the production Worker and assets from Build Output.
+    const output = path.join(webDir, '.cloudflare', 'output', 'v1');
+    const build: unknown = await Bun.file(path.join(output, 'config.json')).json();
+    expect(build).toMatchObject({ buildContext: { mode: 'production', isPreview: false } });
+    const workerDir = path.join(output, 'workers', 'default');
+    const worker: unknown = await Bun.file(path.join(workerDir, 'worker.config.json')).json();
+    expect(worker).toMatchObject({
+      name: 'opsydyn-web',
+      compatibilityDate: '2026-12-01',
+      observability: { enabled: true },
+      manifest: { mainModule: 'entry.mjs' },
+      env: { ASSETS: { type: 'assets' }, IMAGES: { type: 'images' }, SESSION: { type: 'kv' } },
+    });
+    expect(await fileExists(path.join(workerDir, 'bundle', 'entry.mjs'))).toBe(true);
+    const assets = path.join(workerDir, 'assets');
+    const chunks = path.join(assets, '_astro');
     const development = (
       await Promise.all(
         (await readdir(chunks))
@@ -128,15 +143,10 @@ describe('Astro page rendering smoke', () => {
     ).flat();
     expect(development).toEqual([]);
 
-    expect(await fileExists(path.join(webDir, 'dist', 'client', 'index.html'))).toBe(false);
-    expect(
-      await fileExists(path.join(webDir, 'dist', 'client', 'greeting-static', 'index.html')),
-    ).toBe(true);
+    expect(await fileExists(path.join(assets, 'index.html'))).toBe(false);
+    expect(await fileExists(path.join(assets, 'greeting-static', 'index.html'))).toBe(true);
 
-    const staticHtml = await readFile(
-      path.join(webDir, 'dist', 'client', 'greeting-static', 'index.html'),
-      'utf8',
-    );
+    const staticHtml = await readFile(path.join(assets, 'greeting-static', 'index.html'), 'utf8');
     expectEffectUiPage(staticHtml, '{"name":"static astronaut","locale":"en"}');
     expect(staticHtml).toContain('<html lang="en" dir="ltr">');
     expect(staticHtml).toContain('<title>Hello, static astronaut! — Astro + Effect UI</title>');

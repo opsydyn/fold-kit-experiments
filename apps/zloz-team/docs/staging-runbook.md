@@ -31,7 +31,8 @@ guard disagree.
 
 The `teams-staging` environment restricts deployment to `main` and supplies the
 staging Google client and operator token. The workflow uses the existing
-Cloudflare deployment credentials and keeps bootstrap disabled and OPY enabled.
+Cloudflare deployment credentials and keeps bootstrap disabled, and OPY and
+[agent access](#agent-access) enabled.
 Keep these GitHub Actions variables in the `teams-staging` environment in
 sync with the approved settings on the serving Workers.
 
@@ -281,6 +282,82 @@ applied and verifies the completed state.
 Record the dates, Worker version IDs, the diagram count and the digest results in
 [the beta.88 release notes](../../../docs/releases/alchemy-beta-88.md).
 
+## Agent access
+
+[ADR 0136](../../../docs/adr/0136-admit-agents-to-zloz-rooms-through-a-scoped-mcp-endpoint.md)
+lets an owner admit coding agents to a team's diagrams through one MCP endpoint,
+`POST /api/zloz/agents/mcp`. Agents read diagrams and presence and announce their own
+presence; they cannot edit. `ZLOZ_AGENT_ACCESS` turns it on. The **Deploy Teams staging**
+workflow sets it to `true`, and its smoke check expects the endpoint to refuse a request
+without a grant with `401` and `AgentGrantRequired`. With the flag off, the endpoint
+answers `404`.
+
+The flag also declares the `ZLOZ_AGENT_LIMIT` rate-limit binding (60 calls a minute per
+grant), so turning it on or off is a binding change: the quick deploy stops with
+`ZlozTeamServer has binding changes`. Change it with a direct deploy:
+
+1. Prepare a candidate and plan as in
+   [Direct staging deploy](#direct-staging-deploy-from-a-worktree), with
+   `ZLOZ_AGENT_ACCESS=true` (or `false`) added to the same values the workflow uses.
+2. Expect `ZlozTeamServer` to create (or delete) only the `ZLOZ_AGENT_LIMIT` binding
+   and change only `ZLOZ_AGENT_ACCESS` in its environment. The new build marker can
+   also trigger a code-only update to `ZlozTeamStagingApp`. Stop on any other change.
+3. Apply, then check the endpoint without a token: `401` with the flag on, `404` off.
+4. Merge the workflow's matching value. Its deploy passes the guard only when the flag
+   agrees with staging.
+
+### Try it as an owner
+
+1. Open `/app/<team>/agents` from the team page. Create a grant with a name and an
+   expiry of 1, 3 or 7 days. The page shows the token once, with the endpoint and an MCP
+   client configuration. A team holds at most ten live grants.
+2. Put the configuration in the agent's MCP settings yourself, outside Git. The token is a
+   bearer credential: never paste it into chat, issues or logs.
+3. A standard grant has four tools: `list_diagrams`, `read_diagram`, `read_presence` and
+   `announce_presence`. Open the same diagram in a browser: the agent appears in **Here
+   now** with its status, and the nodes it names carry its badge. Agents take at most 8 of
+   a room's 32 presence places.
+4. Revoke the grant on the same page. The agent's next call gets `401`.
+
+A grant stops working when it expires, is revoked, or its owner is no longer an owner or
+editor of the team.
+
+### Review an agent's relationship proposal
+
+[ADR 0137](../../../docs/adr/0137-let-agents-propose-relationship-decisions.md)
+adds a separate permission for proposals on existing relationships. An agent can never
+accept a decision, change the graph or perform a restore. Keep the staging workflow's
+`ZLOZ_AGENT_PROPOSALS` setting **absent** for the first deployment. This ships the reader
+with proposal writes disabled. Standard grants keep their four tools.
+
+1. Verify the reader release and refresh any editor tabs that predate it. An older tab
+   cannot decode a decision with agent provenance. Confirm standard grants still work.
+2. Only in a later staging release, review a direct plan with `ZLOZ_AGENT_PROPOSALS=true`
+   alongside `ZLOZ_AGENT_ACCESS=true` and `ZLOZ_DECISION_AUTHORING=true`. Expect the
+   server environment change and a possible code-only app refresh for the marker.
+   Follow the direct deployment checks above and match the workflow setting afterwards.
+   No D1 migration is required.
+3. On a disposable diagram, have an owner create a fresh grant with **May propose
+   relationship decisions** checked. Existing grants cannot be upgraded. Check the
+   three [additional MCP tools](../../zloz-server/README.md#agent-relationship-tools).
+4. Open **Ask OPY** as an editor. Verify the named agent, its claim and evidence,
+   then choose **Accept decision** or **Withdraw proposal**. A changed relationship
+   prevents acceptance. Verify the result after a reload and confirm that graph export
+   and Undo are unchanged. Revoke the grant and check for a 401 on its next call.
+
+Record accepted and withdrawn counts for the ADR review. A diagram retains up to eight
+agent records across all grants, including withdrawn records. The shared byte budget can
+fill sooner. For rollback, disable proposal writes by removing the flag in a reviewed
+direct deployment, align the workflow, and revoke proposal grants before re-enabling.
+Keep the reader deployed so existing records and grant capabilities remain readable.
+
+The local test uses a disposable Alchemy stack with all three switches enabled. From
+the workspace root, after the Teams workspace dependencies have been built, run
+
+```sh
+ZLOZ_RUN_OPY_CONTRACT=1 bun test apps/zloz-team/test/runtime.test.ts --test-name-pattern 'OPY relationship decision|an owner grants an agent'
+```
+
 ## Invited email sign-in
 
 Teams staging can offer **Continue with email** alongside Google. To enable it,
@@ -409,15 +486,24 @@ cost growth, isolation/revocation failures or accepted-edit loss.
 
 ```sh
 bun run --filter @opsydyn/foldkit-zloz-alchemy build
-bun test packages/foldkit-zloz-alchemy/test/package.test.ts
+bun run --filter @opsydyn/foldkit-zloz-alchemy test:package
 bun run --filter @opsydyn/zloz-team qualify:packed
 bun run --filter @opsydyn/zloz-team qualify:load
 ```
 
-The packed test retains isolated consumer tarballs and a descriptor at
-`zloz-m4-packed-consumer.json` in the operating system temporary directory. The native rehearsal uses those
-installed tarballs, pinned beta.85 providers and real workerd, then kills/restarts
-its own isolated process. It deploys nothing remotely.
+The collaboration package test installs the tarballs with npm, checks recovery
+under Node and Bun and writes `zloz-m4-packed-consumer.json` in the operating
+system’s temporary directory. Run the native rehearsal with the same temporary
+directory. It installs the same tarballs with Bun, checks the frozen lockfile,
+loads both Alchemy beta.88 provider layers and restarts its own local workerd.
+Check `zloz-m4-packed-native.json` for the installer, runtime and recovered state.
+It deploys nothing remotely.
+
+The native check covers Bun only. On 11 December npm 11.12.1 rejected the
+private Cloudflare stack on Effect 4.2.1. Alchemy beta.88 requires Effect
+`~4.2.0`, while `@distilled.cloud/cloudflare@1.0.0-rc.23` requires `~4.1.7`.
+Keep that npm compatibility check open until the peer ranges agree and a clean
+install can start the Worker and pass the same restart check.
 
 The load test freezes five isolated Chromium sessions, 250 nodes/500 edges,
 1,200 planned rename edits at aggregate 10/sec over 120 seconds, with one pending

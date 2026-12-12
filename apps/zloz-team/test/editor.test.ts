@@ -9,6 +9,7 @@ import {
 import { operationHash } from '@opsydyn/foldkit-zloz-alchemy/hash';
 import { Schema } from 'effect';
 
+import decisionWire from '../../../packages/foldkit-zloz-alchemy/test/fixtures/relationship-decision-v1.json';
 import fixture from '../../../packages/foldkit-zloz/test/fixtures/operations-v1.json';
 import { feedDescriptor } from '../src/editor/feed-state';
 import { init, Message, saveStatus, update } from '../src/editor/main';
@@ -41,6 +42,78 @@ const event = (
   model: Parameters<typeof update>[0],
   input: Parameters<typeof Message.ObservedEditorInput>[0]['event'],
 ) => update(model, Message.ObservedEditorInput({ event: input })).model;
+
+// Literal wire record, independent of the server's proposer encoder.
+const agentProposal = {
+  ...decisionWire.expectedProposed,
+  requestedBy: 'agent_grant1',
+  proposer: { kind: 'agent', grantId: 'grant1', name: 'reviewer' },
+  content: {
+    ...decisionWire.expectedProposed.content,
+    evidence: [{ kind: 'excerpt', text: '<script>untrusted()</script>' }],
+  },
+};
+
+const proposalPanel = async (
+  record: typeof decisionWire.expectedProposed,
+  role: 'owner' | 'editor' | 'viewer' = 'editor',
+  decisionAuthoring = true,
+) => {
+  const live = update(
+    { ...ready(), role, decisionAuthoring, clefShadow: true },
+    Message.ObservedFrame({
+      room,
+      run: 0,
+      frame: { ...frame, sourceVersion: 2, relationshipDecisions: [record] },
+    }),
+  ).model;
+  expect(live.session.confirmed?.relationshipDecisions).toHaveLength(1);
+  return (await renderBoard(update(live, Message.OpenedOpy()).model)).html;
+};
+
+test('an editor sees the recorded agent name, unverified evidence and both review actions', async () => {
+  const panel = await proposalPanel(agentProposal);
+  expect(panel).toContain('Proposed by agent reviewer');
+  expect(panel).not.toContain('Human draft');
+  expect(panel).not.toContain('agent_grant1');
+  expect(panel).toContain('Agent evidence · unverified');
+  expect(panel).toContain('&lt;script&gt;untrusted()&lt;/script&gt;');
+  expect(panel).toContain('Accept decision');
+  expect(panel).toContain('Withdraw proposal');
+  expect(panel).toContain('Run Clef review');
+});
+
+test('agent proposals stay readable without authoring, and stale proposals can only be withdrawn', async () => {
+  for (const panel of [
+    await proposalPanel(agentProposal, 'viewer'),
+    await proposalPanel(agentProposal, 'editor', false),
+  ]) {
+    expect(panel).toContain('Proposed by agent reviewer');
+    expect(panel).not.toContain('Accept decision');
+    expect(panel).not.toContain('Withdraw proposal');
+    expect(panel).not.toContain('Run Clef review');
+  }
+  const stale = await proposalPanel({
+    ...agentProposal,
+    context: { ...agentProposal.context, recoveryVersion: 1 },
+  });
+  expect(stale).toContain('Context changed');
+  expect(stale).toContain('Withdraw proposal');
+  expect(stale).not.toContain('Accept decision');
+  expect(stale).not.toContain('Run Clef review');
+});
+
+test('human proposals still limit withdrawal to the requester and owner', async () => {
+  const manual = decisionWire.expectedProposed;
+  const editor = await proposalPanel(manual);
+  expect(editor).toContain('Requested by alice · Human draft');
+  expect(editor).not.toContain('Agent evidence');
+  expect(editor).not.toContain('Withdraw proposal');
+  expect(await proposalPanel(manual, 'owner')).toContain('Withdraw proposal');
+  expect(await proposalPanel({ ...manual, requestedBy: room.actorId })).toContain(
+    'Withdraw proposal',
+  );
+});
 
 test('reselecting the current node preserves a rename draft queued by the input', () => {
   const selected = event(ready(), { type: 'NodeSelected', id: 'a', additive: false });

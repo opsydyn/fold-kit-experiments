@@ -24,7 +24,13 @@ import type { DiagramFrame } from '@opsydyn/foldkit-zloz-alchemy/session';
 import { ClefReference } from '@opsydyn/zloz-server/src/clef-contract';
 import { Actor, Fixture } from '@opsydyn/zloz-server/test/fixture-contract';
 import { Schema } from 'effect';
-import { chromium, errors as playwrightErrors, type BrowserContext, type Page } from 'playwright';
+import {
+  chromium,
+  errors as playwrightErrors,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from 'playwright';
 import type { WebSocketRoute } from 'playwright';
 import { expect as browserExpect } from 'playwright/test';
 
@@ -47,6 +53,71 @@ const NativeWebSocket = WebSocket as typeof WebSocket & {
   new (url: string | URL, options: Bun.WebSocketOptions): WebSocket;
 };
 
+async function openOpy(page: Page) {
+  const launcher = page.getByRole('button', { name: 'Ask OPY', exact: true });
+  await browserExpect(launcher).toBeVisible();
+  await launcher.click();
+  const panel = page.getByRole('region', { name: 'OPY relationship decisions' });
+  await browserExpect(panel).toBeFocused();
+  return panel;
+}
+
+const decodeDecisionFrame = Schema.decodeUnknownSync(
+  Schema.Struct({ frame: Schema.Unknown.pipe(Schema.refine(isDiagramFrame)) }),
+);
+
+async function opyPage(
+  browser: Browser,
+  origin: string,
+  cookie: string,
+  colorScheme: 'light' | 'dark' = 'light',
+) {
+  const context = await browser.newContext({
+    colorScheme,
+    viewport: { width: 1440, height: 1000 },
+  });
+  const equals = cookie.indexOf('=');
+  await context.addCookies([
+    { name: cookie.slice(0, equals), value: cookie.slice(equals + 1), url: origin },
+  ]);
+  return context.newPage();
+}
+
+async function readDecisionFrame(url: string, cookie: string) {
+  const response = await fetch(url, { headers: { cookie } });
+  expect(response.status).toBe(200);
+  return decodeDecisionFrame(await response.json()).frame;
+}
+
+const encodeAgentJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Json));
+function agentClient(origin: string, token: string) {
+  const ToolReply = Schema.Struct({
+    result: Schema.Struct({
+      structuredContent: Schema.optional(Schema.Unknown),
+      isError: Schema.optional(Schema.Boolean),
+      content: Schema.Array(Schema.Struct({ text: Schema.String })),
+    }),
+  });
+  let id = 0;
+  const mcp = (method: string, params: Schema.Json = {}, headers: Record<string, string> = {}) =>
+    fetch(`${origin}/api/zloz/agents/mcp`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        ...headers,
+      },
+      body: encodeAgentJson({ jsonrpc: '2.0', id: ++id, method, params }),
+    });
+  async function call(name: string, args: Schema.Json) {
+    const response = await mcp('tools/call', { name, arguments: args });
+    expect(response.status).toBe(200);
+    return Schema.decodeUnknownSync(ToolReply)(await response.json()).result;
+  }
+  return { mcp, call };
+}
+
 describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
   const unusedPort = () => {
     const reservation = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response() });
@@ -65,6 +136,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
   const key = crypto.randomUUID();
   const log = join(tmpdir(), `zloz-team-runtime-${crypto.randomUUID()}.log`);
   const stage = `test-${crypto.randomUUID()}`;
+  const runOpyContract = Schema.is(Schema.Literal('1'))(process.env.ZLOZ_RUN_OPY_CONTRACT);
   const startStack = (qualificationProbe = true) => {
     const fd = openSync(log, 'a', 0o600);
     const process = Bun.spawn(
@@ -86,8 +158,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
           ZLOZ_OPERATIONS_PORT: String(operationsPort),
           ZLOZ_OPERATOR_TOKEN: operatorToken,
           ZLOZ_QUALIFICATION_PROBE: String(qualificationProbe),
-          ZLOZ_DECISION_AUTHORING: String(globalThis.process.env.ZLOZ_RUN_OPY_CONTRACT === '1'),
+          ZLOZ_DECISION_AUTHORING: String(runOpyContract),
           ZLOZ_AGENT_ACCESS: 'true',
+          ZLOZ_AGENT_PROPOSALS: String(runOpyContract),
           GOOGLE_CLIENT_ID: '',
           GOOGLE_CLIENT_SECRET: '',
         },
@@ -3815,7 +3888,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     }
   }, 90_000);
 
-  test.skipIf(process.env.ZLOZ_RUN_OPY_CONTRACT !== '1')(
+  test.skipIf(!runOpyContract)(
     'OPY relationship decision contract binds exact acceptance to authenticated evidence',
     async () => {
       const data = await fixture();
@@ -4006,7 +4079,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     30_000,
   );
 
-  test.skipIf(process.env.ZLOZ_RUN_OPY_CONTRACT !== '1')(
+  test.skipIf(!runOpyContract)(
     'OPY relationship decision UI shares with a second editor and reconnects without editing the graph',
     async () => {
       const data = await fixture();
@@ -4035,15 +4108,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
       let clefCalls = 0;
       const open = async (cookie: string, colorScheme: 'light' | 'dark') => {
-        const context = await browser.newContext({
-          colorScheme,
-          viewport: { width: 1440, height: 1000 },
-        });
-        const equals = cookie.indexOf('=');
-        await context.addCookies([
-          { name: cookie.slice(0, equals), value: cookie.slice(equals + 1), url: origin },
-        ]);
-        const page = await context.newPage();
+        const page = await opyPage(browser, origin, cookie, colorScheme);
         // Keep sessions, proposal writes and live frames native. Substitute only the
         // staging capability and model result in this isolated browser qualification.
         await page.route(origin + path, async (route) => {
@@ -4057,13 +4122,8 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
           const current = Schema.decodeUnknownSync(ClefReference, { onExcessProperty: 'error' })(
             route.request().postDataJSON(),
           );
-          const confirmed = await fetch(origin + path, { headers: { cookie } });
-          const body = Schema.decodeUnknownSync(
-            Schema.Struct({
-              frame: Schema.Unknown.pipe(Schema.refine(isDiagramFrame)),
-            }),
-          )(await confirmed.json());
-          expect(body.frame.relationshipDecisions?.[0]).toMatchObject({
+          const confirmed = await readDecisionFrame(origin + path, cookie);
+          expect(confirmed.relationshipDecisions?.[0]).toMatchObject({
             ...current,
             status: 'proposed',
           });
@@ -4078,14 +4138,6 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         open(data.editor.cookie, 'dark'),
         open(data.owner.cookie, 'light'),
       ]);
-      const openOpy = async (page: Page) => {
-        const launcher = page.getByRole('button', { name: 'Ask OPY', exact: true });
-        await browserExpect(launcher).toBeVisible();
-        await launcher.click();
-        const panel = page.getByRole('region', { name: 'OPY relationship decisions' });
-        await browserExpect(panel).toBeFocused();
-        return panel;
-      };
       await editor.getByText('Browse relationships', { exact: true }).click();
       await editor.getByRole('button', { name: 'Calls — Alpha → Beta', exact: true }).click();
       await editor.getByText('Browse relationships', { exact: true }).click();
@@ -5260,6 +5312,149 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     expect(denied.status).toBe(403);
   });
 
+  test.skipIf(!runOpyContract)(
+    'OPY relationship decision from a scoped MCP grant is reviewed by an editor without graph edits or Undo',
+    async () => {
+      const data = await fixture();
+      const diagramId = crypto.randomUUID();
+      const api = `${origin}/api/zloz/diagrams/${data.organizationId}/${diagramId}`;
+      const room = `${origin}/app/${data.organizationId}/diagrams/${diagramId}`;
+      const { historicalFrame, expectedProposed } = decisionWire;
+      const { relationshipId, content } = expectedProposed;
+      const created = await fetch(api, {
+        method: 'POST',
+        headers: { cookie: data.owner.cookie, origin, 'content-type': 'application/json' },
+        body: encodeAgentJson({
+          operationId: diagramId,
+          name: 'Review agent decisions',
+          graph: { version: 1, graph: historicalFrame.document.graph },
+        }),
+      });
+      expect(created.status).toBe(200);
+      const frame = () => readDecisionFrame(api, data.editor.cookie);
+      const baseline = await frame();
+      const browser = await chromium.launch();
+      await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
+      const owner = await opyPage(browser, origin, data.owner.cookie);
+      await owner.goto(`${origin}/app/${data.organizationId}/agents`);
+      const permission = owner.getByRole('checkbox', {
+        name: 'May propose relationship decisions',
+      });
+      await browserExpect(permission).toBeVisible();
+      await browserExpect(permission).not.toBeChecked();
+      await owner.getByLabel('Agent name').fill('decision-reviewer');
+      await permission.check();
+      await owner.getByRole('button', { name: 'Create token' }).click();
+      const { call, mcp } = agentClient(
+        origin,
+        await owner.getByLabel('Bearer token').inputValue(),
+      );
+      // Leave the one-time POST response before opening the editor in another tab.
+      await owner.goto(`${origin}/app/${data.organizationId}/agents`);
+      await browserExpect(owner.getByLabel('Bearer token')).toHaveCount(0);
+      await browserExpect(owner.getByText(/Active · read, presence, propose/)).toHaveCount(1);
+      const editor = await opyPage(browser, origin, data.editor.cookie);
+      await editor.goto(room);
+      await browserExpect(editor.locator('[data-save-status]')).toHaveText('Saved');
+      const panel = await openOpy(editor);
+      const selection = { diagramId, relationshipId };
+      const read = async () => (await call('read_relationship', selection)).structuredContent;
+      const { contextFingerprint } = Schema.decodeUnknownSync(
+        Schema.Struct({ contextFingerprint: Schema.String }),
+      )(await read());
+      expect(contextFingerprint).toBe(expectedProposed.contextFingerprint);
+      const submit = (fingerprint = contextFingerprint) =>
+        call('propose_relationship_decision', {
+          ...selection,
+          contextFingerprint: fingerprint,
+          content,
+        });
+      expect((await submit('0'.repeat(64))).content[0]?.text).toBe('ContextChanged');
+      const decodeProposed = Schema.decodeUnknownSync(
+        Schema.Struct({
+          isError: Schema.optional(Schema.Undefined),
+          structuredContent: Schema.Struct({
+            record: Schema.Struct({
+              proposalId: Schema.String,
+              status: Schema.Literal('proposed'),
+            }),
+          }),
+        }),
+      );
+      const propose = async () =>
+        decodeProposed(await submit()).structuredContent.record.proposalId;
+      // A lost response must be recoverable immediately, even before the live feed catches up.
+      const first = await propose();
+      expect((await submit()).content[0]?.text).toBe('RelationshipAlreadyAssigned');
+      expect(await read()).toMatchObject({
+        record: { proposalId: first, status: 'proposed', content },
+      });
+      const own = await call('withdraw_relationship_decision', { diagramId, proposalId: first });
+      expect(own.structuredContent).toMatchObject({
+        record: { proposalId: first, status: 'withdrawn' },
+      });
+      await browserExpect(panel.getByText('Proposal withdrawn', { exact: true })).toHaveCount(1);
+      const second = await propose();
+      await panel.getByRole('button', { name: 'Withdraw proposal' }).click();
+      await browserExpect(panel.getByText('Proposal withdrawn', { exact: true })).toHaveCount(2);
+      const third = await propose();
+      const card = panel.getByRole('article').filter({ hasText: 'Proposal awaiting review' });
+      await browserExpect(
+        card.getByText('Proposed by agent decision-reviewer', { exact: true }),
+      ).toBeVisible();
+      await browserExpect(
+        card.getByText('Agent evidence · unverified', { exact: true }),
+      ).toBeVisible();
+      await browserExpect(card.getByText(content.statement, { exact: true })).toBeVisible();
+      expect(content.evidence.length).toBeGreaterThan(0);
+      for (const excerpt of content.evidence)
+        await browserExpect(card.getByText(excerpt.text, { exact: true })).toBeVisible();
+      const pending = await frame();
+      expect(pending.document).toEqual(baseline.document);
+      expect(pending.relationshipDecisions?.[2]?.status).toBe('proposed');
+
+      // The decision belongs to the room. Revoking the grant ends future calls but
+      // neither removes its provenance nor takes the final choice away from the editor.
+      await owner.getByRole('button', { name: 'Revoke decision-reviewer' }).click();
+      await browserExpect(owner.getByRole('status')).toContainText('Grant revoked');
+      expect(
+        (await mcp('tools/call', { name: 'read_relationship', arguments: selection })).status,
+      ).toBe(401);
+      await card.getByRole('button', { name: 'Accept decision' }).press('Enter');
+      await browserExpect(panel.getByText('Accepted · implementation unverified')).toBeVisible();
+      await editor.reload();
+      await browserExpect(editor.locator('[data-save-status]')).toHaveText('Saved');
+      const accepted = (await openOpy(editor))
+        .getByRole('article')
+        .filter({ hasText: 'Accepted · implementation unverified' });
+      await browserExpect(accepted.getByText('Proposed by agent decision-reviewer')).toBeVisible();
+      const after = await frame();
+      expect(after.document).toEqual(baseline.document);
+      expect(after.coverage).toEqual(baseline.coverage);
+      const records = after.relationshipDecisions;
+      expect(records).toHaveLength(3);
+      expect(records?.[0]).toMatchObject({
+        proposalId: first,
+        status: 'withdrawn',
+        withdrawnBy: records?.[0]?.requestedBy,
+      });
+      expect(records?.[1]).toMatchObject({
+        proposalId: second,
+        status: 'withdrawn',
+        withdrawnBy: data.editor.userId,
+      });
+      expect(records?.[2]).toMatchObject({
+        proposalId: third,
+        status: 'accepted',
+        acceptedBy: data.editor.userId,
+        proposer: { kind: 'agent', name: 'decision-reviewer' },
+        content,
+        contextFingerprint,
+      });
+    },
+    45_000,
+  );
+
   test('an owner grants an agent read and presence through the page, and revoking ends it', async () => {
     const data = await fixture();
     const path = `/app/${data.organizationId}/agents`;
@@ -5273,19 +5468,6 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
           graph: Readonly<{ version: 1; graph: ZlozGraph }>;
         }>
       | Readonly<{ connectionId: string; selection: ReadonlyArray<string>; cursor: null }>;
-    type Json =
-      | string
-      | number
-      | boolean
-      | null
-      | ReadonlyArray<Json>
-      | { readonly [key: string]: Json };
-    const ToolReply = Schema.Struct({
-      result: Schema.Struct({
-        structuredContent: Schema.optional(Schema.Unknown),
-        isError: Schema.optional(Schema.Boolean),
-      }),
-    });
     const DiagramList = Schema.Struct({
       diagrams: Schema.Array(Schema.Struct({ id: Schema.String })),
     });
@@ -5345,24 +5527,22 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     ).text();
     expect(listing).toContain('reviewer');
     expect(listing).not.toContain(token);
+    expect(listing.includes('May propose relationship decisions')).toBe(runOpyContract);
+    expect(listing).not.toContain('read, presence, propose');
 
-    let id = 0;
-    const mcp = (method: string, params: Json = {}, headers: Record<string, string> = {}) =>
-      fetch(`${origin}/api/zloz/agents/mcp`, {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${token}`,
-          'content-type': 'application/json',
-          accept: 'application/json, text/event-stream',
-          ...headers,
-        },
-        body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
-      });
-    const call = async (name: string, args: Json) => {
-      const response = await mcp('tools/call', { name, arguments: args });
-      expect(response.status).toBe(200);
-      return Schema.decodeUnknownSync(ToolReply)(await response.json()).result;
-    };
+    const { mcp, call } = agentClient(origin, token);
+    const discovery = await mcp('tools/list');
+    const existing = Schema.decodeUnknownSync(
+      Schema.Struct({
+        result: Schema.Struct({ tools: Schema.Array(Schema.Struct({ name: Schema.String })) }),
+      }),
+    )(await discovery.json());
+    expect(existing.result.tools.map((tool) => tool.name)).toEqual([
+      'list_diagrams',
+      'read_diagram',
+      'read_presence',
+      'announce_presence',
+    ]);
     expect(
       (
         await mcp('initialize', {

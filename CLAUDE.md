@@ -72,7 +72,7 @@ it until the renderer has a stable release.
 
 The effect-three packages (core, Effect UI adapter, Rapier, troika) run a **stricter, package-local lint policy** (`oxlint.strict.ts`, `@opsydyn/oxlint-effect@2.4.0`, all rules, TypeScript 7). Read `docs/effect-three/PLAN.md` and `docs/effect-three/adr/` before changing them.
 
-**Stack:** Effect UI (`effect/ui`) · Effect 4.2.0 · Astro · TypeScript · bun · oxlint · oxfmt
+**Stack:** Effect UI (`effect/ui`) · Effect 4.2.1 · Astro · TypeScript · bun · oxlint · oxfmt
 
 ## Dev commands
 

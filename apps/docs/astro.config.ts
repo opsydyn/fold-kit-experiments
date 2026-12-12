@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 
@@ -22,15 +23,17 @@ export default defineConfig({
   trailingSlash: 'always',
   server: { port: 4327 },
   markdown: {
-    rehypePlugins: [
-      rehypeRepoLinks({
-        repoRoot,
-        docsRoot: `${repoRoot}docs/`,
-        base: base.endsWith('/') ? base : `${base}/`,
-        repo: 'opsydyn/fold-kit-experiments',
-        branch: 'main',
-      }),
-    ],
+    processor: unified({
+      rehypePlugins: [
+        rehypeRepoLinks({
+          repoRoot,
+          docsRoot: `${repoRoot}docs/`,
+          base: base.endsWith('/') ? base : `${base}/`,
+          repo: 'opsydyn/fold-kit-experiments',
+          branch: 'main',
+        }),
+      ],
+    }),
   },
   integrations: [
     starlight({

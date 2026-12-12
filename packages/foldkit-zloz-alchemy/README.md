@@ -71,7 +71,7 @@ provided.
 ## Explicit compatibility gates
 
 - Qualified SDK pair: `@alchemy.run/domain@2.0.0-beta.88` and
-  `alchemy@2.0.0-beta.88`, with `effect@4.2.0` and TypeScript `6.0.3`.
+  `alchemy@2.0.0-beta.88`, with `effect@4.2.1` and TypeScript `6.0.3`.
   Other versions are unqualified; inspection blocks a different version claim.
 - Qualified core is this branch's native read-model/declared-consumption artifact
   (contract introduced at `aaa1186`). Its manifest still says `0.3.0`, but the

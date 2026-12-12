@@ -2,6 +2,20 @@
 
 Demo app for [`@opsydyn/astro-effect-ui`](../../packages/astro-effect-ui/). It hosts Astro integration examples and interactive chart demos.
 
+## Cloudflare Worker
+
+Use Node 24.22.0 or later in the Node 24 line for the pinned Cloudflare CLI.
+From this directory, run `bun run build`, then `./node_modules/.bin/cf deploy --prebuilt --dry-run`
+to validate the Worker without uploading it. The deployment workflow uses the same
+prebuilt output in `.cloudflare/output/v1/`. Only that directory is a build artifact.
+Local runtime state under `.cloudflare/state/` stays on the developer machine.
+
+`bun run dev` runs the Astro development server without the adapter.
+Use `bun run preview` after a build to exercise the Cloudflare runtime.
+The Worker name, compatibility date and observability are pinned in
+[cloudflare.config.ts](cloudflare.config.ts). Astro supplies the assets, image
+and session bindings.
+
 ## Apps
 
 **Chart comparison** (`/comparison`) composes up to four

@@ -552,6 +552,8 @@ async function runQuestmancer() {
         await browserExpect(commands).toContainText('QuestmancerReflectRoomTitle');
         await browserExpect(commands).toContainText('The Moonwell Observatory');
         await capture(brasswickPage.locator(inspectorFrame), 'devtools-reveal');
+        // Picking an instance persists the open panel across navigation, covering Resume session.
+        await inspector.getByRole('button', { name: 'Close the inspector', exact: true }).click();
       } else {
         await browserExpect(brasswickPage.locator(inspectorFrame)).toHaveCount(0);
       }
@@ -592,6 +594,9 @@ async function runQuestmancer() {
         await browserExpect(tag.locator('del')).toHaveText('"Reconnecting"');
         await browserExpect(tag.locator('ins')).toHaveText('"Live"');
         await capture(wicketPage.locator(inspectorFrame), 'devtools-reconnect-fields');
+        await reconnectInspector
+          .getByRole('button', { name: 'Close the inspector', exact: true })
+          .click();
       }
 
       const generated = await read(api + 'assets/' + job.assetId, wicket.cookie);

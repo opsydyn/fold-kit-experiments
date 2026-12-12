@@ -22,7 +22,7 @@ import type {
   ZlozOperationRequest,
   ZlozOperationDocument,
 } from '@opsydyn/foldkit-zloz';
-import { Cause, Data, Effect, Layer, Option, Schema } from 'effect';
+import { Boolean as Bool, Cause, Data, Effect, Layer, Match, Option, Schema } from 'effect';
 import { RpcMiddleware } from 'effect/rpc';
 
 import {
@@ -48,13 +48,17 @@ import {
   RelationshipDecisionRequestSchema,
   RelationshipDecisionOutcomeSchema,
   RelationshipDecisionsSchema,
+  contextFingerprint,
   decideRelationship,
   installRelationshipDecision,
+  isAgentProposalBy,
   parseRelationshipDecisionRequest,
   relationshipContext,
   type RelationshipDecision,
   type RelationshipDecisionRequest,
   type RelationshipDecisionOutcome,
+  type RelationshipProposer,
+  type RelationshipReview,
 } from './relationship-decision';
 import { DiagramFrameSchema, type DiagramFrame, type DiagramReply } from './session';
 
@@ -79,6 +83,7 @@ const Document = Schema.Unknown.pipe(Schema.refine(isOperationDocument));
 const Request = Schema.Unknown.pipe(Schema.refine(isOperationRequest));
 const Receipt = Schema.Unknown.pipe(Schema.refine(isOperationReceipt));
 const BoundReceipt = Schema.Struct({ binding: Schema.String, receipt: Receipt });
+const isAssigned = Schema.is(Schema.Literals(['proposed', 'accepted']));
 const InitialResult = Schema.Struct({ binding: Schema.String, created: Schema.Boolean });
 // The host must declare the one allowed authorization rejection channel.
 /* oxlint-disable linteffect/no-manual-effect-channels */
@@ -91,6 +96,11 @@ export interface DiagramHost {
     target: DiagramTarget,
     edit: boolean,
   ) => Effect.Effect<void, DiagramAccessDenied>;
+  /** Share and withdraw only. A host without this hook requires a human edit grant. */
+  readonly authorizeProposal?: (
+    actor: DiagramActor,
+    target: DiagramTarget,
+  ) => Effect.Effect<RelationshipProposer, DiagramAccessDenied>;
   readonly authorizeRecovery?: (
     actor: DiagramActor,
     target: DiagramTarget,
@@ -136,6 +146,12 @@ export interface DiagramRecovery {
  * generated class graph (which cannot be emitted as a portable declaration). */
 /* oxlint-disable linteffect/no-manual-effect-channels */
 export interface DiagramRuntime {
+  /** Read one relationship and its current decision from the same aggregate revision. */
+  readonly readRelationship: (
+    actor: DiagramActor,
+    target: DiagramTarget,
+    relationshipId: string,
+  ) => Effect.Effect<RelationshipReview | null, DiagramAccessDenied>;
   readonly readOpenRelationshipDecision: (
     actor: DiagramActor,
     target: DiagramTarget,
@@ -311,6 +327,40 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
   }) {}
   const authorizeRecovery = (actor: DiagramActor, target: DiagramTarget) =>
     host.authorizeRecovery?.(actor, target) ?? Effect.fail(new DiagramAccessDenied());
+  // Check the current credential before receipt lookup and again inside the aggregate.
+  const authorizeDecision = (
+    actor: DiagramActor,
+    target: DiagramTarget,
+    command: RelationshipDecisionRequest['command'],
+  ) => {
+    const edit = () =>
+      host.authorize(actor, target, true).pipe(Effect.map(() => ({ kind: 'manual' }) as const));
+    const propose = () => host.authorizeProposal?.(actor, target) ?? edit();
+    return Match.value(command).pipe(
+      Match.discriminatorsExhaustive('type')({
+        ShareProposal: propose,
+        WithdrawProposal: propose,
+        AcceptProposal: edit,
+      }),
+    );
+  };
+  const authorizeWithdrawal = (
+    actor: DiagramActor,
+    target: DiagramTarget,
+    proposer: RelationshipProposer,
+    proposal: RelationshipDecision,
+  ) =>
+    Match.value({ proposer, proposal }).pipe(
+      Match.when({ proposer: { kind: 'agent' } }, ({ proposer: agent }) =>
+        Bool.match(isAgentProposalBy(proposal, actor.userId, agent.grantId), {
+          onTrue: () => Effect.void,
+          onFalse: () => Effect.fail(new DiagramAccessDenied()),
+        }),
+      ),
+      Match.when({ proposal: { proposer: { kind: 'agent' } } }, () => Effect.void),
+      Match.when({ proposal: { requestedBy: actor.userId } }, () => Effect.void),
+      Match.orElse(() => authorizeRecovery(actor, target)),
+    );
   class InitializeDiagram extends Domain.Command('InitializeDiagram', {
     middleware: [DiagramSession],
     input: { diagramKey: Schema.String, binding: Schema.String, document: Document },
@@ -347,15 +397,14 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
         Effect.gen(function* () {
           const actor = yield* CurrentDiagramActor;
           const target = targetFromKey(context.id);
-          yield* host.authorize(actor, target, true);
+          const input = command.request.command;
+          const proposer = yield* authorizeDecision(actor, target, input);
           const document = state.document;
           if (!document) return yield* new DiagramUnavailable();
           const records = state.relationshipDecisions ?? [];
-          const input = command.request.command;
           if (input.type === 'WithdrawProposal') {
             const proposal = records.find(({ proposalId }) => proposalId === input.proposalId);
-            if (proposal && proposal.requestedBy !== actor.userId)
-              yield* authorizeRecovery(actor, target);
+            if (proposal) yield* authorizeWithdrawal(actor, target, proposer, proposal);
           }
           const requestHash = yield* Effect.promise(() =>
             decisionHash(target, actor.userId, command.request),
@@ -367,6 +416,7 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
               records,
               actor.userId,
               input,
+              proposer,
             ),
           );
           return [
@@ -814,7 +864,7 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       const actor = Schema.decodeUnknownSync(Actor)({ ...identity });
       const target = Schema.decodeUnknownSync(Target)({ ...resource });
       const request = parseRelationshipDecisionRequest(JSON.stringify(input));
-      yield* host.authorize(actor, target, true);
+      yield* authorizeDecision(actor, target, request.command);
       const requestHash = yield* Effect.promise(() => decisionHash(target, actor.userId, request));
       const diagrams = yield* Diagram;
       const result = yield* diagrams
@@ -889,15 +939,43 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
       };
     });
   }
-  function read(identity: DiagramActor, resource: DiagramTarget) {
+  function readState(identity: DiagramActor, resource: DiagramTarget) {
     return Effect.gen(function* () {
       const actor = Schema.decodeUnknownSync(Actor)({ ...identity });
       const target = Schema.decodeUnknownSync(Target)({ ...resource });
       yield* host.authorize(actor, target, false);
       const diagrams = yield* Diagram;
-      const state = yield* diagrams.get(targetKey(target));
-      return state.document;
+      return yield* diagrams.get(targetKey(target));
     });
+  }
+  function read(identity: DiagramActor, resource: DiagramTarget) {
+    return readState(identity, resource).pipe(Effect.map((state) => state.document));
+  }
+  function readRelationship(
+    identity: DiagramActor,
+    resource: DiagramTarget,
+    relationshipId: string,
+  ) {
+    return Effect.gen(function* () {
+      // The public frame can trail a just-committed proposal after a lost MCP response.
+      const state = yield* readState(identity, resource);
+      const document = yield* Effect.fromNullishOr(state.document);
+      const context = yield* Effect.fromOption(
+        relationshipContext(
+          document.graph,
+          relationshipId,
+          state.relationshipDecisionRecoveryVersion ?? 0,
+        ),
+      );
+      return {
+        context,
+        contextFingerprint: yield* Effect.promise(() => contextFingerprint(context)),
+        record:
+          state.relationshipDecisions?.find(
+            (item) => item.relationshipId === relationshipId && isAssigned(item.status),
+          ) ?? null,
+      };
+    }).pipe(Effect.catchNoSuchElement, Effect.map(Option.getOrNull));
   }
   function readOpenRelationshipDecision(
     identity: DiagramActor,
@@ -1015,6 +1093,8 @@ export function makeDiagramDomain(host: DiagramHost): DiagramDomain {
         ),
       saveRelationshipDecision: (...args: Parameters<typeof saveRelationshipDecision>) =>
         saveRelationshipDecision(...args).pipe(Effect.provideService(Diagram, diagrams)),
+      readRelationship: (...args: Parameters<typeof readRelationship>) =>
+        readRelationship(...args).pipe(Effect.provideService(Diagram, diagrams)),
       readOpenRelationshipDecision: (...args: Parameters<typeof readOpenRelationshipDecision>) =>
         readOpenRelationshipDecision(...args).pipe(Effect.provideService(Diagram, diagrams)),
       saveAssessment: (...args: Parameters<typeof saveAssessment>) =>

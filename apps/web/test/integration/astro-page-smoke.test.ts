@@ -113,6 +113,18 @@ describe('Astro page rendering smoke', () => {
       maxBuffer,
       env: { ...process.env, NODE_ENV: 'production' },
     });
+    // deploy-cf.yml deploys the generated Worker config directly.
+    const serverDir = path.join(webDir, 'dist', 'server');
+    const worker: unknown = await Bun.file(path.join(serverDir, 'wrangler.json')).json();
+    expect(worker).toMatchObject({
+      name: 'opsydyn-web',
+      main: 'entry.mjs',
+      assets: { binding: 'ASSETS', directory: '../client' },
+      images: { binding: 'IMAGES' },
+      kv_namespaces: [{ binding: 'SESSION' }],
+    });
+    expect(await fileExists(path.join(serverDir, 'entry.mjs'))).toBe(true);
+
     const chunks = path.join(webDir, 'dist', 'client', '_astro');
     const development = (
       await Promise.all(

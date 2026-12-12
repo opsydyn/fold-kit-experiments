@@ -24,38 +24,51 @@ async function qualifyPacked() {
     if ((await child.exited) !== 0)
       throw new PackedQualificationFailed({ message: 'Packed native setup failed' });
   };
+  // The portable consumer has already exercised npm. This Worker runs under Bun,
+  // with the Cloudflare peer that Domain loads when the stack starts.
   await run([
-    'npm',
-    'install',
+    process.execPath,
+    'add',
+    '--exact',
     '--ignore-scripts',
-    '--no-audit',
-    '--no-fund',
     artifacts.core,
     artifacts.adapter,
     '@alchemy.run/cloudflare@2.0.0-beta.88',
     '@alchemy.run/domain@2.0.0-beta.88',
+    '@distilled.cloud/cloudflare@1.0.0-rc.23',
     'alchemy@2.0.0-beta.88',
-    'effect@4.2.0',
-    '@effect/platform-browser@4.2.0',
-    '@effect/sql-d1@4.2.0',
-    '@effect/platform-bun@4.2.0',
-    '@effect/platform-node@4.2.0',
+    'effect@4.2.1',
+    '@effect/platform-browser@4.2.1',
+    '@effect/sql-d1@4.2.1',
+    '@effect/platform-bun@4.2.1',
+    '@effect/platform-node@4.2.1',
   ]);
+  await run([process.execPath, 'install', '--frozen-lockfile', '--ignore-scripts']);
   const installedEffect = Schema.decodeUnknownSync(
-    Schema.fromJsonString(Schema.Struct({ version: Schema.Literal('4.2.0') })),
+    Schema.fromJsonString(Schema.Struct({ version: Schema.Literal('4.2.1') })),
   )(await readFile(`${directory}/node_modules/effect/package.json`, 'utf8'));
   console.log(`Native consumer Effect ${installedEffect.version}`);
   await copyFile(
     fileURLToPath(new URL('../test/packed-worker.ts', import.meta.url)),
     `${directory}/worker.ts`,
   );
+  await copyFile(
+    fileURLToPath(new URL('./local-only.ts', import.meta.url)),
+    `${directory}/local-only.ts`,
+  );
   await writeFile(
     `${directory}/alchemy.run.ts`,
     `import * as Cloudflare from '@alchemy.run/cloudflare';
+import * as DomainCloudflare from '@alchemy.run/domain/Cloudflare';
 import * as Alchemy from 'alchemy';
+import { Layer } from 'effect';
+import { requireLocalDevelopment } from './local-only';
 import Worker from './worker';
-if (process.env.ALCHEMY_DEV !== 'true') throw new PackedQualificationFailed({ message: 'Local packed qualification only' });
-export default Alchemy.Stack('zloz-packed-consumer', { providers: Cloudflare.providers(), state: Alchemy.localState() }, Worker);
+requireLocalDevelopment();
+export default Alchemy.Stack('zloz-packed-consumer', {
+  providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()),
+  state: Alchemy.localState(),
+}, Worker);
 `,
   );
   const reservation = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response() });
@@ -141,8 +154,9 @@ export default Alchemy.Stack('zloz-packed-consumer', { providers: Cloudflare.pro
           ...artifacts,
           nativeDirectory: directory,
           result: 'passed',
+          installer: `Bun ${Bun.version}`,
           runtime: 'native workerd 1.20261110.1',
-          cohort: 'Alchemy beta.88, Effect 4.2.0',
+          cohort: `Alchemy beta.88, Effect ${installedEffect.version}`,
           testIdentity: 'synthetic token-guarded fixture',
           retainedAfterRestart: expected,
           log,

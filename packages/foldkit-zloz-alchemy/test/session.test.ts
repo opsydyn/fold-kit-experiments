@@ -98,6 +98,45 @@ test('a late transport failure cannot turn known acceptance into an unknown outc
   expect(unknownEdit(accepted, room, request.operationId)).toEqual(accepted);
 });
 
+test('two offline editors can reuse an operation id without acknowledging each other', () => {
+  const peer = { ...room, actorId: 'b' };
+  // Both sent the same request. A won the race, B's stale edit was refused.
+  const refused = decideOperation(decision.document, request, peer);
+  expect(decision.receipt.status).toBe('accepted');
+  expect(refused.receipt.status).toBe('rejected');
+  const lost = (actor: typeof room) =>
+    unknownEdit(
+      beginEdit(receiveFrame(newSession(actor), actor, frame()), request, reply.requestHash),
+      actor,
+      request.operationId,
+    );
+  const caughtUp = frame(decision.document, 3);
+  const accepted = {
+    actorId: room.actorId,
+    operationId: request.operationId,
+    requestHash: reply.requestHash,
+    documentVersion: decision.document.version,
+    status: 'accepted' as const,
+  };
+  const recovered = { ...caughtUp, coverage: [accepted] };
+  const a = receiveFrame(lost(room), room, recovered);
+  expect(a.pending).toBeNull();
+  expect(a.confirmed?.document).toEqual(recovered.document);
+  expect(a.confirmed?.document.version).toBe(1);
+  expect(receiveReply(a, room, reply)).toEqual(a);
+
+  const waiting = receiveFrame(lost(peer), peer, recovered);
+  expect(waiting.pending?.status).toBe('uncertain');
+  expect(receiveReply(waiting, peer, reply)).toBe(waiting);
+  const rejection = { ...reply, sourceVersion: 3, receipt: refused.receipt };
+  const b = receiveReply(waiting, peer, rejection);
+  expect(b.pending).toBeNull();
+  expect(b.notice).toContain('refused');
+  expect(b.confirmed?.document).toEqual(a.confirmed?.document);
+  expect(receiveReply(b, peer, rejection)).toBe(b);
+  expect(receiveFrame(b, peer, frame())).toBe(b);
+});
+
 test('public Undo reset markers accept legacy frames but reject invalid versions and private journals', () => {
   expect(isDiagramFrame(frame())).toBe(true);
   expect(isDiagramFrame({ ...frame(), undoResetVersion: 0 })).toBe(true);

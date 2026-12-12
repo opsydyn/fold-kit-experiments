@@ -69,7 +69,7 @@ From `2.0.0` the UI adapters are built for Effect UI inside `effect`. Effect UI 
 of `effect` from 4.2, as `effect/ui`, so Viz needs only Effect beside it:
 
 ```sh
-npm install @opsydyn/foldkit-viz effect@4.2.0
+npm install @opsydyn/foldkit-viz effect@4.2.1
 ```
 
 The `1.x` releases were built against snapshots of the separate `@effect/ui` package and

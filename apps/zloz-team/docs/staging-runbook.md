@@ -450,15 +450,24 @@ cost growth, isolation/revocation failures or accepted-edit loss.
 
 ```sh
 bun run --filter @opsydyn/foldkit-zloz-alchemy build
-bun test packages/foldkit-zloz-alchemy/test/package.test.ts
+bun run --filter @opsydyn/foldkit-zloz-alchemy test:package
 bun run --filter @opsydyn/zloz-team qualify:packed
 bun run --filter @opsydyn/zloz-team qualify:load
 ```
 
-The packed test retains isolated consumer tarballs and a descriptor at
-`zloz-m4-packed-consumer.json` in the operating system temporary directory. The native rehearsal uses those
-installed tarballs, pinned beta.85 providers and real workerd, then kills/restarts
-its own isolated process. It deploys nothing remotely.
+The collaboration package test installs the tarballs with npm, checks recovery
+under Node and Bun and writes `zloz-m4-packed-consumer.json` in the operating
+system’s temporary directory. Run the native rehearsal with the same temporary
+directory. It installs the same tarballs with Bun, checks the frozen lockfile,
+loads both Alchemy beta.88 provider layers and restarts its own local workerd.
+Check `zloz-m4-packed-native.json` for the installer, runtime and recovered state.
+It deploys nothing remotely.
+
+The native check covers Bun only. On 11 December npm 11.12.1 rejected the
+private Cloudflare stack on Effect 4.2.1. Alchemy beta.88 requires Effect
+`~4.2.0`, while `@distilled.cloud/cloudflare@1.0.0-rc.23` requires `~4.1.7`.
+Keep that npm compatibility check open until the peer ranges agree and a clean
+install can start the Worker and pass the same restart check.
 
 The load test freezes five isolated Chromium sessions, 250 nodes/500 edges,
 1,200 planned rename edits at aggregate 10/sec over 120 seconds, with one pending

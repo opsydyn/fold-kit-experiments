@@ -281,7 +281,7 @@ it('renders with the packed Effect UI adapters and excludes the legacy exports',
     const tarball = await npmPack(fixture.tempDir);
     await execFileAsync(
       'npm',
-      ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball, 'effect@4.2.0'],
+      ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball, 'effect@4.2.1'],
       { cwd: consumerDir, maxBuffer },
     );
     const lockfile = await readFile(path.join(consumerDir, 'package-lock.json'), 'utf8');

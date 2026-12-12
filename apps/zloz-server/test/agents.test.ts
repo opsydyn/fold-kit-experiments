@@ -5,7 +5,7 @@ import type { ZlozGraph } from '@opsydyn/foldkit-zloz';
 import { betterAuth } from 'better-auth';
 import { getCookies } from 'better-auth/cookies';
 import { makeSignature } from 'better-auth/crypto';
-import { Data, Option, Schema } from 'effect';
+import { Boolean as Bool, Data, Option, Schema } from 'effect';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
 import { AgentGrantList, CreatedAgentGrant } from '../src/agent-contract';
@@ -246,7 +246,11 @@ describe('ADR 0136 agent grants and MCP endpoint on real local D1', () => {
         actor: agentActorFor(grant.id),
       }),
     );
-    expect(await resolveAgentToken(db, `${token.slice(0, -1)}A`, now)).toEqual(Option.none());
+    // A randomly issued token can already end in A. Always change the last character.
+    const suffix = Bool.match(token.endsWith('A'), { onTrue: () => 'E', onFalse: () => 'A' });
+    const altered = token.slice(0, -1) + suffix;
+    expect(altered).not.toBe(token);
+    expect(await resolveAgentToken(db, altered, now)).toEqual(Option.none());
     expect(await resolveAgentToken(db, 'zloz_agent_short', now)).toEqual(Option.none());
     expect(await resolveAgentToken(db, token, grant.expiresAt)).toEqual(Option.none());
 

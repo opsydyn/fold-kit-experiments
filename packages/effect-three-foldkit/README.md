@@ -5,7 +5,7 @@ An Effect UI adapter for [`@opsydyn/effect-three`](../effect-three/README.md). D
 > Releases use the same version as the core ([Stability](../effect-three/README.md#stability), [Limits](../effect-three/README.md#limits)). The API is documented in [`etc/effect-three-foldkit.api.md`](etc/effect-three-foldkit.api.md). Live samples are in `apps/web` at `/effect-three` and on the effect-three promo site (`apps/three-promo`); their source is in [`packages/effect-three-samples`](../effect-three-samples/).
 
 ```sh
-npm install @opsydyn/effect-three-foldkit @opsydyn/effect-three effect@4.2.0 three
+npm install @opsydyn/effect-three-foldkit @opsydyn/effect-three effect@4.2.1 three
 ```
 
 From `0.8.0` the adapter is built for Effect UI inside `effect`, as `effect/ui`, and needs Effect `4.2`. For a FoldKit runtime, pin `0.6.4` and use its documentation.

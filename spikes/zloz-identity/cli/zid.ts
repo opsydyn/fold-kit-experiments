@@ -13,6 +13,7 @@
  *   zid revoke <at-uri>                 deletes a delegation record
  *   zid verify <at-uri>                 follows a delegation from its record to its agent
  *   zid publish-lexicon                 publishes the delegation Lexicon in the repository
+ *   zid pds-secrets                     writes the PDS's credentials, prints its public key
  *
  * The four repository commands also take `--connect-pds 127.0.0.1:<port>` locally. Writes
  * use the PDS's operator token, read from `$ZID_HOME/pds-token`.
@@ -31,12 +32,14 @@
  * so it can apply at most once.
  */
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { Secp256k1Keypair } from '@atproto/crypto';
 import { Option, Result, Schema } from 'effect';
 
 import { audienceFor, type Mutation } from '../src/admin-wire';
@@ -108,19 +111,20 @@ const refuseCheckout = async (path: string) => {
   if (enclosing !== undefined) stop(`refusing to write a key inside a Git checkout: ${path}`);
 };
 
-const writeKey = async (path: string, key: CryptoKey) => {
+/** Writes a new secret file, mode 0600, outside any checkout; never overwrites one. */
+const writeSecret = async (path: string, text: string) => {
   await refuseCheckout(path);
   const exists = await readFile(path).then(
     () => true,
     () => false,
   );
   if (exists) stop(`a key already exists at ${path}`);
-  await writeFile(path, JSON.stringify(await crypto.subtle.exportKey('jwk', key)), {
-    mode: 0o600,
-    flag: 'wx',
-  });
+  await writeFile(path, text, { mode: 0o600, flag: 'wx' });
   await chmod(path, 0o600);
 };
+
+const writeKey = async (path: string, key: CryptoKey) =>
+  writeSecret(path, JSON.stringify(await crypto.subtle.exportKey('jwk', key)));
 
 const generate = () =>
   crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -450,6 +454,33 @@ const commands = {
       record: { $type: 'com.atproto.lexicon.schema', ...lexicon },
     });
     console.log(`at://${serviceDid}/com.atproto.lexicon.schema/${lexicon.id}`);
+  },
+  /**
+   * Cirrus's credentials for the spike stage, as an env file the deploy reads: its secp256k1
+   * signing key, the operator token, a JWT secret and a password hash. The token is also
+   * written to `pds-token` for repository writes. Nothing is printed but the public key.
+   */
+  'pds-secrets': async () => {
+    const keypair = await Secp256k1Keypair.create({ exportable: true });
+    const publicKey = keypair.did().slice(didKeyPrefix.length);
+    const token = randomBytes(32).toString('hex');
+    const password = randomBytes(24).toString('base64url');
+    const values = {
+      ZID_PDS_SIGNING_KEY: Buffer.from(await keypair.export()).toString('hex'),
+      ZID_PDS_SIGNING_KEY_PUBLIC: publicKey,
+      ZID_PDS_AUTH_TOKEN: token,
+      ZID_PDS_JWT_SECRET: randomBytes(32).toString('hex'),
+      // Cirrus compares with bcryptjs, which reads Bun's `$2b$` hashes.
+      ZID_PDS_PASSWORD_HASH: Bun.password.hashSync(password, { algorithm: 'bcrypt', cost: 10 }),
+    };
+    // Single quotes: the bcrypt hash holds `$`, and none of the values holds a quote.
+    const env = Object.entries(values)
+      .map(([name, value]) => `${name}='${value}'\n`)
+      .join('');
+    await writeSecret(join(home(), 'pds.env'), env);
+    await writeSecret(join(home(), 'pds-token'), `${token}\n`);
+    await writeSecret(join(home(), 'pds-password'), `${password}\n`);
+    console.log(publicKey);
   },
   retire: async () => {
     report('Retire', await send({ _tag: 'Retire', did: agent() }));

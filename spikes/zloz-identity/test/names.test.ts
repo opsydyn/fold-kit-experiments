@@ -77,6 +77,8 @@ describe('hostnames', () => {
     'zloz.opsydyn.xyz',
     'teams-staging.opsydyn.xyz',
     'techradar.opsydyn.xyz',
+    // The operator's PDS: never an account, though it shares the `zid` prefix.
+    'zid-pds.opsydyn.xyz',
     'scribe--core.opsydyn.xyz',
     'a.scribe--core--zid.opsydyn.xyz',
     'scribe--core--zid.example.com',

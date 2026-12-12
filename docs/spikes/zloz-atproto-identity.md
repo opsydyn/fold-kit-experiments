@@ -300,9 +300,55 @@ commands exist and run against the local stack (`test-workerd/pds.test.ts`, now 
 - **The verifier resolves `did:web` itself**, with a plain HTTPS fetch of the document, since
   both DIDs it follows are ours. It needs no DNS and no PLC directory.
 
-Still to do, on the stage and only with the owner's go-ahead: deploy Cirrus at
-`zid-pds.opsydyn.xyz` with the `_lexicon` record, register the service account, then Q3 (the
-relay and Jetstream), Q4 (Lexicon resolution) and the deployed halves of Q1, Q2, Q5 and Q6.
+**2026-12-12, on the spike stage.** With the owner's go-ahead, Cirrus was deployed to stage
+`spike` at `zid-pds.opsydyn.xyz`, beside the identity Worker, and the service account was
+registered as the operator.
+
+- **Q1 passes.** One deploy, 28 s: the R2 bucket, the Cirrus Worker with its `AccountDurableObject`
+  (a new SQLite class) and its Custom Domain, and a code update to the identity Worker, which
+  kept both of its domains. Cirrus and its bucket are protected like the identity Worker. Cirrus
+  answered `_health` 5 s after the deploy finished. The workspace still loads one Effect, 4.2.0.
+  Its secrets come from `zid pds-secrets`, which writes them to `$ZID_HOME`, mode 0600, and
+  prints only the public key.
+- **Q2 passes.** `zid register --service`, `publish-issuer` and `pds` gave the operator's
+  document `#atproto` (Cirrus's secp256k1 key), `#zid-issuer-2` (the issuer's P-256 key) and
+  the `#atproto_pds` service. Under Node, `@atproto/identity`'s `resolveAtprotoData` returns
+  the DID, the handle, Cirrus's key and the PDS from the live document, and resolves the handle
+  `zid.opsydyn.xyz`; so does Bluesky's `resolveHandle`. (`IdResolver` refuses to start under
+  Bun, whose `undici` fails its SSRF guard's version check.)
+- **Q3 passes, after an identity event.** Cirrus asked `bsky.network` to crawl after its first
+  write, and two relay connections subscribed within a minute. They took no events from it:
+  `getHostStatus` reported `accountCount: 0` and `seq: -1`. Cirrus emits `#account` and
+  `#identity` only from `activateAccount`, and a new Cirrus account starts active, so neither
+  had been sent. After `gg.mk.experimental.emitIdentityEvent` (with the operator token), the
+  identity event reached Jetstream 2 s later, the relay counted the account, and its latest
+  commit matched Cirrus's. Every later create and delete reached Jetstream, filtered to the DID
+  and the collection, about 0.2 s after the write returned. The two commits made before the
+  identity event, the Lexicon and the first delegation, never reached Jetstream. Cirrus's own
+  setup (`pds activate`, `pds emit-identity`) sends these events; the spike's stack skips that
+  setup, so a new operator account needs one identity event before its first write.
+- **Q4 is incomplete.** The Lexicon record is in the repository, keyed by its NSID, and equals
+  the file in `lexicons/`. The `_lexicon.agent.zloz.opsydyn.xyz` TXT record is not there: the
+  only Alchemy profiles on the operator machine are OAuth logins with `zone.read` and no DNS
+  write scope, and the stack does not declare it. A delegation was not validated against the
+  schema; `@atproto/lexicon` is not installed.
+- **Q5 passes.** `zid delegate probe spike --remote` wrote a delegation, and `zid verify`
+  answered `Valid` from the live hosts in 0.9 s, with issuer `#zid-issuer-2`. After
+  `zid revoke`, the verifier refused it as `RecordNotFound` 0.7 s after the revoke returned.
+- **Q6 passes.** A record with no issuer signature, and one signed by another P-256 key while
+  naming `#zid-issuer-2`, were written to the live repository with Cirrus's token alone. The
+  verifier refused them as `MalformedRecord` and `BadIssuerSignature`, and both were deleted.
+- **Nothing else changed.** `teams-staging`, `techradar`, `zloz` and the probe agent returned
+  the same status, size and body hash on `/`, `/.well-known/atproto-did` and
+  `/.well-known/did.json` before and after. Only `zid` (now an account) and `zid-pds` (now
+  Cirrus) changed. The zone has 8 Custom Domains.
+
+No delegation is live: each one written was revoked. The operator account is visible to
+Bluesky's network with the handle `zid.opsydyn.xyz`, no profile and no posts.
+
+Still to do: the `_lexicon` TXT record, added by the owner or by a profile with DNS write, then
+Q4's resolution and a schema check. Phase B then passes, and the probe agent's canary role
+under ADR 0138 can end.
 
 ### Out of scope
 

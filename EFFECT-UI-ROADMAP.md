@@ -1,6 +1,6 @@
 # Effect UI roadmap
 
-Last assessed 11 December 2026.
+Last assessed 12 December 2026. See the [12 December assessment](#12-december-assessment) for animation, hydration and schema baselines.
 
 Effect UI ships inside Effect as `effect/ui`. The [11 December assessment](#11-december-assessment) covers the patch upgrade, what the installed package exposes and what still needs a release. The dated entries preserve earlier qualification results.
 
@@ -8,7 +8,7 @@ Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz a
 
 ## Release baseline
 
-- **11 December candidate.** Pin Effect and the five direct companion packages to `4.2.1`. Keep the apps on their existing `1.0.0-next.6` archives and the public UI peers on `~4.2.0`. The candidate does not change npm tags or staging.
+- **12 December main.** PR #330 pinned Effect and the five direct companion packages to `4.2.1`. Keep the apps on their existing `1.0.0-next.6` archives and the public UI peers on `~4.2.0`. The staging workflow passed and npm tags are unchanged.
 
 ### Earlier baselines
 
@@ -181,6 +181,35 @@ The installed `4.2.1` exports `HtmlMount.OnScreen` even though its [source](http
 - Also merged after the tag are [Query invalidation](https://github.com/Effect-TS/effect/pull/11646), [provider reads in head](https://github.com/Effect-TS/effect/pull/11747), [router retry](https://github.com/Effect-TS/effect/pull/11696), [DevTools socket backpressure](https://github.com/Effect-TS/effect/pull/11705) and [idle timer unref](https://github.com/Effect-TS/effect/pull/11775). The socket backlog is separate from Teams’ recording filter. Use the [weather example](https://github.com/Effect-TS/effect/pull/11750) as a reference for Commands and tests.
 - Keep [Three](https://github.com/Effect-TS/effect/pull/11219), [charts](https://github.com/Effect-TS/effect/pull/11476), [NativeScript mobile](https://github.com/Effect-TS/effect/pull/11652) and [desktop hosts](https://github.com/Effect-TS/effect/pull/11658) under review. Compare disposal, events, frame control, geometry and accessibility against our tests when released. [Slice guidance](https://github.com/Effect-TS/effect/pull/11607) remains a proposal. [Rooted](https://github.com/Effect-TS/effect/pull/11764) and [Machine](https://github.com/Effect-TS/effect/pull/6429) closed without merging.
 - [Sandro Maglione’s integration goal](https://www.sandromaglione.com/newsletter/state-machines-and-effect) concerns [`@typeonce/effect-machine`](https://github.com/typeonce-dev/effect-machine). The unscoped [`effect-machine`](https://github.com/cevr/effect-machine) is a separate project. Neither is required for our tagged reducers. Evaluate a library only against a concrete need for supervision, persistence or actor coordination.
+
+### 12 December assessment
+
+[PR #330](https://github.com/opsydyn/fold-kit-experiments/pull/330) landed on main at `97cc1474`. [CI](https://github.com/opsydyn/fold-kit-experiments/actions/runs/48953951176) and [Teams staging](https://github.com/opsydyn/fold-kit-experiments/actions/runs/48954592453) passed. The following local checks use that commit with Effect 4.2.1, Astro 7.4.11 and Bun 1.4.4. They use the workspace sources. No package publication or hosted user acceptance is implied.
+
+#### What to repeat on the next release
+
+- [ ] **Interrupted camera motion.** Four [editor tests](packages/foldkit-zloz/test/core.test.ts) and the [Teams motion preference test](apps/zloz-team/test/board-motion.test.ts) passed with 39 assertions. The reversal case steps from 0 to 60 ms, reverses course, rejects a stale 200 ms frame and checks reduced motion returns to the original viewport. [HtmlPlay frame stepping](https://github.com/Effect-TS/effect/pull/11825) remains open. Our [pan and fit scheduler](packages/foldkit-zloz/src/input.ts) calls the browser directly. Before adopting Play, prove the same scenario with a controllable frame source and verify disposal stops further updates. Keep a browser test for actual input and paint.
+- [ ] **Hydration under different props.** In the [renderer fixture](packages/astro-effect-ui/test/restored-props.test.ts), an inspector rendered for document A kept its paragraph and displayed A after adoption under either A or B. This reproduces stale state in happy-dom with a synthetic component that implements `onPropsChange`. It does not establish a live Teams defect. When [#11826](https://github.com/Effect-TS/effect/pull/11826) ships, change the second expectation to B and verify the first paint in a browser. Check old history entries, back navigation and serialized public props. Never put credentials in island props.
+- [ ] **Schema performance.** [#11824](https://github.com/Effect-TS/effect/pull/11824) merged after 4.2.1. The [benchmark](tools/zloz-schema-baseline.ts) decodes 10,000 alternating camera frames and viewport nudges through the actual `BrowserInput` union, verifies output and rejects a malformed frame. Each mode runs in its own process with 10 warmups and 31 timed samples. Local Apple silicon results while other tests ran are below. Repeat both modes on the same machine under comparable load. JIT is opt-in for this experiment and may fall back. The [graph parser](packages/foldkit-zloz/src/graph.ts) follows another path. Neither graph import speed nor an upstream improvement can be inferred here.
+
+| Effect 4.2.1 decoder | Median per batch | p95 per batch |
+| -------------------- | ---------------: | ------------: |
+| Default              |          6.79 ms |       7.38 ms |
+| JIT requested        |          2.17 ms |       3.95 ms |
+
+```sh
+bun test packages/foldkit-zloz/test/core.test.ts -t 'animated fit|previous view|Fit view uses'
+bun test apps/zloz-team/test/board-motion.test.ts
+bun run --filter @opsydyn/astro-effect-ui test
+bun tools/zloz-schema-baseline.ts default
+bun tools/zloz-schema-baseline.ts jit
+```
+
+#### Release and device checks
+
+- [ ] [4.3.0](https://github.com/Effect-TS/effect/pull/11662) is pending. Review the six `~4.2.0` peer ranges in the Astro forwarding package, Viz, Three UI, Phosphor, Złóż and Mermaid before upgrading. Qualify packed consumers and check for a single Effect runtime before widening compatibility.
+- [ ] Exercise controlled assessment fields and node labels on physical Android Chrome with Gboard. Check insertion, caret position, deletion, composition and correction. [#11840](https://github.com/Effect-TS/effect/issues/11840) reports reversed text on 4.2.0. No local device result yet.
+- [ ] Revisit [Markdown island requirements](https://github.com/Effect-TS/effect/pull/11827) for a typed Mermaid or C4 example after release. The current Starlight site uses Astro Markdown. [Typed query errors](https://github.com/Effect-TS/effect/pull/11836) is a documentation change. When qualifying [Equal and Hash](https://github.com/Effect-TS/effect/pull/11742), check cache keys containing web form values, URL parameters, headers or sparse arrays.
 
 ## Independent experiments
 

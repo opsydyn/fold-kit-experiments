@@ -36,6 +36,7 @@ hasher:
     - '**/coverage/**'
     - '**/storybook-static/**'
     - '**/.wrangler/**'
+    - '**/.cloudflare/**'
     - '**/.alchemy/**'
     - '**/packages/astro-foldkit/artifacts/**'
     - '**/apps/web/test-results/**'

@@ -5,6 +5,8 @@ A status note for whoever picks this work up next, person or agent. It summarise
 dated progress entries, and [ADR 0138](../adr/0138-serve-agent-identities-as-did-web-under-opsydyn-xyz.md).
 Read this first, then those.
 
+Updated 2026-12-13, after the spike merged to `main`.
+
 ## Where things stand
 
 - **Phase A, agent identities, passes and is live.** One identity Worker serves `did:web`
@@ -18,11 +20,17 @@ Read this first, then those.
 
 ## Where the work is
 
-- **Worktree:** `.claude/worktrees/atproto-identity-spike`, a Git worktree of this repository.
-- **Branch:** `spike/zloz-atproto-identity`, seven commits ahead of `main`. Nothing is pushed
-  and there is no pull request.
+- **On `main`** since 2026-12-12, as one squashed commit, `92f984c3`
+  ([pull request 336](https://github.com/opsydyn/fold-kit-experiments/pull/336)). The branch
+  `spike/zloz-atproto-identity` is deleted on GitHub.
 - **Package:** `spikes/zloz-identity` (`@opsydyn/zloz-identity-spike`, private).
-- **Working tree:** clean after this note's commit.
+- **CI does not run the spike's tests.** moon's project globs leave out `spikes/*`: run them
+  locally (see [How to run things](#how-to-run-things)).
+
+The squash replaced the branch's commits, so the hashes below are not on `main`. They stay
+readable on the pull request's Commits tab, and other documents cite them: the
+[architecture assessment](../assessments/2026-12-12-zloz-atproto-identity-architecture.md)
+describes the spike as built at `d30745b4`.
 
 | Commit     | What it holds                                                      |
 | ---------- | ------------------------------------------------------------------ |
@@ -33,11 +41,17 @@ Read this first, then those.
 | `1e21ba3a` | The operator account: repository key, issuer key, PDS endpoint     |
 | `ec38c285` | The delegation record, its issuer signature, the verifier, the CLI |
 | `1954512f` | Cirrus on the spike stage, `zid pds-secrets`, the deployed results |
+| `d30745b4` | This note                                                          |
+| `3e933e4c` | The architecture assessment                                        |
 
 ## What is live on Cloudflare
 
 Stack `zloz-identity-spike`, stage `spike`, deployed with the `tech-radar` Alchemy profile and
 Cloudflare state. All three resources are protected: `alchemy destroy` refuses them.
+
+The stage was last deployed on 2026-12-12 from the branch as it was before `main` was merged
+into it, on Effect 4.2.0. `main` is on Effect 4.2.1, and that code has not been deployed. No
+workflow deploys the spike: merging changed nothing on Cloudflare.
 
 | Hostname                        | What answers                                                    |
 | ------------------------------- | --------------------------------------------------------------- |
@@ -158,7 +172,8 @@ compare status, size and body hash. They have matched on every deploy so far.
    - running the verifier in a Worker;
    - Teams changes: a grant that names its agent's DID, and request signing;
    - an ADR for the operator repository, as ADR 0138 was for identities.
-5. **Push or open a pull request only when the owner asks.**
+5. **Push or open a pull request only when the owner asks.** New work starts on a new branch
+   from `main`.
 
 ## Related work, not part of this branch
 

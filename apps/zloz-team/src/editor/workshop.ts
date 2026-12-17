@@ -1,12 +1,15 @@
 import {
   architectureNodePresets,
   createArchitectureNode,
+  resolveEventStormingNodeSemantics,
+  type ZlozGraphOperation,
   type ZlozNode,
   type ZlozOperationDocument,
 } from '@opsydyn/foldkit-zloz';
-import { Schema } from 'effect';
+import { Option, Schema } from 'effect';
 
 import { prefersReducedMotion } from '../appearance/preferences';
+import { nextPosition, overlaps } from './placement';
 
 export const WorkshopRole = Schema.Literals([
   'domain-event',
@@ -26,31 +29,66 @@ export const workshopNotes = [
   { role: 'external-system', label: 'Add external system' },
 ] as const;
 
+const size = { width: 190, height: 118 };
+
+export const Direction = Schema.Literals(['earlier', 'later']);
+export function swapNotes(
+  document: ZlozOperationDocument,
+  id: string,
+  direction: typeof Direction.Type,
+): Option.Option<ZlozGraphOperation> {
+  const all = document.graph.nodes;
+  const note = all.find((node) => node.id === id);
+  if (!note || note.kind === 'group' || !resolveEventStormingNodeSemantics(note))
+    return Option.none();
+  const siblings = all
+    .filter(
+      (n) =>
+        n.parentId === note.parentId && n.kind !== 'group' && resolveEventStormingNodeSemantics(n),
+    )
+    .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x);
+  const other = siblings[siblings.indexOf(note) + (direction === 'earlier' ? -1 : 1)];
+  if (!other) return Option.none();
+  const moved = [
+    { ...note, position: other.position },
+    { ...other, position: note.position },
+  ];
+  if (
+    overlaps(moved[0]!, moved[1]!) ||
+    moved.some((n) =>
+      all.some((b) => b !== note && b !== other && b.parentId === n.parentId && overlaps(n, b)),
+    )
+  )
+    return Option.none();
+  return Option.some<ZlozGraphOperation>({
+    type: 'MoveNodes',
+    nodes: moved.map((n) => ({
+      id: n.id,
+      expected: document.nodes.find((clock) => clock.id === n.id)!.geometry,
+      position: n.position,
+    })),
+  });
+}
+
 export function createWorkshopNote(
   role: typeof WorkshopRole.Type,
   id: string,
   existing: readonly ZlozNode[],
+  title?: string,
 ) {
-  const occupied = new Set(existing.map(({ position }) => `${position.x}:${position.y}`));
-  const positionAt = (index: number) => ({
-    x: 60 + (index % 6) * 190,
-    y: 80 + Math.floor(index / 6) * 130,
-  });
-  let index = 0;
-  let position = positionAt(index);
-  while (occupied.has(`${position.x}:${position.y}`)) position = positionAt(++index);
+  const position = nextPosition(existing, size);
   const label = architectureNodePresets.find(
     ({ architecture }) => architecture.family === 'event-storming' && architecture.role === role,
   )?.label;
   return createArchitectureNode({
     id,
-    label: role === 'hotspot' ? 'What needs discussion?' : (label ?? 'Workshop note'),
+    label: title ?? (role === 'hotspot' ? 'What needs discussion?' : (label ?? 'Workshop note')),
     architecture:
       role === 'hotspot'
         ? { family: 'event-storming', role, status: 'open' }
         : { family: 'event-storming', role },
     position,
-    size: { width: 172, height: 100 },
+    size,
     ports:
       role === 'hotspot'
         ? []
@@ -62,8 +100,8 @@ export function createWorkshopNote(
 }
 
 export function hotspotStatus(node: ZlozNode | undefined) {
-  const a = node?.architecture;
-  return a?.family === 'event-storming' && a.role === 'hotspot' ? a.status : null;
+  const meaning = node && resolveEventStormingNodeSemantics(node);
+  return meaning?.kind === 'annotation' ? meaning.status : null;
 }
 
 export function changedHotspots(before: ZlozOperationDocument, after: ZlozOperationDocument) {

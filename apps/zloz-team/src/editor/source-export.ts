@@ -64,7 +64,6 @@ export async function prepareLikeC4(graph: ZlozGraph, version: number): Promise<
       });
 }
 
-export const launcherId = (kind: Kind) => `board-${kind}-open`;
 export const label = (kind: Kind) => (kind === 'likec4' ? 'LikeC4' : 'Mermaid');
 
 export function view<M>(

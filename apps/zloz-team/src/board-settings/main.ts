@@ -3,6 +3,7 @@ import { Effect, Schema } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 
+import { teamIcon } from '../appearance/icons';
 import { ahead, SharedBoardTitle } from '../board-title';
 import { pathFor } from '../editor/protocol';
 
@@ -157,15 +158,19 @@ function view(h: Html.H<Message>, model: Model) {
       ? 'Someone renamed this board to “' + name + '”. Review it before applying your name.'
       : '');
 
-  return h.div(
+  return h.div.class('board-identity').children(
     h.nav
       .attr('aria-label', 'Diagram')
       .children(
-        h.a.attr('href', model.back).children('Back to team'),
+        h.a
+          .attr('href', model.back)
+          .attrs({ 'aria-label': 'Back to team', title: 'Back to team' })
+          .children(teamIcon(h, 'arrow-left')),
         h.button
           .attrs({ type: 'button', popovertarget: 'board-settings' })
           .disabled(!model.active)
-          .children('Board settings'),
+          .attrs({ 'aria-label': 'Board settings', title: 'Board settings' })
+          .children(teamIcon(h, 'gear-six')),
       ),
     h.section
       .class('workspace-settings')

@@ -1,0 +1,105 @@
+---
+import UserMinus from '@phosphor-icons/core/assets/regular/user-minus.svg';
+import Caret from '@phosphor-icons/core/assets/regular/caret-down.svg';
+import Mail from '@phosphor-icons/core/assets/regular/envelope-simple.svg';
+import { Role, type TeamView } from '@opsydyn/zloz-server/src/team-contract';
+import ConfirmAccess from './ConfirmAccess.astro';
+interface Props {
+  team: TeamView;
+  edit: string | null;
+}
+const { team, edit } = Astro.props;
+const base = '/app/' + team.team.id;
+const owners = team.members.filter((member) => member.role === 'owner').length;
+---
+
+<section aria-labelledby="members-heading">
+  <div class="admin-heading">
+    <h2 id="members-heading">
+      Members <span>{team.members.length}</span>
+    </h2>
+    <a class="admin-button primary" href={base + '?view=invitations'}>
+      <Mail aria-hidden="true" />
+      Invite a teammate
+    </a>
+  </div>
+  <p>Roles apply to every board in {team.team.name}. Owners also manage team access.</p>
+  <ul class="admin-list">
+    {team.members.map((member) => {
+      const last = member.role === 'owner' && owners === 1;
+      const self = member.userId === team.currentUserId;
+      const row = 'member-' + member.id;
+      const dialog = 'remove-' + member.id;
+      return (
+        <li id={row}>
+          <div class="admin-identity">
+            <strong>
+              {member.name}
+              {self ? ' (you)' : ''}
+            </strong>
+            <span>{member.email}</span>
+          </div>
+          {last ? (
+            <div class="admin-identity">
+              <strong>Owner</strong>
+              <span>Add another owner before changing or removing the last owner.</span>
+            </div>
+          ) : edit === member.id ? (
+            <form method="post" class="admin-actions">
+              <input type="hidden" name="action" value="role" />
+              <input type="hidden" name="memberId" value={member.id} />
+              <label>
+                Team role
+                <select name="role" aria-label={'Team role for ' + member.email} autofocus>
+                  {Role.literals.map((role) => (
+                    <option value={role} selected={role === member.role}>
+                      {role}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button class="primary" type="submit">
+                Save role
+              </button>
+              <a class="admin-button" href={base + '?view=settings#' + row}>
+                Cancel
+              </a>
+              {self && <small>Changing your role can end your access to team settings.</small>}
+            </form>
+          ) : (
+            <div class="admin-actions">
+              <a
+                class="admin-button role-choice"
+                aria-label={'Change role for ' + member.email + ' · ' + member.role}
+                href={base + '?view=settings&edit=' + member.id}
+              >
+                <span>{member.role}</span>
+                <Caret aria-hidden="true" />
+              </a>
+              <button
+                type="button"
+                class="icon-action"
+                aria-label={'Remove member ' + member.email}
+                title="Remove member"
+                popovertarget={dialog}
+                aria-haspopup="dialog"
+              >
+                <UserMinus aria-hidden="true" />
+              </button>
+              <ConfirmAccess
+                id={dialog}
+                title={'Remove ' + member.name + '?'}
+                action="remove"
+                target={member.id}
+                confirm="Confirm removal"
+              >
+                {member.email} will lose access to every board in <strong>{team.team.name}</strong>.
+                A new invitation will be needed to rejoin.
+              </ConfirmAccess>
+            </div>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+</section>

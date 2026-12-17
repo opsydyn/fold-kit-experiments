@@ -1,0 +1,23 @@
+---
+import Magnifier from '@phosphor-icons/core/assets/regular/magnifying-glass.svg';
+import Clear from '@phosphor-icons/core/assets/regular/x.svg';
+
+interface Props {
+  action: string;
+  q: string;
+  label: string;
+}
+const { action, q, label } = Astro.props;
+---
+
+<form method="get" action={action} role="search" class="board-search">
+  <input type="search" name="q" aria-label={label} placeholder={label} maxlength="120" value={q} />
+  {q && (
+    <a href={action} class="admin-button" title="Clear search" aria-label="Clear search">
+      <Clear aria-hidden="true" />
+    </a>
+  )}
+  <button type="submit" title={label} aria-label={label}>
+    <Magnifier aria-hidden="true" />
+  </button>
+</form>

@@ -1,9 +1,10 @@
 import { BetterAuth } from '@alchemy.run/better-auth';
 import { Random } from 'alchemy';
 import { APIError } from 'better-auth/api';
-import { Config, Context, Effect, Layer, Redacted } from 'effect';
+import { Clock, Config, Context, Effect, Layer, Redacted } from 'effect';
 
 import { authOptions } from './auth-options';
+import { createSchemaGuard } from './auth-schema';
 import { emailBindingName, emailSignInConfig } from './email-sign-in';
 
 export const AuthSecret = Random('ZlozTeamSigningSecret');
@@ -39,16 +40,36 @@ const makeAuth = Effect.gen(function* () {
         });
     },
   };
-  return yield* BetterAuth({
-    ...authOptions(
-      config.baseURL,
-      config.clientId,
-      Redacted.value(config.clientSecret),
-      emailOptions,
-    ),
+  const options = authOptions(
+    config.baseURL,
+    config.clientId,
+    Redacted.value(config.clientSecret),
+    emailOptions,
+  );
+  const service = yield* BetterAuth({
+    ...options,
+    advanced: { ...options.advanced, database: { validateSchema: false } },
     migrate: false,
     secret: yield* secret.text,
   });
+
+  // Alchemy makes a fresh adapter per execution. Explicitly validate the
+  // schema before exposing any entry point, including RPC and native routes.
+  const verify = createSchemaGuard();
+  const auth = service.auth.pipe(
+    Effect.tap((native) =>
+      Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.promise(async () => verify(now, (await native.$context).explicitSchemaCheck));
+      }),
+    ),
+  );
+  return {
+    auth,
+    fetch: Effect.andThen(auth, service.fetch),
+    requestSession: Effect.andThen(auth, service.getSession()),
+    getSession: (headers: Headers) => Effect.andThen(auth, service.getSession(headers)),
+  };
 });
 
 export class Auth extends Context.Service<Auth, Effect.Success<typeof makeAuth>>()('Zloz/Auth') {}

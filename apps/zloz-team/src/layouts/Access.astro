@@ -1,0 +1,99 @@
+---
+import Shell from './Shell.astro';
+import '../styles/admin.css';
+interface Props {
+  title: string;
+}
+---
+
+<Shell title={Astro.props.title}>
+  <div class="admin access">
+    <slot />
+  </div>
+</Shell>
+<style is:global>
+  .admin.access {
+    max-width: 28rem;
+    margin-inline: auto;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    padding: clamp(16px, 4vw, 32px);
+  }
+  .access,
+  .access form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .access h1 {
+    font-size: clamp(23px, 4vw, 28px);
+  }
+  .access h1 + p {
+    margin-top: -8px;
+  }
+  .access :is(button, .admin-button, input) {
+    width: 100%;
+    min-width: 0;
+  }
+  .access input {
+    font-size: 16px;
+    background: var(--paper);
+  }
+  .access .access-link {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .access .access-link + .access-link {
+    margin-top: -12px;
+  }
+  .access .access-fields {
+    display: grid;
+    gap: 7px;
+  }
+  .access #email-code {
+    font:
+      600 22px/1.35 ui-monospace,
+      monospace;
+    letter-spacing: 0.3em;
+  }
+  .admin.access [role='alert'] {
+    margin: 0;
+  }
+  .access dl {
+    display: grid;
+    margin: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .access dl div {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 8px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .access dt {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .access dd {
+    margin: 0;
+    font-weight: 550;
+  }
+  .access dd p {
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .access time {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 420px) {
+    .access dl div {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+</style>

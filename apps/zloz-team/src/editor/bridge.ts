@@ -6,6 +6,8 @@ import type {
   ZlozOperationDocument,
 } from '@opsydyn/foldkit-zloz';
 
+import { routedEditor } from './ddd-routes';
+
 const navigation = new Set([
   'NodeFocusChanged',
   'NodeSelected',
@@ -91,10 +93,22 @@ export function bridgeEvent(
       },
     };
   if (!navigation.has(event.type)) return { editor, operation: null };
-  const next = updateEditor(editor, event, {
+  const drawing =
+    event.type === 'FitViewClicked' ||
+    event.type === 'FitSelectionClicked' ||
+    event.type === 'EdgeRevealRequested'
+      ? routedEditor(editor)
+      : editor;
+  const result = updateEditor(drawing, event, {
     suppressClickDrift: true,
     canResizeNode: (node) => (node.kind === 'group' ? 'Group resizing is not shared yet' : null),
   });
+  const next =
+    result === drawing
+      ? editor
+      : drawing === editor
+        ? result
+        : { ...result, routes: editor.routes };
   // An event that changes nothing keeps the editor it was given, so the host can keep
   // its Model and skip the render. A pointer move with no gesture is the common case.
   const clean = next === editor ? editor : { ...next, past: [], future: [] };

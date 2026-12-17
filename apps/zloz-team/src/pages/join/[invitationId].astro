@@ -1,5 +1,6 @@
 ---
-import Shell from '../../layouts/Shell.astro';
+import Access from '../../layouts/Access.astro';
+import Team from '@phosphor-icons/core/assets/regular/users-three.svg';
 import {
   acceptInvitation,
   expiresLabel,
@@ -8,6 +9,12 @@ import {
 } from '../../server/onboarding';
 import { loginPath } from '../../server/continuation';
 
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const permissions = {
+  viewer: 'You can view and export boards.',
+  editor: 'You can create, edit and export boards.',
+  owner: 'You can edit boards and manage team access.',
+};
 const invitationId = Astro.params.invitationId ?? '';
 const outcome = await acceptInvitation(Astro.request, invitationId);
 if (outcome._tag === 'Redirect') return outcome.response;
@@ -21,9 +28,9 @@ if (loaded._tag === 'Failure') Astro.response.status = loaded.status;
 else if (outcome._tag === 'Rejected') Astro.response.status = outcome.status;
 ---
 
-<Shell title="Team invitation">
+<Access title="Team invitation">
   {outcome._tag === 'Rejected' && (
-    <p role="alert" class="error">
+    <p role="alert" tabindex="-1" autofocus>
       {outcome.message}
     </p>
   )}
@@ -31,37 +38,69 @@ else if (outcome._tag === 'Rejected') Astro.response.status = outcome.status;
     <>
       <h1>Invitation unavailable</h1>
       <p role="alert">{loaded.message}</p>
+      {loaded.status >= 500 && (
+        <a class="admin-button primary" href={Astro.url.pathname}>
+          Try again
+        </a>
+      )}
       <form action="/logout" method="post">
         <input type="hidden" name="returnTo" value={`/join/${invitationId}`} />
         <button type="submit">Sign out to change account</button>
       </form>
+      <a class="access-link" href="/app">
+        Decide later
+      </a>
     </>
   ) : loaded.value._tag === 'Pending' ? (
     <>
       <h1>Join {loaded.value.team.name}</h1>
-      <p>
-        This invitation is for <strong>{loaded.value.email}</strong>.
-      </p>
-      <p>
-        Your team role will be <strong>{loaded.value.role}</strong>. The link expires{' '}
-        {expiresLabel(loaded.value.expiresAt)}.
-      </p>
+      <dl>
+        <div>
+          <dt>Account</dt>
+          <dd>{loaded.value.email}</dd>
+        </div>
+        <div>
+          <dt>Team role</dt>
+          <dd>
+            {loaded.value.role}
+            <p>{permissions[loaded.value.role]}</p>
+          </dd>
+        </div>
+        <div>
+          <dt>Expires</dt>
+          <dd>
+            <time datetime={new Date(loaded.value.expiresAt).toISOString()}>
+              {expiresLabel(loaded.value.expiresAt)}
+            </time>
+          </dd>
+        </div>
+      </dl>
       <form method="post">
         <input type="hidden" name="action" value="accept" />
-        <button type="submit">Accept invitation</button>
+        <button type="submit" class="primary">
+          <Team aria-hidden="true" />
+          Accept invitation
+        </button>
       </form>
+      <a class="access-link" href="/app">
+        Decide later
+      </a>
     </>
   ) : loaded.value._tag === 'Joined' ? (
     <>
       <h1>You’re already a member</h1>
       <p>Your account belongs to {loaded.value.team.name}.</p>
-      <a href={`/app/${loaded.value.team.id}`}>Open team workspace</a>
+      <a class="admin-button primary" href={`/app/${loaded.value.team.id}`}>
+        Open team workspace
+      </a>
     </>
   ) : (
     <>
       <h1>Invitation unavailable</h1>
       <p>{invitationMessage(loaded.value)}</p>
-      <a href="/app">Your teams</a>
+      <a class="access-link" href="/app">
+        Your teams
+      </a>
     </>
   )}
-</Shell>
+</Access>

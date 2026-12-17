@@ -1,5 +1,7 @@
 ---
-import Shell from '../layouts/Shell.astro';
+import Access from '../layouts/Access.astro';
+import Google from '@phosphor-icons/core/assets/regular/google-logo.svg';
+import Email from '@phosphor-icons/core/assets/regular/envelope-simple.svg';
 import { Option } from 'effect';
 import { signIn } from '../server/sign-in';
 import { signInMethods } from '../server/backend';
@@ -10,21 +12,33 @@ const response = await signIn(Astro.request);
 if (Option.isSome(response)) return response.value;
 const returnTo = continuation(Astro.url.searchParams.get('returnTo'));
 const { google, emailCode } = await signInMethods(Astro.request);
+const invitation = returnTo.startsWith('/join/');
 ---
 
-<Shell title="Sign in">
-  <h1>Your team’s boards.</h1>
-  <p>Sign in with the email address on your team invitation.</p>
-  <form method="post">
-    <input type="hidden" name="returnTo" value={returnTo} />
-    <button type="submit" disabled={!google}>
-      Continue with Google
-    </button>
-  </form>
-  {emailCode && (
-    <p>
-      <a href={'/login/email?returnTo=' + encodeURIComponent(returnTo)}>Continue with email</a>
-    </p>
+<Access title="Sign in">
+  <h1>{invitation ? 'Sign in to review your invitation' : 'Sign in to ZLOZ'}</h1>
+  <p>
+    {invitation
+      ? 'Use the email address on your invitation. You’ll see the team and your role before joining.'
+      : 'Use the email address you use for your team.'}
+  </p>
+  {(google || !emailCode) && (
+    <form method="post">
+      <input type="hidden" name="returnTo" value={returnTo} />
+      <button class="primary" type="submit" disabled={!google}>
+        <Google aria-hidden="true" />
+        Continue with Google
+      </button>
+    </form>
   )}
-  {!google && !emailCode && <p>Google sign-in isn’t configured for this preview.</p>}
-</Shell>
+  {emailCode && (
+    <a
+      class:list={['admin-button', { primary: !google }]}
+      href={'/login/email?returnTo=' + encodeURIComponent(returnTo)}
+    >
+      <Email aria-hidden="true" />
+      Continue with email
+    </a>
+  )}
+  {!google && !emailCode && <p role="status">Google sign-in isn’t configured for this preview.</p>}
+</Access>

@@ -1,0 +1,123 @@
+---
+import Mail from '@phosphor-icons/core/assets/regular/envelope-simple.svg';
+import X from '@phosphor-icons/core/assets/regular/x.svg';
+import { Role, type TeamView } from '@opsydyn/zloz-server/src/team-contract';
+import { expiresLabel } from '../server/onboarding';
+import ConfirmAccess from './ConfirmAccess.astro';
+import CopyField from './CopyField';
+interface Props {
+  team: TeamView;
+  notice: string;
+  email: string;
+  role: Role;
+}
+const { team, email, role, notice } = Astro.props;
+const now = Date.now();
+---
+
+<section aria-labelledby="invite-heading">
+  <h2 id="invite-heading">Invite a teammate</h2>
+  <p>Create a link, then share it with the person you invite. Zloz won’t send an email.</p>
+  <form method="post" action={'/app/' + team.team.id + '?view=invitations'} class="admin-form">
+    <input type="hidden" name="action" value="invite" />
+    <label>
+      Email address
+      <input
+        type="email"
+        name="email"
+        required
+        maxlength="254"
+        autocomplete="email"
+        value={email}
+      />
+    </label>
+    <label>
+      Team role
+      <select name="role" aria-describedby="roles">
+        {Role.literals.map((item) => (
+          <option value={item} selected={item === role}>
+            {item}
+          </option>
+        ))}
+      </select>
+    </label>
+    <button type="submit" class="primary">
+      <Mail aria-hidden="true" />
+      Create invitation link
+    </button>
+  </form>
+  <p id="roles" class="hint">
+    Viewers can read all boards. Editors can change them. Owners can also manage team access.
+  </p>
+</section>
+<section aria-labelledby="invitations-heading">
+  <h2 id="invitations-heading">
+    Pending invitations <span>{team.invitations.length}</span>
+  </h2>
+  {notice && (
+    <p class="admin-feedback" role="status" tabindex="-1" autofocus>
+      {notice}
+    </p>
+  )}
+  {team.invitations.length === 0 ? (
+    <p>No pending invitations.</p>
+  ) : (
+    <ul class="admin-list">
+      {team.invitations.map((invitation) => {
+        const expired = invitation.expiresAt <= now;
+        const dialog = 'cancel-' + invitation.id;
+        const field = 'link-' + invitation.id;
+        return (
+          <li>
+            <div class="admin-identity">
+              <strong>{invitation.email}</strong>
+              <span>
+                {invitation.role} · {expired ? 'Expired' : 'Expires'}{' '}
+                {expiresLabel(invitation.expiresAt)}
+              </span>
+            </div>
+            <div class="admin-actions">
+              {!expired && (
+                <>
+                  <input
+                    class="short-link"
+                    type="text"
+                    id={field}
+                    readonly
+                    value={new URL('/join/' + invitation.id, Astro.url.origin).href}
+                    aria-label={'Invitation link for ' + invitation.email}
+                  />
+                  <CopyField
+                    client:load
+                    field={field}
+                    label={'Copy link for ' + invitation.email}
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                class="icon-action"
+                aria-label={'Cancel invitation for ' + invitation.email}
+                title="Cancel invitation"
+                popovertarget={dialog}
+                aria-haspopup="dialog"
+              >
+                <X aria-hidden="true" />
+              </button>
+              <ConfirmAccess
+                id={dialog}
+                title="Cancel invitation?"
+                action="cancel"
+                target={invitation.id}
+                confirm="Confirm cancellation"
+              >
+                The link for <strong>{invitation.email}</strong> will no longer give access to{' '}
+                {team.team.name}.
+              </ConfirmAccess>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</section>

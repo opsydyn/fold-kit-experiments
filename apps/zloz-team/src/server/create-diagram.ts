@@ -29,6 +29,28 @@ export async function createDiagram(request: Request, teamId: string) {
     const selected = form.get('mode');
     if (selected === 'ddd' || selected === 'event-storming') mode = selected;
     name = String(form.get('name') ?? '').trim();
+    const file = form.get('file');
+    const pasted = String(form.get('graph') ?? '');
+    const uploaded = file instanceof File && file.size > 0;
+    graphText = uploaded && !pasted.trim() ? await file.text() : pasted;
+    if (uploaded && pasted.trim())
+      return {
+        id,
+        name,
+        mode,
+        graphText,
+        error: 'Use one source. Keep the pasted JSON or clear it and choose the file again.',
+        status: 400,
+      };
+    if (form.get('intent') === 'import' && !graphText.trim())
+      return {
+        id,
+        name,
+        mode,
+        graphText,
+        error: 'Choose a file or paste exported graph JSON.',
+        status: 400,
+      };
     if (!name || name.length > 120)
       return {
         id,
@@ -38,11 +60,6 @@ export async function createDiagram(request: Request, teamId: string) {
         error: 'Enter a board name of up to 120 characters.',
         status: 400,
       };
-    const file = form.get('file');
-    graphText =
-      file instanceof File && file.size
-        ? await file.text()
-        : String(form.get('graph') ?? '').trim();
     const graph = graphText ? parseGraph(graphText) : { nodes: [], edges: [] };
     const response = await forward(
       new Request(new URL(`/api/zloz/diagrams/${teamId}/${id}`, request.url), {

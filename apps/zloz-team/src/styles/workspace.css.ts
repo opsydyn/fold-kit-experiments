@@ -124,13 +124,16 @@ globalStyle('button, .button-link', {
   gap: 8,
 });
 globalStyle(
-  'button:hover:not(:disabled):where(:not([data-flow-port], [data-flow-handle], [data-flow-resize])), .button-link:hover',
+  'button:hover:not(:disabled,[aria-disabled="true"]):where(:not([data-flow-port], [data-flow-handle], [data-flow-resize])), .button-link:hover',
   {
     background: theme.raised,
     borderColor: theme.accent,
   },
 );
-globalStyle('button:disabled', { opacity: 0.48, cursor: 'not-allowed' });
+globalStyle('button:disabled, .shared-editor button[aria-disabled="true"]', {
+  opacity: 0.48,
+  cursor: 'not-allowed',
+});
 globalStyle(
   'a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex="0"]:focus-visible',
   { outline: `3px solid ${theme.accent}`, outlineOffset: 3 },
@@ -223,16 +226,13 @@ globalStyle('.theme-notice', {
 globalStyle('.page-content', { maxWidth: 720, margin: '9vh auto', padding: '0 28px 64px' });
 globalStyle('.page-content.wide', { maxWidth: 1160, marginTop: 36 });
 globalStyle('.board-page', {
+  gridTemplateColumns: 'minmax(0, 1fr)',
   height: '100dvh',
   overflow: 'hidden',
   display: 'grid',
   gridTemplateRows: 'auto minmax(0, 1fr)',
 });
-globalStyle('.board-page .site-header', {
-  minHeight: 0,
-  padding: '8px 16px',
-  gap: 14,
-});
+
 globalStyle('.board-page .brand small', { display: 'none' });
 globalStyle('.board-page .brand-mark', { width: 26, height: 26 });
 globalStyle('.board-title', { flex: '1 1 0', minWidth: 0 });
@@ -246,22 +246,6 @@ globalStyle('.board-title h1', {
 globalStyle('.board-content, .board-content astro-island', { minWidth: 0, minHeight: 0 });
 globalStyle('.board-content > astro-island > [data-effect-ui-root]', { display: 'contents' });
 globalStyle('.board-content', { display: 'grid', gridTemplateRows: 'minmax(0, 1fr)' });
-globalStyle('.board-page .site-header', {
-  '@media': {
-    '(max-width: 680px)': {
-      display: 'grid',
-      gridTemplateColumns: 'minmax(0, 1fr) auto',
-      padding: '6px 10px',
-      gap: '6px 10px',
-    },
-  },
-});
-globalStyle('.board-page .brand strong', {
-  '@media': { '(max-width: 680px)': { fontSize: 14 } },
-});
-globalStyle('.board-title', {
-  '@media': { '(max-width: 680px)': { gridRow: 2, gridColumn: '1 / -1' } },
-});
 globalStyle('nav[aria-label="Diagram"], nav[aria-label="Workspace"]', {
   display: 'flex',
   flexWrap: 'wrap',
@@ -293,7 +277,7 @@ globalStyle('.entries li', {
 globalStyle('.entries form', { marginTop: 16 });
 globalStyle('.error, [role="alert"]', {
   padding: '10px 14px',
-  borderLeft: `3px solid ${theme.danger}`,
+  border: `1px solid ${theme.danger}`,
   color: theme.ink,
   background: `color-mix(in srgb, ${theme.danger} 6%, ${theme.panel})`,
 });
@@ -313,7 +297,7 @@ globalStyle('.shared-editor', {
     },
   },
 });
-globalStyle('.shared-editor[data-tools-open="true"]', { vars: { '--tools-width': '164px' } });
+
 globalStyle('.shared-editor[data-inspector-open="true"]', {
   vars: { '--inspector-width': '290px' },
 });
@@ -323,18 +307,6 @@ globalStyle('.shared-editor[data-inspector-open="true"][data-inspector-mode="cou
 globalStyle('.shared-editor[data-canvas-emphasis="event-storming"]', {
   vars: { '--emphasis': theme.ddd },
 });
-globalStyle(
-  '.shared-editor[data-canvas-emphasis="event-storming"] .shared-node[data-workshop-role="domain-event"]',
-  {
-    borderBlockStart: `3px solid ${theme.ddd}`,
-  },
-);
-globalStyle(
-  '.shared-editor[data-canvas-emphasis="event-storming"] .shared-node[data-workshop-role="hotspot"]',
-  {
-    borderBlockStart: `3px solid ${theme.danger}`,
-  },
-);
 globalStyle('.workshop-hotspot', {
   position: 'relative',
   display: 'inline-block',
@@ -359,7 +331,7 @@ globalStyle('.shared-editor[data-canvas-emphasis="ddd"]', { vars: { '--emphasis'
 globalStyle('.shared-editor[data-canvas-emphasis="neutral"]', {
   vars: { '--emphasis': theme.muted },
 });
-globalStyle('.tool-rail, .editor-inspector', {
+globalStyle('.editor-inspector', {
   margin: 0,
   padding: 16,
   background: theme.panel,
@@ -379,12 +351,6 @@ globalStyle('.tool-rail, .editor-inspector', {
   },
 });
 globalStyle('.tool-rail[hidden], .editor-inspector[hidden]', { display: 'none' });
-globalStyle('.tool-rail', {
-  gridArea: 'tools',
-  padding: 8,
-  overflowY: 'auto',
-  '@media': { '(max-width: 1080px)': { gridArea: 'canvas', left: 0, width: 'min(86vw, 240px)' } },
-});
 globalStyle('.editor-inspector', {
   gridArea: 'inspector',
   display: 'grid',
@@ -531,13 +497,12 @@ globalStyle('.board-canvas > .zloz-ui-surface, .rewind-canvas > .zloz-ui-surface
   minHeight: 0,
   height: 'auto',
 });
-globalStyle('.board-viewport-controls', { display: 'flex', flexWrap: 'wrap', gap: 4 });
-globalStyle('.board-navigation', {
-  position: 'relative',
-  padding: '3px 8px',
-  background: theme.panel,
-  borderTop: `1px solid ${theme.rule}`,
+globalStyle('.board-viewport-controls', {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
 });
+
 globalStyle('.board-canvas > [data-flow-status]', {
   padding: '0 8px',
   fontSize: 11,
@@ -795,16 +760,20 @@ globalStyle('.shared-editor .shared-node', {
   position: 'absolute',
   width: '100%',
   padding: 12,
-  border: `2px solid ${theme.rule}`,
-  borderRadius: 2,
+  border: `1px solid ${theme.controlRule}`,
+  borderRadius: 0,
   background: theme.panel,
   overflow: 'visible',
 });
-globalStyle('.shared-editor .shared-node[data-architecture="c4"]', { borderColor: theme.c4 });
+globalStyle('.shared-editor .shared-node[data-architecture="c4"]', {
+  borderColor: theme.c4,
+  borderWidth: 2,
+});
 globalStyle('.shared-editor .shared-node[data-architecture="ddd"]', { borderColor: theme.ddd });
 globalStyle('.shared-editor .shared-node.is-selected', {
   borderColor: theme.accent,
-  boxShadow: `0 0 0 1px ${theme.accent}`,
+  outline: `2px solid ${theme.accent}`,
+  outlineOffset: 2,
 });
 globalStyle('.shared-editor .shared-node-title', {
   width: '100%',
@@ -820,19 +789,21 @@ globalStyle('.shared-editor .shared-node-title', {
   gap: 5,
   touchAction: 'none',
   overflowWrap: 'anywhere',
-  fontFamily: mono,
-  fontSize: 13,
-  lineHeight: 1.3,
-  letterSpacing: '.02em',
+  font: '600 15px/1.25 system-ui',
+  textAlign: 'left',
+  letterSpacing: 0,
+});
+globalStyle('.shared-editor .shared-node-title:focus-visible', {
+  outline: '2px solid currentColor',
+  outlineOffset: 3,
 });
 globalStyle('.shared-node-copy', { display: 'contents' });
 globalStyle('.node-name', { display: 'flex', alignItems: 'center', gap: 10, width: '100%' });
 globalStyle('.node-name .team-icon', { flexShrink: 0, color: theme.accent });
 globalStyle('.node-type', {
   color: theme.muted,
-  fontSize: 9,
-  letterSpacing: '.1em',
-  textTransform: 'uppercase',
+  font: '500 12px/1.25 system-ui',
+  letterSpacing: 0,
   paddingLeft: 30,
 });
 globalStyle('.team-icon', { display: 'block', flexShrink: 0 });
@@ -905,7 +876,7 @@ globalStyle('.coupling-context', {
   gap: 6,
   margin: '8px 0',
   padding: '6px 10px',
-  borderLeft: `2px solid ${theme.accent}`,
+  border: `1px solid ${theme.controlRule}`,
   background: theme.raised,
 });
 globalStyle('.coupling-context dt', { fontSize: 11, color: theme.muted });
@@ -1319,33 +1290,13 @@ globalStyle('.board-command-list > button, .board-command-list > a', {
   padding: '6px 10px',
 });
 
-globalStyle('.rail-edit-tools', { display: 'flex', gap: 4 });
-globalStyle('.rail-edit-tools button', {
-  width: 44,
-  minWidth: 44,
-  minHeight: 44,
-  padding: 6,
-  justifyContent: 'center',
-});
-globalStyle('.rail-edit-tools button span', { display: 'none' });
-globalStyle('body:has([data-tool-labels="labelled"]) .rail-edit-tools', { display: 'grid' });
-globalStyle('body:has([data-tool-labels="labelled"]) .rail-edit-tools button', {
-  width: '100%',
-  justifyContent: 'flex-start',
-});
-globalStyle('body:has([data-tool-labels="labelled"]) .rail-edit-tools button span', {
-  display: 'inline',
-});
-globalStyle('.tool-rail .canvas-mode', { marginTop: 8 });
-globalStyle('.tool-rail .tool-divider', { margin: '8px 0' });
-globalStyle('.tool-rail .role-label', { marginTop: 8, paddingTop: 8 });
 globalStyle('.workspace-settings', {
   position: 'fixed',
   inset: 'auto',
   margin: 0,
   top: '4rem',
   right: 8,
-  width: 'min(18rem, calc(100vw - 16px))',
+  width: 'min(21rem, calc(100vw - 16px))',
   maxHeight: 'calc(100dvh - 5rem)',
   overflowY: 'auto',
   padding: 16,
@@ -1353,7 +1304,34 @@ globalStyle('.workspace-settings', {
   color: theme.ink,
   border: `1px solid ${theme.rule}`,
 });
-globalStyle('.workspace-settings h2', { fontSize: 16, margin: 0 });
+globalStyle('.workspace-settings h2', { fontSize: 18, margin: 0 });
+globalStyle('.preferences-title', {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+});
+globalStyle('.preferences-entry svg', { width: 20, height: 20, fill: 'currentColor' });
+globalStyle('.preferences-entry :is(button,select)', {
+  borderRadius: 0,
+  font: '500 14px/1.4 system-ui',
+  minHeight: 44,
+});
+globalStyle('.preferences-title button, .preferences-entry > button', { width: 44, padding: 0 });
+globalStyle('.workspace-settings p', { fontSize: 14, margin: '6px 0 16px' });
+globalStyle('.workspace-settings :is(label,#theme-label)', { fontSize: 14, color: theme.ink });
+globalStyle('.workspace-settings .theme-controls', { marginTop: -6 });
+globalStyle('.workspace-settings .theme-controls button', {
+  flex: '1 1 0',
+  paddingInline: 2,
+  minWidth: 0,
+});
+globalStyle('.workspace-settings button[aria-pressed="true"]', {
+  fontWeight: 700,
+  boxShadow: 'inset 0 -2px currentColor',
+});
+globalStyle('.workspace-settings [role="status"]', { fontSize: 14, overflowWrap: 'anywhere' });
+
 globalStyle('.workspace-settings .theme-controller', { display: 'grid', gap: 12 });
 globalStyle('.preferences-entry > button, .board-title nav button', {
   fontSize: 12,
@@ -1415,4 +1393,758 @@ globalStyle('.journey-overview text', {
   stroke: theme.raised,
   strokeWidth: 3,
   strokeLinejoin: 'round',
+});
+
+// The board title and the editor live in separate islands. Reserve one strip for both
+// on wide screens, then let the commands wrap below the title at high zoom.
+const wideBoard = '(min-width: 1200px)';
+const labelled = 'body:has([data-tool-labels="labelled"])';
+globalStyle('.board-page .site-header', {
+  minHeight: 0,
+  display: 'flex',
+  flexWrap: 'nowrap',
+  padding: '4px 10px',
+  gap: 6,
+  '@media': {
+    [wideBoard]: { position: 'absolute', zIndex: 5, width: '30%', height: 56, borderBottom: 0 },
+  },
+});
+globalStyle('.board-page:has(.shared-editor)', {
+  '@media': { [wideBoard]: { gridTemplateRows: 'minmax(0, 1fr)' } },
+});
+globalStyle('.board-page:not(:has(.shared-editor)) .site-header', {
+  position: 'static',
+  width: '100%',
+});
+globalStyle('.board-page .brand strong', { display: 'none' });
+globalStyle('.board-identity, .board-identity nav[aria-label="Diagram"]', {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 3,
+  flexWrap: 'nowrap',
+  minWidth: 0,
+});
+globalStyle('.board-identity nav[aria-label="Diagram"]', { flexShrink: 0 });
+globalStyle('.board-identity h1', { fontSize: 16, margin: 0, letterSpacing: '-.025em' });
+globalStyle('.shared-editor .canvas-toolbar', {
+  padding: '4px 8px',
+  gap: 4,
+  border: 0,
+  borderBottom: `1px solid ${theme.rule}`,
+  '@media': { [wideBoard]: { paddingInlineStart: '30%', minHeight: 56 } },
+});
+globalStyle('.board-controls, .board-session, .board-navigation, .board-viewport-controls', {
+  gap: 2,
+});
+globalStyle('.board-session .canvas-mode', { margin: 0 });
+globalStyle('.board-session .canvas-mode select', {
+  fontFamily: 'inherit',
+  fontSize: 13,
+  fontWeight: 600,
+  borderRadius: 9,
+  padding: '5px 6px',
+  minHeight: 40,
+});
+globalStyle('.board-session [data-save-status]', { fontSize: 12, paddingInline: 6 });
+globalStyle('.board-menu > button', {
+  fontFamily: 'inherit',
+  fontSize: 13,
+  letterSpacing: 0,
+  minHeight: 40,
+  borderRadius: 8,
+});
+globalStyle('.board-command-list', {
+  borderRadius: 12,
+  boxShadow: '0 10px 30px #0003',
+  padding: 6,
+});
+globalStyle('.board-command-list > button, .board-command-list > a', {
+  minHeight: 40,
+  borderRadius: 7,
+  fontFamily: 'inherit',
+  fontSize: 14,
+});
+globalStyle('.board-command-list.command-palette', {
+  inset: '10dvh auto auto 50%',
+  transform: 'translateX(-50%)',
+  width: 'min(460px,94vw)',
+  maxHeight: '75dvh',
+  padding: 12,
+});
+globalStyle('.command-palette input', { position: 'sticky', top: 0, borderRadius: 8, zIndex: 1 });
+globalStyle('.command-palette span', { fontSize: 12, padding: 6, color: theme.muted });
+const floatingTools = {
+  position: 'absolute',
+  zIndex: 2,
+  padding: 5,
+  background: theme.panel,
+  border: `1px solid ${theme.rule}`,
+  borderRadius: 15,
+  boxShadow: '0 4px 18px #0002',
+  display: 'flex',
+  gap: 3,
+  alignItems: 'center',
+} as const;
+globalStyle('.tool-rail', {
+  ...floatingTools,
+  gridArea: 'canvas',
+  left: 12,
+  top: '50%',
+  transform: 'translateY(-50%)',
+  flexDirection: 'column',
+  maxHeight: 'calc(100% - 90px)',
+  flexWrap: 'wrap',
+  margin: 0,
+  '@media': {
+    '(max-width: 680px), (max-height: 550px)': {
+      left: 6,
+      top: 6,
+      transform: 'none',
+      flexDirection: 'row',
+      maxWidth: 'calc(100% - 12px)',
+      maxHeight: 'none',
+    },
+  },
+});
+globalStyle(
+  '.tool-rail .editor-actions, .tool-rail .editor-primary-actions, .tool-rail .rail-edit-tools',
+  { display: 'contents' },
+);
+globalStyle('.tool-rail .editor-primary-actions button:first-child', {
+  flex: 'none',
+  minWidth: 40,
+});
+globalStyle(
+  '.tool-rail[data-minimal="true"] #ask-opy, .tool-rail[data-minimal="true"] #board-open-import',
+  { display: 'none' },
+);
+globalStyle('.board-navigation', {
+  ...floatingTools,
+  bottom: 12,
+  right: 12,
+  maxWidth: 'calc(100% - 24px)',
+  '@media': {
+    '(max-width: 460px)': { right: 5, bottom: 5, maxWidth: 'calc(100% - 10px)', gap: 0 },
+  },
+});
+globalStyle('.board-canvas > [data-flow-status]', {
+  position: 'absolute',
+  left: 12,
+  bottom: 14,
+  padding: '4px 9px',
+  borderRadius: 8,
+  maxWidth: 'calc(100% - 460px)',
+  fontSize: 12,
+  pointerEvents: 'none',
+  '@media': { '(max-width: 680px)': { bottom: 108, maxWidth: '90%' } },
+});
+globalStyle('.board-navigation .board-popover-content', {
+  insetInlineStart: 'auto',
+  insetInlineEnd: 0,
+  width: 'min(420px,90vw)',
+  borderRadius: 12,
+});
+globalStyle('.board-navigation .board-overview', { width: 'min(248px,90vw)' });
+globalStyle('.tool-rail .board-popover-content', {
+  left: 'calc(100% + 8px)',
+  top: 0,
+  bottom: 'auto',
+  width: 'min(300px,85vw)',
+  maxHeight: '48dvh',
+  borderRadius: 12,
+  '@media': { '(max-width: 680px), (max-height: 550px)': { left: 0, top: 'calc(100% + 8px)' } },
+});
+globalStyle('.tool-rail .board-popover-content button', {
+  width: '100%',
+  justifyContent: 'flex-start',
+  borderRadius: 8,
+});
+globalStyle('.shared-editor .board-popover summary::before', { display: 'none' });
+const iconTargets =
+  '.board-page .preferences-entry > button, .board-title .board-identity nav :is(button,a), .board-controls button, .board-navigation button, .shared-editor .board-popover summary, .tool-rail button[aria-label], .workshop-bar button, #board-history-toggle';
+globalStyle(iconTargets, {
+  position: 'relative',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 5,
+  padding: 8,
+  minHeight: 40,
+  minWidth: 40,
+  width: 'auto',
+  borderRadius: 9,
+  border: '1px solid transparent',
+  textDecoration: 'none',
+  fontFamily: 'inherit',
+  fontSize: 13,
+  letterSpacing: 0,
+  '@media': { '(pointer: coarse)': { minHeight: 44, minWidth: 44 } },
+});
+globalStyle('.shared-editor button[hidden]', { display: 'none' });
+globalStyle(
+  '.board-controls button[aria-expanded="true"], .board-controls button[aria-pressed="true"], .shared-editor details[open] > summary, #board-overview-toggle[aria-expanded="true"]',
+  { background: theme.raised, color: theme.accent, borderColor: theme.accent },
+);
+globalStyle('.shared-editor .tool-label', { display: 'none' });
+globalStyle('.zoom-percent', {
+  fontSize: 13,
+  fontVariantNumeric: 'tabular-nums',
+  minWidth: 44,
+  textAlign: 'center',
+  '@media': { '(max-width: 490px)': { display: 'none' } },
+});
+globalStyle('.shared-editor .board-viewport-controls button:first-child::after', {
+  left: 0,
+  right: 'auto',
+});
+globalStyle('.board-page .board-controls button:first-child::after', { left: 0, right: 'auto' });
+globalStyle('.board-page .brand', { minWidth: 36, minHeight: 40, justifyContent: 'center' });
+globalStyle('.board-page .board-session', {
+  '@media': { '(max-width: 680px)': { display: 'contents' } },
+});
+globalStyle('.board-page .board-session .canvas-mode select', {
+  '@media': { '(max-width:680px)': { width: 100 } },
+});
+globalStyle('.board-page .canvas-toolbar', {
+  '@media': { '(max-width:680px)': { justifyContent: 'center', columnGap: 6 } },
+});
+globalStyle('.board-page .board-session .board-presence', {
+  '@media': { '(max-width:680px)': { order: -1 } },
+});
+globalStyle('.board-page .board-command-bar', { '@media': { '(max-width:680px)': { order: -2 } } });
+globalStyle('.board-page .board-command-bar .board-menu > button', {
+  '@media': { '(max-width:680px)': { paddingInline: 5 } },
+});
+globalStyle('.board-page .board-controls', { '@media': { '(max-width:680px)': { gap: 0 } } });
+globalStyle('.board-page .board-session [data-save-status]', {
+  '@media': { '(max-width:680px)': { paddingInline: 0 } },
+});
+
+globalStyle(`${labelled} .shared-editor .tool-label`, { display: 'inline', whiteSpace: 'nowrap' });
+globalStyle(`${labelled} .board-navigation`, { maxWidth: 'min(560px,95%)' });
+globalStyle(`${labelled} .tool-rail`, { alignItems: 'stretch' });
+globalStyle(`${labelled} .tool-rail button[aria-label]`, { justifyContent: 'flex-start' });
+globalStyle(
+  '.shared-editor :is(button,summary):has(> .tool-label):is(:hover,:focus-visible)::after',
+  {
+    content: 'attr(aria-label)',
+    position: 'absolute',
+    top: 'calc(100% + 7px)',
+    right: 0,
+    padding: '5px 9px',
+    borderRadius: 6,
+    color: theme.paper,
+    background: theme.ink,
+    font: '500 13px/1.4 system-ui',
+    whiteSpace: 'nowrap',
+    zIndex: 6,
+    pointerEvents: 'none',
+  },
+);
+globalStyle(`${labelled} .shared-editor :has(> .tool-label)::after`, { display: 'none' });
+globalStyle('.shared-editor .tool-rail :is(button,summary):has(.tool-label)::after', {
+  right: 'auto',
+  left: 'calc(100% + 8px)',
+  top: 4,
+  '@media': { '(max-width: 680px), (max-height: 550px)': { left: 0, top: '100%' } },
+});
+globalStyle('.shared-editor .board-navigation :is(button,summary):has(.tool-label)::after', {
+  top: 'auto',
+  bottom: 'calc(100% + 8px)',
+});
+globalStyle('.shared-editor :is(button,summary):focus-visible, .board-identity :focus-visible', {
+  outline: `3px solid ${theme.accent}`,
+  outlineOffset: 1,
+  zIndex: 3,
+});
+globalStyle(
+  '.shared-editor .shared-node:not(.is-selected):not(:hover):not(:focus-within) :is(.shared-node-port:not(.is-target),.zloz-ui-width-resize)',
+  {
+    '@media': { '(hover:hover) and (pointer:fine)': { opacity: 0 } },
+  },
+);
+
+const rightDock = 'body:has([data-tool-side="right"]) .shared-editor .tool-rail';
+const verticalDock = '(min-width: 681px) and (min-height: 551px)';
+globalStyle(rightDock, {
+  '@media': { [verticalDock]: { right: 12, left: 'auto', flexWrap: 'wrap-reverse' } },
+});
+globalStyle(
+  `${rightDock} .board-popover-content, ${rightDock} :is(button,summary):has(.tool-label)::after`,
+  { '@media': { [verticalDock]: { left: 'auto', right: 'calc(100% + 8px)' } } },
+);
+
+globalStyle('.board-page .board-title', { overflow: 'hidden' });
+globalStyle('.board-page .board-identity nav :focus-visible', { outlineOffset: -3 });
+globalStyle('.board-page .canvas-toolbar', {
+  '@media': { '(max-width:680px)': { paddingInline: 4, columnGap: 4 } },
+});
+globalStyle('.board-page .board-session .canvas-mode select', {
+  '@media': { '(max-width:390px)': { width: 98, paddingInline: 3 } },
+});
+globalStyle('.board-page .board-viewport-controls', {
+  '@media': { '(max-width:370px)': { gap: 0 } },
+});
+globalStyle('.shared-editor .board-navigation :is(button,summary):has(.tool-label)::after', {
+  '@media': { '(max-width:490px)': { fontSize: 12 } },
+});
+globalStyle(
+  `${labelled} .board-controls button, ${labelled} .board-navigation :is(button,summary), ${labelled} .tool-rail button[aria-label], ${labelled} .tool-rail summary`,
+  {
+    '@media': {
+      '(max-width:680px)': {
+        fontSize: 12,
+        whiteSpace: 'normal',
+        gap: 3,
+        padding: 5,
+        flexDirection: 'column',
+        textAlign: 'center',
+        lineHeight: 1.15,
+        maxWidth: 90,
+      },
+    },
+  },
+);
+globalStyle(`${labelled} .shared-editor .tool-label`, {
+  '@media': { '(max-width:680px)': { whiteSpace: 'normal', overflowWrap: 'anywhere' } },
+});
+globalStyle(`${labelled} .shared-editor .board-viewport-controls`, {
+  '@media': { '(max-width:680px)': { display: 'contents' } },
+});
+globalStyle(`${labelled} .board-navigation`, {
+  '@media': { '(max-width:680px)': { justifyContent: 'center' } },
+});
+
+const workshopPaper =
+  '.shared-editor[data-canvas-emphasis="event-storming"] .shared-node[data-workshop-role]:not([data-workshop-role="lane"])';
+for (const [role, color] of Object.entries({
+  'domain-event': '#ffb46c',
+  command: '#93ceff',
+  policy: '#d4b8ff',
+  actor: '#ffe78c',
+  'external-system': '#f9bada',
+  hotspot: '#ff918b',
+})) {
+  globalStyle(workshopPaper + '[data-workshop-role="' + role + '"]', {
+    background: color,
+    borderColor: 'rgba(25,18,12,.18)',
+  });
+}
+globalStyle(
+  workshopPaper + ' :is(.shared-node-title,.node-type,.node-name .team-icon,.workshop-hotspot)',
+  { color: '#231d23' },
+);
+globalStyle(workshopPaper + ' .shared-node-title', {
+  background: 'transparent',
+  font: '600 15px/1.2 system-ui',
+  textAlign: 'left',
+});
+globalStyle(workshopPaper + ' .node-name > span', {
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 3,
+  overflow: 'hidden',
+});
+globalStyle('.workshop-caption .node-type', {
+  display: 'block',
+  paddingLeft: 0,
+  textTransform: 'none',
+});
+globalStyle('.workshop-caption .node-type::first-letter', { textTransform: 'uppercase' });
+globalStyle(workshopPaper + '.is-selected', {
+  outline: '3px solid ' + theme.accent,
+  outlineOffset: 3,
+});
+globalStyle(workshopPaper + ' .shared-node-title:focus-visible', {
+  outline: '2px solid currentColor',
+});
+globalStyle('.workshop-bar, .capture-panel', {
+  position: 'absolute',
+  zIndex: 3,
+  background: theme.panel,
+  color: theme.ink,
+  border: '1px solid ' + theme.rule,
+  borderRadius: 14,
+  boxShadow: '0 5px 20px #0003',
+  font: '500 14px/1.4 system-ui',
+});
+globalStyle('.workshop-bar', {
+  top: 10,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 4,
+  padding: 4,
+  width: 'max-content',
+  maxWidth: '95%',
+  flexWrap: 'wrap',
+});
+globalStyle('.mapping-preview summary', { cursor: 'pointer', padding: 10, borderRadius: 9 });
+globalStyle('.mapping-preview p', {
+  position: 'absolute',
+  top: '100%',
+  marginTop: 6,
+  right: 0,
+  width: 'min(310px,85vw)',
+  background: theme.panel,
+  padding: 14,
+  border: '1px solid ' + theme.rule,
+  borderRadius: 10,
+});
+globalStyle('.capture-panel', {
+  bottom: 76,
+  right: 14,
+  padding: 16,
+  width: 'min(324px,calc(100% - 28px))',
+  display: 'grid',
+  gap: 10,
+  maxHeight: 'calc(100% - 94px)',
+  overflow: 'auto',
+});
+globalStyle('.capture-row', {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 6,
+  flexWrap: 'wrap',
+});
+globalStyle('.shared-editor :is(.capture-row,.workshop-bar) select', {
+  borderRadius: 9,
+  width: 'auto',
+  minHeight: 40,
+  font: '600 14px system-ui',
+  color: theme.ink,
+  backgroundColor: theme.raised,
+});
+globalStyle('.shared-editor .capture-row button', {
+  borderRadius: 9,
+  font: '600 14px system-ui',
+  minHeight: 42,
+});
+globalStyle('.shared-editor .capture-row button:last-child:enabled', {
+  background: theme.accent,
+  color: theme.paper,
+});
+globalStyle('.capture-panel small', { fontSize: 13, color: theme.muted });
+globalStyle('.capture-panel textarea', {
+  width: '100%',
+  minWidth: 0,
+  padding: 10,
+  resize: 'vertical',
+  borderRadius: 8,
+  background: theme.paper,
+  color: theme.ink,
+  border: '1px solid ' + theme.rule,
+  font: '500 16px/1.4 system-ui',
+});
+globalStyle('.capture-panel textarea[aria-invalid=true] ~ #capture-status', {
+  color: theme.danger,
+});
+
+globalStyle('.shared-editor .shared-node[data-workshop-role] .shared-node-title', {
+  paddingBottom: 24,
+});
+globalStyle('.workshop-caption', {
+  position: 'absolute',
+  bottom: 14,
+  left: 12,
+  right: 12,
+  pointerEvents: 'none',
+  font: '600 13px/1.2 system-ui',
+});
+
+const domainCard = '.shared-editor[data-canvas-emphasis="ddd"] .shared-node[data-ddd-role]';
+globalStyle(domainCard, {
+  borderColor: theme.controlRule,
+});
+globalStyle(domainCard + '[data-ddd-role="bounded-context"]', {
+  background: 'color-mix(in srgb, ' + theme.ddd + ' 10%, ' + theme.panel + ')',
+  border: '2px solid ' + theme.ddd,
+});
+globalStyle(domainCard + '.is-selected', {
+  outline: '3px solid ' + theme.accent,
+  outlineOffset: 3,
+});
+globalStyle('.shared-editor .shared-node[data-ddd-role] .shared-node-title', {
+  paddingBottom: 24,
+  font: '600 15px/1.2 system-ui',
+  textAlign: 'left',
+});
+globalStyle('.shared-editor .shared-node[data-ddd-role] .node-name > span', {
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 3,
+  overflow: 'hidden',
+});
+globalStyle('.shared-editor .shared-node[data-ddd-role] .workshop-caption', {
+  bottom: 8,
+  paddingTop: 5,
+  borderTop: '1px solid ' + theme.rule,
+});
+globalStyle('.shared-editor .shared-node[data-ddd-role="bounded-context"] .workshop-caption', {
+  left: 8,
+  right: 8,
+});
+globalStyle('.shared-editor .shared-node[data-ddd-role="bounded-context"] .node-type', {
+  fontSize: 11.5,
+});
+globalStyle(domainCard + ' .node-name .team-icon', { color: theme.ddd });
+globalStyle('.shared-editor .shared-group.domain-aggregate[data-flow-group]', {
+  border: '2px dashed ' + theme.ddd,
+  borderRadius: 0,
+  background: 'color-mix(in srgb, ' + theme.ddd + ' 5%, transparent)',
+});
+globalStyle('.shared-editor .domain-aggregate .shared-group-title', {
+  borderRadius: 0,
+  padding: '8px 14px',
+  maxWidth: '44%',
+  whiteSpace: 'nowrap',
+  textOverflow: 'ellipsis',
+  overflow: 'hidden',
+  font: '600 16px system-ui',
+});
+globalStyle('.domain-aggregate .aggregate-type', {
+  position: 'absolute',
+  top: 12,
+  right: 16,
+  font: '600 12px system-ui',
+  color: theme.ddd,
+  textTransform: 'uppercase',
+  letterSpacing: '.06em',
+});
+globalStyle('.shared-editor .ddd-panel', {
+  gap: 14,
+  padding: 18,
+  width: 'min(338px,calc(100% - 28px))',
+  gridTemplateColumns: 'minmax(0,1fr)',
+});
+globalStyle('.ddd-panel strong', { display: 'flex', alignItems: 'center', gap: 10, fontSize: 16 });
+globalStyle('.ddd-panel strong svg', { color: theme.ddd });
+globalStyle('.ddd-panel label', {
+  display: 'grid',
+  gap: 5,
+  color: theme.muted,
+  font: '600 13px system-ui',
+});
+globalStyle('.shared-editor .ddd-panel :is(input,select)', {
+  borderRadius: 8,
+  width: '100%',
+  minWidth: 0,
+  minHeight: 42,
+  padding: '6px 10px',
+  border: '1px solid ' + theme.controlRule,
+  background: theme.paper,
+  color: theme.ink,
+  font: '500 16px system-ui',
+});
+globalStyle('.shared-editor .ddd-panel .capture-row button[aria-disabled=true]', {
+  background: theme.raised,
+  color: theme.muted,
+  opacity: 1,
+});
+globalStyle('.shared-editor .domain-link', {
+  font: '600 12px system-ui',
+  padding: '4px 8px',
+  minHeight: 32,
+  maxWidth: 240,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+globalStyle('.shared-editor :is(.domain-link,.shared-connection)[aria-pressed="true"]', {
+  borderColor: theme.accent,
+  boxShadow: 'inset 0 0 0 1px ' + theme.accent,
+});
+globalStyle('.shared-editor :is(.domain-link,.shared-connection):focus-visible', {
+  outline: '3px solid ' + theme.accent,
+  outlineOffset: 2,
+});
+globalStyle('.shared-editor[data-canvas-emphasis="ddd"] .shared-connection', {
+  font: '500 14px/1.4 system-ui',
+  width: '100%',
+  minHeight: 40,
+  textAlign: 'left',
+});
+
+// Keep file actions in the browser's top layer, clear of the canvas and rails.
+globalStyle('.board-command-list:not(.command-palette)', {
+  width: 'min(16rem,calc(100vw - 12px))',
+  maxHeight: 'min(70dvh,calc(100dvh - 100px))',
+  top: 64,
+  left: 'clamp(6px,18vw,calc(100vw - 16.5rem))',
+  '@supports': {
+    '(top: anchor(bottom))': {
+      top: 'anchor(bottom)',
+      left: 'clamp(6px,anchor(left),calc(100vw - 16.5rem))',
+    },
+  },
+});
+// Anchor to the stable File trigger. Firefox can flip the second popover
+// above the viewport when its anchor is itself in the top layer.
+// Programmatic showPopover does not establish an implicit anchor in all browsers.
+for (const menu of ['file', 'edit', 'view', 'arrange', 'help']) {
+  globalStyle(`#board-menu-${menu}-toggle`, { anchorName: `--${menu}-trigger` });
+  globalStyle(`#board-menu-${menu}`, { positionAnchor: `--${menu}-trigger` });
+}
+globalStyle('.board-command-list.command-submenu', {
+  top: 72,
+  left: 'clamp(6px,calc(18vw + 16rem),calc(100vw - 16.5rem))',
+  '@supports': {
+    '(top: anchor(bottom))': {
+      top: 'anchor(--file-trigger bottom, 64px)',
+      left: 'clamp(6px,calc(anchor(--file-trigger left, 18vw) + 16.25rem),calc(100vw - 16.5rem))',
+    },
+  },
+});
+globalStyle('#edit-add.command-submenu', {
+  '@supports': {
+    '(top: anchor(bottom))': {
+      top: 'anchor(--edit-trigger bottom, 64px)',
+      left: 'clamp(6px,calc(anchor(--edit-trigger left, 18vw) + 16.25rem),calc(100vw - 16.5rem))',
+    },
+  },
+});
+globalStyle('.board-command-list > hr', {
+  width: '100%',
+  border: 0,
+  borderTop: '1px solid ' + theme.rule,
+  margin: '3px 0',
+});
+globalStyle('.board-command-list > button[aria-pressed=true]', {
+  color: theme.accent,
+  background: theme.raised,
+});
+globalStyle('.board-command-list > button[aria-pressed=true] > svg:last-child', {
+  marginLeft: 'auto',
+});
+globalStyle('#rail-formats.command-submenu', {
+  top: 'clamp(6px,calc(50dvh - 56px),calc(100dvh - 140px))',
+  left: 76,
+});
+globalStyle('body:has([data-tool-side="right"]) #rail-formats.command-submenu', {
+  left: 'auto',
+  right: 76,
+});
+globalStyle('.board-command-list > button.command-back', {
+  display: 'none',
+  '@media': { '(max-width:680px)': { display: 'flex' } },
+});
+globalStyle(
+  '.board-command-bar:has(:is(#file-formats,#file-exports):popover-open) #board-menu-file, .board-command-bar:has(#edit-add:popover-open) #board-menu-edit',
+  {
+    '@media': { '(max-width:680px)': { visibility: 'hidden' } },
+  },
+);
+globalStyle(
+  '.board-command-bar .command-submenu:popover-open,body:has([data-tool-side]) #rail-formats.command-submenu:popover-open',
+  {
+    '@media': {
+      '(max-width:680px)': {
+        top: 'min(100px,25dvh)',
+        left: 'max(6px,calc(50% - 8rem))',
+        right: 'auto',
+      },
+    },
+  },
+);
+globalStyle(
+  '.board-command-bar:has(#file-formats:popover-open) [popovertarget="file-formats"],.board-command-bar:has(#file-exports:popover-open) [popovertarget="file-exports"]',
+  { background: theme.raised, color: theme.accent },
+);
+globalStyle('.board-command-list > :is(button,a)', {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 10,
+  borderColor: 'transparent',
+  textDecoration: 'none',
+  color: theme.ink,
+  letterSpacing: 0,
+  fontWeight: 500,
+});
+globalStyle('.board-command-list > :is(button,a):is(:focus-visible,:hover)', {
+  background: theme.raised,
+  color: theme.accent,
+});
+globalStyle('.board-command-list > :is(button,a):focus-visible, .board-import :focus-visible', {
+  outline: '2px solid ' + theme.accent,
+  outlineOffset: -2,
+});
+globalStyle('.submenu-chevron, .command-submenu small', {
+  marginInlineStart: 'auto',
+  color: theme.muted,
+});
+globalStyle('.board-command-list .menu-hint', {
+  fontSize: 12,
+  color: theme.muted,
+  margin: '0 10px 6px',
+});
+globalStyle('.team-icon.alchemy-hat', { color: 'light-dark(#7137bf,#c497ff)' });
+globalStyle('.board-import, .board-import-content > section', { margin: 0, padding: 0 });
+globalStyle('.board-import-content > section', { border: 0 });
+globalStyle('.board-import', {
+  height: 'auto',
+  maxHeight: 'calc(100% - 12px)',
+  width: 'min(420px,calc(100% - 16px))',
+  borderRadius: 14,
+  overflow: 'hidden',
+});
+globalStyle('.board-import:has(h3,select)', { width: 'min(660px,calc(100% - 16px))' });
+globalStyle('.board-import > header h2', {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 10,
+  fontSize: 17,
+});
+globalStyle('.board-import button', {
+  font: '550 14px system-ui',
+  borderRadius: 8,
+  padding: '8px 12px',
+  minHeight: 40,
+  width: 'auto',
+});
+globalStyle('.board-import > header button', { borderColor: 'transparent', padding: 8 });
+globalStyle('.board-import-sources', {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 8,
+});
+globalStyle('.board-import-sources label', { flex: '1 1 210px', minWidth: 0 });
+globalStyle('.board-import-sources input[type=file]', {
+  padding: 4,
+  border: 0,
+  background: 'transparent',
+  width: '100%',
+});
+globalStyle('.board-import-sources input::file-selector-button', {
+  padding: '10px 12px',
+  background: theme.accent,
+  color: theme.controlInk,
+  border: 0,
+  borderRadius: 8,
+  cursor: 'pointer',
+  marginRight: 8,
+});
+globalStyle('.board-import-content p:empty', { display: 'none' });
+globalStyle('.board-import-content textarea', { minHeight: 112 });
+globalStyle('#relationship-list.board-popover-content', {
+  position: 'fixed',
+  margin: 0,
+  inset: 'auto 10px 76px auto',
+  color: theme.ink,
+  maxHeight: 'min(55dvh,440px)',
+});
+globalStyle('.shared-editor .relationship-browser:has(:popover-open) > button::after', {
+  display: 'none',
+});
+
+globalStyle('.shortcut-row', {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: 8,
+  padding: '6px 10px',
+  font: '13px/1.35 system-ui',
 });

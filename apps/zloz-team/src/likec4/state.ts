@@ -24,6 +24,7 @@ export interface State extends Props {
   readonly accepted: boolean;
   readonly epoch: number;
   readonly fileKey: number;
+  readonly fileName: string;
   readonly reading: boolean;
   readonly notice: string;
   readonly submission: 'idle' | 'sending' | 'retry';
@@ -40,6 +41,7 @@ const StateSchema = Schema.Struct({
   accepted: Schema.Boolean,
   epoch: Schema.Number,
   fileKey: Schema.Number,
+  fileName: Schema.String,
   reading: Schema.Boolean,
   notice: Schema.String,
   submission: Schema.Literals(['idle', 'sending', 'retry']),
@@ -70,6 +72,7 @@ const empty = {
   focused: null,
   accepted: false,
   reading: false,
+  fileName: '',
   notice: '',
 } as const;
 
@@ -118,7 +121,13 @@ export function transition(model: State, message: Message): Transition {
       if (!editable) return { model };
       const epoch = model.epoch + 1;
       return {
-        model: { ...model, ...empty, epoch, reading: true },
+        model: {
+          ...model,
+          ...empty,
+          epoch,
+          reading: true,
+          fileName: file instanceof File ? file.name : '',
+        },
         work: { _tag: 'ReadFile', file, epoch },
       };
     },
@@ -154,6 +163,8 @@ export function transition(model: State, message: Message): Transition {
           ? {
               ...model,
               source: text,
+              fileKey: model.fileName ? model.fileKey + 1 : model.fileKey,
+              fileName: '',
               selected: '',
               review: null,
               focused: null,

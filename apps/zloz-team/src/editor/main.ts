@@ -44,12 +44,12 @@ import {
   viewportControlActions,
 } from '@opsydyn/foldkit-zloz/effect-ui';
 import { BoardTitle } from '@opsydyn/zloz-server/src/team-contract';
-import { Effect, Option, Schema, Stream } from 'effect';
+import { Effect, Option, Predicate, Schema, Stream } from 'effect';
 import { Command, Subscription, UiSchema, type View } from 'effect/ui';
-import { Html } from 'effect/ui/html';
+import { Html, HtmlKeyboard } from 'effect/ui/html';
 
 import { teamCanvasTheme } from '../appearance/canvas';
-import { teamIcon } from '../appearance/icons';
+import { teamIcon, type TeamIcon } from '../appearance/icons';
 import { MotionPreference, motionQuery } from '../appearance/preferences';
 import { SharedBoardMotion } from '../board-motion';
 import { ahead, SharedBoardTitle } from '../board-title';
@@ -60,14 +60,19 @@ import * as Assessment from './assessment';
 import { bridgeEvent, isAuthoredGesture } from './bridge';
 import {
   boardWidths,
+  domainShortcuts,
   historyMotion,
   historyVisibility,
   surfacePointerTicks,
 } from './browser-signals';
+import { Capture, Stage, captureLines, captureProblem, designHint, restoreDraft } from './capture';
 import { view as couplingView } from './coupling/effect-ui';
 import { Message as CouplingMessage, OutMessage as CouplingOutMessage } from './coupling/message';
 import * as Coupling from './coupling/model';
 import { observe as observeCoupling, update as updateCoupling } from './coupling/update';
+import * as Ddd from './ddd';
+import { panelView as dddPanel } from './ddd-panel';
+import { routedEditor } from './ddd-routes';
 import { revealEdgeStrokes, introducedEdges } from './edge-motion';
 import * as Evolution from './evolution';
 import { view as evolutionView, type Perspective as EvolutionPerspective } from './evolution-view';
@@ -81,8 +86,9 @@ import {
 } from './feed-state';
 import { findMatches, FindTarget } from './find';
 import * as HistoryReview from './history-review';
+import { domainLabel } from './native-connections';
 import { createConnectionsView } from './native-connections';
-import { nodeShell } from './native-node-shell';
+import { nodeShell, workshopIcon } from './native-node-shell';
 import * as Opy from './opy';
 import { geometryGraph, pendingGeometryGraph } from './pending-geometry';
 import { deltaStream, liveStream, pathFor } from './protocol';
@@ -99,6 +105,8 @@ import * as SourceExport from './source-export';
 import * as Svg from './svg-export';
 import * as TeamIcons from './team-icons';
 import {
+  Direction,
+  swapNotes,
   changedHotspots,
   createWorkshopNote,
   hotspotStatus,
@@ -126,6 +134,7 @@ const Inspector = Schema.Literals([
   'journey',
 ]);
 const Rail = Schema.Literals(['tools', 'inspector']);
+const ImportOrigin = Schema.Literals(['file', 'rail', 'palette']);
 const BoardCommand = Schema.Literals(['File', 'Edit', 'View', 'Arrange', 'Help', 'History']);
 type BoardCommand = typeof BoardCommand.Type;
 const triggerId = (name: BoardCommand) =>
@@ -208,10 +217,13 @@ export const Model = Schema.Struct({
   find: Schema.NullOr(Schema.String),
   sourceExport: Schema.NullOr(SourceExport.Review),
   sourceExportRun: Schema.Number,
+  exportFromSearch: Schema.Boolean,
   importRun: Schema.Number,
   boardImport: Schema.NullOr(
     Schema.Struct({
       version: Schema.Number,
+      origin: ImportOrigin,
+      input: Schema.Literals(['file', 'paste']),
       child: DiagramImport.Model,
       notice: Schema.String,
     }),
@@ -233,6 +245,10 @@ export const Model = Schema.Struct({
   name: Schema.String,
   nameRevision: Schema.Number,
   serial: Schema.Number,
+  commandQuery: Schema.String,
+  redoEdits: Schema.Array(
+    Schema.Struct({ operationId: Schema.String, documentVersion: Schema.Number }),
+  ),
   ownEdits: Schema.Array(
     Schema.Struct({ operationId: Schema.String, documentVersion: Schema.Number }),
   ),
@@ -246,6 +262,9 @@ export const Model = Schema.Struct({
   peers: Schema.Array(Peer),
   error: Schema.String,
   emphasis: CanvasEmphasis,
+  domain: Ddd.Panel,
+  stage: Stage,
+  capture: Capture,
   workshopLink: WorkshopLink,
 });
 export type Model = Omit<typeof Model.Type, 'coupling' | 'svg'> &
@@ -295,7 +314,16 @@ export const Message = UiSchema.TaggedEnum({
   FailedPresence: { room: Room, status: Schema.Number },
   ObservedEditorInput: { event: Schema.Unknown },
   ChangedLabel: { text: Schema.String },
+  GotDddMessage: { action: Ddd.Action },
   ClickedAdd: {},
+  OpenedCapture: {},
+  ClosedCapture: {},
+  PressedCaptureEscape: {},
+  SelectedStage: { stage: Stage },
+  SelectedCaptureRole: { role: WorkshopRole },
+  ChangedCaptureText: { text: Schema.String },
+  SubmittedCapture: {},
+  ClickedNoteSwap: { id: Schema.String, direction: Direction },
   ClickedAddWorkshopNote: { noteRole: WorkshopRole },
   ClickedHotspotStatus: { id: Schema.String, expected: Schema.Number, status: WorkshopStatus },
   CompletedHotspotReveal: {},
@@ -314,6 +342,11 @@ export const Message = UiSchema.TaggedEnum({
       Schema.Struct({ id: Schema.String, expected: Schema.Number, icon: Schema.String }),
     ),
   },
+  PressedCommandShortcut: {},
+  ChangedCommandQuery: { query: Schema.String },
+  ChoseHistoryAction: { redo: Schema.Boolean, search: Schema.Boolean },
+  ClickedConfirmedDownload: { search: Schema.Boolean },
+  ClickedRedo: {},
   ClickedUndo: {},
   ClickedRetry: {},
   ClickedDiscardQueuedMove: {},
@@ -333,9 +366,11 @@ export const Message = UiSchema.TaggedEnum({
   OpenedLatestHistory: {},
   OpenedHistory: { version: Schema.Number, baseline: Schema.optional(Schema.Number) },
   ClosedHistory: {},
-  OpenedBoardImport: {},
+  OpenedBoardImport: { format: Schema.Literals(['likec4', 'alchemy']), origin: ImportOrigin },
+  NavigatedCommandList: { id: Schema.String, key: Schema.String },
   ClosedBoardImport: {},
-  ChoseBoardImportFormat: { format: Schema.Literals(['likec4', 'alchemy']) },
+  ChosePasteJson: {},
+
   GotBoardImportMessage: { run: Schema.Number, message: DiagramImport.Message },
 
   ChangedHistoryPlayback: { run: Schema.Number, event: Schema.Unknown },
@@ -346,6 +381,7 @@ export const Message = UiSchema.TaggedEnum({
   ChangedHistoryMotion: { reducedMotion: Schema.Boolean },
   ChangedHistoryVisibility: { visible: Schema.Boolean },
   ChangedBoardWidth: { compact: Schema.Boolean },
+  NavigatedRelationships: { key: Schema.String },
   ToggledBoardRail: { rail: Rail },
   FocusedBoardCommand: { name: BoardCommand },
   NavigatedBoardCommands: { name: BoardCommand },
@@ -355,7 +391,7 @@ export const Message = UiSchema.TaggedEnum({
   ClosedFind: {},
   ChangedFind: { query: Schema.String },
   ChoseFindResult: { target: Schema.Literals(FindTarget), id: Schema.String },
-  OpenedSourceExport: { kind: SourceExport.Kind },
+  OpenedSourceExport: { kind: SourceExport.Kind, search: Schema.optionalKey(Schema.Boolean) },
   ClosedSourceExport: {},
   SettledSourceExport: { run: Schema.Number, review: SourceExport.Review },
   ChangedSourceExportConsent: {
@@ -373,11 +409,11 @@ export const Message = UiSchema.TaggedEnum({
     version: Schema.Number,
     started: Schema.Boolean,
   },
-  OpenedSvg: {},
+  OpenedSvg: { search: Schema.optionalKey(Schema.Boolean) },
   ClosedSvg: {},
   LoadedSvgIcons: { run: Schema.Number, images: Schema.Record(Schema.String, Schema.String) },
   ObservedSvgReview: { request: Schema.Unknown },
-  SelectedLayoutMethod: { method: Layout.Method },
+
   ClickedLayoutPreview: { method: Schema.optional(Layout.Method) },
   DiscardedLayoutPreview: {},
   ClickedApplyLayout: { run: Schema.Number },
@@ -405,7 +441,8 @@ function scheduleAfterPaint(resume: Parameters<Parameters<typeof Effect.callback
 function focusBoardElement(selector: string, makeFocusable = false) {
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) return;
-  if (makeFocusable && !element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
+  if (makeFocusable && element.tabIndex < 0 && !element.hasAttribute('tabindex'))
+    element.setAttribute('tabindex', '-1');
   element.focus();
 }
 
@@ -455,16 +492,112 @@ const ReadHistoryMotion = Command.make(
       }),
     ),
 );
+// Opening an import disables the initiating item during the click. In Chromium
+// that can cancel its native hide action. Dismiss its root before handing off focus.
+const FocusImportSource = Command.make(
+  'FocusImportSource',
+  { args: { origin: ImportOrigin } },
+  ({ origin }) =>
+    Effect.gen(function* () {
+      yield* Effect.callback<void>(scheduleAfterPaint);
+      const source = document.querySelector<HTMLInputElement>('.board-import input[type=file]');
+      if (source) {
+        const root = { file: 'board-menu-file', rail: 'rail-formats', palette: 'board-palette' }[
+          origin
+        ];
+        document.querySelector<HTMLElement>(`#${root}:popover-open`)?.hidePopover();
+        source.focus();
+      }
+      return Message.CompletedBoardFocus();
+    }),
+);
 const FocusBoardControl = Command.make(
   'FocusBoardControl',
+  { args: { selector: Schema.String, dismiss: Schema.optionalKey(Schema.String) } },
+  ({ selector, dismiss }) =>
+    Effect.gen(function* () {
+      yield* Effect.callback<void>(scheduleAfterPaint);
+      if (dismiss && document.querySelector(selector))
+        document.querySelector<HTMLElement>(dismiss + ':popover-open')?.hidePopover();
+      focusBoardElement(selector, true);
+      return Message.CompletedBoardFocus();
+    }),
+);
+// The browser owns popover visibility and light dismissal. Keep keyboard
+// navigation inside the current layer, including when opened from the rail.
+const NavigateCommandList = Command.make(
+  'NavigateCommandList',
+  { args: { id: Schema.String, key: Schema.String } },
+  ({ id, key }) =>
+    Effect.sync(() => {
+      const panel = document.getElementById(id);
+      const current = document.activeElement;
+      if (panel && current instanceof HTMLElement) {
+        if (key === 'ArrowLeft' && panel.classList.contains('command-submenu')) {
+          panel.hidePopover();
+          document
+            .querySelector<HTMLElement>(`[popovertarget="${id}"]:not([popovertargetaction=hide])`)
+            ?.focus();
+        } else if (key === 'ArrowRight') {
+          const target =
+            current instanceof HTMLButtonElement ? current.popoverTargetElement : undefined;
+          if (target instanceof HTMLElement && target.classList.contains('command-submenu')) {
+            if (!target.matches(':popover-open')) target.showPopover({ source: current });
+            target.querySelector<HTMLElement>('button:enabled,a[href]')?.focus();
+          }
+        } else {
+          if (!panel.matches(':popover-open')) panel.showPopover({ source: current });
+          const items = Array.from(
+            panel.querySelectorAll<HTMLElement>(':scope > button:enabled,:scope > a[href]'),
+          ).filter((item) => item.getClientRects().length > 0);
+          const index = items.indexOf(current);
+          const next =
+            key === 'Home'
+              ? 0
+              : key === 'End' || (index < 0 && key === 'ArrowUp')
+                ? items.length - 1
+                : (index + (key === 'ArrowUp' ? -1 : 1)) % items.length;
+          items[next]?.focus();
+        }
+      }
+      return Message.CompletedBoardFocus();
+    }),
+);
+const FocusRelationship = Command.make(
+  'FocusRelationship',
+  { args: { key: Schema.String } },
+  ({ key }) =>
+    Effect.sync(() => {
+      const current = document.activeElement;
+      const list = current?.closest('[data-flow-connections]');
+      if (list) {
+        const items = Array.from(list.querySelectorAll<HTMLButtonElement>('button:enabled'));
+        const index = items.findIndex((item) => item === current);
+        const target =
+          key === 'Home'
+            ? 0
+            : key === 'End'
+              ? items.length - 1
+              : (index + (key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+        items[target]?.focus();
+      }
+      return Message.CompletedBoardFocus();
+    }),
+);
+const ReturnDomainFocus = Command.make(
+  'ReturnDomainFocus',
   { args: { selector: Schema.String } },
   ({ selector }) =>
-    Effect.callback<void>(scheduleAfterPaint).pipe(
-      Effect.map(() => {
+    Effect.gen(function* () {
+      yield* Effect.callback<void>(scheduleAfterPaint);
+      // A collaborator may have moved on while the room confirmed their edit.
+      if (document.activeElement === document.body) {
         focusBoardElement(selector, true);
-        return Message.CompletedBoardFocus();
-      }),
-    ),
+        if (document.activeElement === document.body)
+          focusBoardElement('#shared-diagram-surface', true);
+      }
+      return Message.CompletedBoardFocus();
+    }),
 );
 const FocusJourneyNote = Command.make(
   'FocusJourneyNote',
@@ -477,6 +610,32 @@ const FocusJourneyNote = Command.make(
       // may hand off focus too, unless the reviewer already chose another control.
       if (active === document.body || active?.id === triggerId)
         document.getElementById('journey-current-note')?.focus();
+      return Message.CompletedBoardFocus();
+    }),
+);
+const ShowPalette = Command.make('ShowPalette', { args: {} }, () =>
+  Effect.gen(function* () {
+    yield* Effect.callback<void>(scheduleAfterPaint);
+    const palette = document.getElementById('board-palette');
+    if (palette && !palette.matches(':popover-open')) palette.showPopover();
+    return Message.CompletedBoardFocus();
+  }),
+);
+// A download has no native popover action. Undo/redo can disable the
+// invoking button before the browser runs its default hide action.
+const FinishMenuAction = Command.make(
+  'FinishMenuAction',
+  { args: { origin: Schema.Literals(['file', 'edit', 'palette']) } },
+  ({ origin }) =>
+    Effect.gen(function* () {
+      yield* Effect.callback<void>(scheduleAfterPaint);
+      const id = origin === 'palette' ? 'board-palette' : 'board-menu-' + origin;
+      const panel = document.getElementById(id);
+      const active = document.activeElement;
+      if (active !== document.body && !panel?.contains(active) && !active?.closest('#file-exports'))
+        return Message.CompletedBoardFocus();
+      if (panel?.matches(':popover-open')) panel.hidePopover();
+      focusBoardElement(origin === 'palette' ? '#board-search-commands' : '#' + id + '-toggle');
       return Message.CompletedBoardFocus();
     }),
 );
@@ -770,9 +929,12 @@ export function init(raw: typeof Props.Type): Return<Model, Message> {
       session: newSession(room),
       queuedMove: null,
       moveSaveIssue: null,
-      editor: createEditor({ nodes: [], edges: [] }),
+      // Leave room for the floating navigation and tool strips when fitting the graph.
+      editor: createEditor({ nodes: [], edges: [] }, { fitViewPadding: 84 }),
       base: null,
       serial: 0,
+      commandQuery: '',
+      redoEdits: [],
       ownEdits: [],
       draft: '',
       icons: TeamIcons.initial,
@@ -783,6 +945,9 @@ export function init(raw: typeof Props.Type): Return<Model, Message> {
       reconnectDelayMs: 0,
       peers: [],
       error: '',
+      stage: 'Big Picture' as const,
+      domain: Ddd.Panel.Closed(),
+      capture: Capture.Closed(),
       workshopLink: 'plain' as const,
       emphasis: props.startingView ?? 'c4',
       assessment: Assessment.init(),
@@ -794,7 +959,7 @@ export function init(raw: typeof Props.Type): Return<Model, Message> {
       historyRun: 0,
       historyReducedMotion: true,
       historyVisible: false,
-      rails: { tools: true, inspector: true },
+      rails: { tools: true, inspector: false },
       compactBoard: false,
       drawer: null,
       activeBoardCommand: 'File',
@@ -803,6 +968,7 @@ export function init(raw: typeof Props.Type): Return<Model, Message> {
       find: null,
       sourceExport: null,
       sourceExportRun: 0,
+      exportFromSearch: false,
       importRun: 0,
       boardImport: null,
       svg: null,
@@ -843,6 +1009,10 @@ function install(model: Model, state: DiagramSession, receipt?: ZlozOperationRec
   )
     model = { ...model, emphasis: 'event-storming' };
   const undoResetVersion = state.confirmed?.undoResetVersion ?? 0;
+  let redoEdits =
+    undoResetVersion > (old.confirmed?.undoResetVersion ?? 0)
+      ? model.redoEdits.filter((entry) => entry.documentVersion > undoResetVersion)
+      : model.redoEdits;
   let ownEdits =
     undoResetVersion > (old.confirmed?.undoResetVersion ?? 0)
       ? model.ownEdits.filter((entry) => entry.documentVersion > undoResetVersion)
@@ -902,19 +1072,24 @@ function install(model: Model, state: DiagramSession, receipt?: ZlozOperationRec
     }
     // An edit can be acknowledged by a frame that already includes a recovery.
     // Preserve its known outcome, but do not offer its invalidated inverse.
-    if (acceptedVersion !== undefined && acceptedVersion > undoResetVersion)
-      ownEdits =
-        p.request.operation.type === 'Undo'
-          ? ownEdits.filter(
-              (entry) =>
-                p.request.operation.type !== 'Undo' ||
-                entry.operationId !== p.request.operation.operationId,
-            )
-          : [
-              ...ownEdits,
-              { operationId: p.request.operationId, documentVersion: acceptedVersion },
-            ].slice(-100);
+    if (acceptedVersion !== undefined && acceptedVersion > undoResetVersion) {
+      // The server retains an inverse for every accepted change, including an Undo.
+      // Redo submits that inverse through the same actor and conflict checks.
+      const entry = { operationId: p.request.operationId, documentVersion: acceptedVersion };
+      const operation = p.request.operation;
+      if (operation.type !== 'Undo') {
+        ownEdits = [...ownEdits, entry].slice(-100);
+        redoEdits = [];
+      } else if (redoEdits.at(-1)?.operationId === operation.operationId) {
+        redoEdits = redoEdits.slice(0, -1);
+        ownEdits = [...ownEdits, entry].slice(-100);
+      } else {
+        ownEdits = ownEdits.filter((edit) => edit.operationId !== operation.operationId);
+        redoEdits = [...redoEdits, entry].slice(-100);
+      }
+    }
   }
+  if (redoEdits !== model.redoEdits) model = { ...model, redoEdits };
   const before = editor(model);
   if (model.role === 'viewer' && model.queuedMove)
     model = { ...model, queuedMove: QueuedMove.Blocked({ nodes: model.queuedMove.nodes }) };
@@ -1120,6 +1295,293 @@ function revealJourneyStep(
   };
 }
 
+function sendNote(
+  model: Model,
+  role: typeof WorkshopRole.Type,
+  lines: readonly string[],
+  text: string,
+  saved: number,
+): Return<Model, Message> {
+  const document = model.session.confirmed?.document;
+  const label = lines[0];
+  if (
+    !label ||
+    !document ||
+    !isLiveConnection(model.connection) ||
+    model.emphasis !== 'event-storming' ||
+    model.role === 'viewer' ||
+    model.session.pending ||
+    model.queuedMove ||
+    editor(model).gesture.type !== 'idle' ||
+    model.historyReview
+  )
+    return {
+      model: {
+        ...model,
+        capture: Capture.Editing({
+          role,
+          text: [...lines, text].filter(Boolean).join('\n'),
+          saved,
+          notice: 'Capture paused. Review the remaining notes when the board is ready.',
+        }),
+      },
+    };
+  const step = enqueue(model, {
+    type: 'AddNode',
+    expectedVersion: document.version,
+    node: createWorkshopNote(
+      role,
+      `${model.room.generation}-node-${model.serial + 1}`,
+      document.graph.nodes,
+      label,
+    ),
+  });
+  const request = step.model.session.pending?.request;
+  if (!request) return { model };
+  return {
+    ...step,
+    model: {
+      ...step.model,
+      capture: Capture.Saving({
+        role,
+        text,
+        lines,
+        saved,
+        operationId: request.operationId,
+        continuation: 'continue',
+      }),
+    },
+  };
+}
+
+// Only advance after this exact request settles. A lost reply stays in the normal
+// retry protocol. A rejected version never silently resubmits against a peer edit.
+function advanceCapture(before: Model, step: Return<Model, Message>): Return<Model, Message> {
+  const next = step.model;
+  const capture = next.capture;
+  const request = before.session.pending?.request;
+  if (
+    capture._tag !== 'Saving' ||
+    request?.operationId !== capture.operationId ||
+    next.session.pending ||
+    request.operation.type !== 'AddNode'
+  )
+    return step;
+  if (next.ownEdits.at(-1)?.operationId !== capture.operationId)
+    return {
+      ...step,
+      model: {
+        ...next,
+        capture: restoreDraft(
+          capture,
+          capture.lines,
+          'Capture paused. Check the board before retrying these notes.',
+        ),
+      },
+    };
+  const remaining = capture.lines.slice(1);
+  const saved = capture.saved + 1;
+  const canvas = editor(next);
+  const node = request.operation.node;
+  const position = node.position;
+  const view = canvas.viewport;
+  const x = position.x * view.zoom + view.x;
+  const y = position.y * view.zoom + view.y;
+  const outside =
+    canvas.surface &&
+    (x < 55 ||
+      y < 50 ||
+      x + node.size.width * view.zoom > canvas.surface.width - 50 ||
+      y + node.size.height * view.zoom > canvas.surface.height - 110);
+  const model =
+    outside &&
+    next.emphasis === 'event-storming' &&
+    !next.historyReview &&
+    canvas.gesture.type === 'idle'
+      ? { ...next, editor: updateEditor(canvas, { type: 'NodeRevealRequested', id: node.id }) }
+      : next;
+  if (!remaining.length || capture.continuation === 'stop')
+    return {
+      ...step,
+      model: {
+        ...model,
+        capture: restoreDraft(
+          { ...capture, saved },
+          remaining,
+          remaining.length ? 'Stopped. Remaining notes are still drafts.' : '',
+        ),
+      },
+    };
+  const more = sendNote(model, capture.role, remaining, capture.text, saved);
+  return { model: more.model, commands: [...(step.commands ?? []), ...(more.commands ?? [])] };
+}
+
+const domainMessage = (action: Ddd.Action) => Message.GotDddMessage({ action });
+const domainClose = (model: Model, trigger: string): Return<Model, Message> => ({
+  model: { ...model, domain: Ddd.Panel.Closed() },
+  commands: [
+    ReturnDomainFocus.make({
+      selector:
+        trigger.startsWith('board-') || railVisible(model, 'tools') || model.focusedBoard
+          ? '#' + trigger
+          : '#shared-diagram-surface',
+    }),
+  ],
+});
+function domainUpdate(model: Model, action: Ddd.Action): Return<Model, Message> {
+  const panel = model.domain;
+  const doc = model.session.confirmed?.document;
+  const canvas = editor(model);
+  if (
+    model.emphasis !== 'ddd' ||
+    model.role === 'viewer' ||
+    model.historyReview ||
+    !doc ||
+    panel._tag === 'Saving'
+  )
+    return { model };
+  if (action._tag === 'OpenedElement' || action._tag === 'OpenedLink') {
+    const selected = canvas.selectedNodes.length === 1 ? canvas.selectedNodes[0] : undefined;
+    const group = doc.graph.nodes.find((n) => n.id === selected && Ddd.isAggregate(n));
+    const link = action._tag === 'OpenedLink';
+    const draft = link
+      ? Ddd.Draft.Link({
+          source:
+            Ddd.relationships(canvas, Ddd.link()).sources.find((c) => c.endpoint.node === selected)
+              ?.value ?? '',
+          pattern: '',
+          target: '',
+        })
+      : Ddd.Draft.Element({
+          role: action.role,
+          name: '',
+          subdomain: '',
+          parent: Ddd.canJoin(action.role) && group ? group.id : '',
+        });
+    const trigger = link
+      ? 'ddd-link'
+      : action.trigger ||
+        (action.role === 'bounded-context'
+          ? 'ddd-context'
+          : action.role === 'aggregate'
+            ? 'ddd-group'
+            : 'ddd-element');
+    const domain =
+      panel._tag === 'Editing' && panel.draft._tag === 'Element' && panel.draft.name.trim()
+        ? panel
+        : Ddd.Panel.Editing({ draft, trigger });
+    return {
+      model: withRailChange(model, {
+        ...model,
+        domain,
+        find: null,
+        drawer: model.compactBoard ? null : model.drawer,
+      }),
+      // A mounted panel takes focus immediately. Only reopening an existing
+      // draft needs a command because its first field is already mounted.
+      commands:
+        panel._tag === 'Editing'
+          ? [
+              FocusBoardControl.make({
+                selector: domain.draft._tag === 'Element' ? '#ddd-name' : '#ddd-from',
+              }),
+            ]
+          : [],
+    };
+  }
+  if (panel._tag !== 'Editing') return { model };
+  const draft = panel.draft;
+  if (action._tag === 'TypedBeforeNameFocus') {
+    if (draft._tag !== 'Element' || draft.name.length + action.character.length > 120)
+      return { model };
+    return {
+      model: {
+        ...model,
+        domain: { ...panel, draft: { ...draft, name: draft.name + action.character } },
+      },
+    };
+  }
+  if (action._tag === 'ChangedDraft')
+    return { model: { ...model, domain: { ...panel, draft: action.draft } } };
+  if (action._tag === 'PressedEscape' && draft._tag === 'Element' && draft.name.trim())
+    return { model, commands: [FocusBoardControl.make({ selector: '#ddd-close' })] };
+  if (action._tag === 'Closed' || action._tag === 'PressedEscape')
+    return domainClose(model, panel.trigger);
+  if (
+    !isLiveConnection(model.connection) ||
+    !model.room.generation ||
+    model.session.pending ||
+    model.queuedMove ||
+    canvas.gesture.type !== 'idle'
+  )
+    return { model };
+  const prefix = model.room.generation;
+  const serial = model.serial + 1;
+  let operation: ZlozGraphOperation;
+  if (draft._tag === 'Element') {
+    const result = Ddd.element(doc.graph, draft, prefix + '-node-' + serial);
+    if (result.type === 'blocked') return { model };
+    operation = { type: 'AddNode', expectedVersion: doc.version, node: result.node };
+  } else {
+    const { edge } = Ddd.relationships(canvas, draft);
+    if (!edge) return { model };
+    operation = {
+      type: 'Connect',
+      expectedVersion: doc.version,
+      edge: { ...edge, id: prefix + '-edge-' + serial },
+    };
+  }
+  const step = enqueue(model, operation);
+  const pending = step.model.session.pending;
+  return pending
+    ? {
+        ...step,
+        model: {
+          ...step.model,
+          domain: Ddd.Panel.Saving({
+            draft,
+            trigger: panel.trigger,
+            operationId: pending.request.operationId,
+          }),
+        },
+      }
+    : step;
+}
+
+function settleDomain(before: Model, step: Return<Model, Message>): Return<Model, Message> {
+  const next = step.model;
+  const panel = next.domain;
+  const request = before.session.pending?.request;
+  if (panel._tag !== 'Saving' || request?.operationId !== panel.operationId || next.session.pending)
+    return step;
+  if (next.ownEdits.at(-1)?.operationId !== request.operationId)
+    return {
+      ...step,
+      model: { ...next, domain: Ddd.Panel.Editing({ draft: panel.draft, trigger: panel.trigger }) },
+    };
+  const visible = next.emphasis === 'ddd' && !next.historyReview;
+  const canvas = editor(next);
+  const op = request.operation;
+  const node = op.type === 'AddNode' ? op.node : undefined;
+  const v = canvas.viewport;
+  const outside =
+    node &&
+    canvas.surface &&
+    (node.position.x * v.zoom + v.x < 60 ||
+      node.position.y * v.zoom + v.y < 0 ||
+      (node.position.x + node.size.width) * v.zoom + v.x > canvas.surface.width ||
+      (node.position.y + node.size.height) * v.zoom + v.y > canvas.surface.height - 68);
+  const model =
+    visible && outside && node && canvas.gesture.type === 'idle'
+      ? { ...next, editor: updateEditor(canvas, { type: 'NodeRevealRequested', id: node.id }) }
+      : next;
+  const closed = domainClose(model, panel.trigger);
+  return {
+    model: closed.model,
+    commands: [...(step.commands ?? []), ...(visible ? (closed.commands ?? []) : [])],
+  };
+}
+
 export function update(model: Model, message: Message): Return<Model, Message> {
   // Re-authentication starts a new page generation; late work cannot reopen this one.
   if (model.connection._tag === 'Denied' && message._tag !== 'SelectedCanvasEmphasis')
@@ -1134,6 +1596,11 @@ export function update(model: Model, message: Message): Return<Model, Message> {
     CompletedInspectorFocus: () => ({ model }),
     CompletedBoardFocus: () => ({ model }),
     CompletedEdgeReveal: () => ({ model }),
+    NavigatedCommandList: ({ id, key }) => ({
+      model,
+      commands: [NavigateCommandList.make({ id, key })],
+    }),
+    NavigatedRelationships: ({ key }) => ({ model, commands: [FocusRelationship.make({ key })] }),
     ChangedBoardWidth: ({ compact }) => ({
       model: withRailChange(model, {
         ...model,
@@ -1192,7 +1659,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       model: { ...model, find: '', sourceExport: null, svg: null, layout: Layout.Task.Closed() },
       commands: [FocusBoardControl.make({ selector: '#board-find-query' })],
     }),
-    OpenedSourceExport: ({ kind }) => {
+    OpenedSourceExport: ({ kind, search }) => {
       const confirmed = confirmedExportDocument(model);
       if (!confirmed) return { model };
       const run = model.sourceExportRun + 1;
@@ -1206,12 +1673,16 @@ export function update(model: Model, message: Message): Return<Model, Message> {
           find: null,
           sourceExport: review,
           sourceExportRun: run,
+          exportFromSearch: search ?? model.exportFromSearch,
           svg: null,
           layout: Layout.Task.Closed(),
         },
         commands: [
           ...(kind === 'likec4' ? [PrepareLikeC4.make({ run, document: confirmed })] : []),
-          FocusBoardControl.make({ selector: '#board-mermaid' }),
+          FocusBoardControl.make({
+            selector: '#board-mermaid',
+            dismiss: search ? '#board-palette' : '#board-menu-file',
+          }),
         ],
       };
     },
@@ -1219,10 +1690,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       model: { ...model, sourceExport: null },
       commands: [
         FocusBoardControl.make({
-          selector:
-            model.sourceExport && railVisible(model, 'tools') && confirmedExportDocument(model)
-              ? '#' + SourceExport.launcherId(model.sourceExport.kind)
-              : '#shared-diagram-surface',
+          selector: model.exportFromSearch ? '#board-search-commands' : '#board-menu-file-toggle',
         }),
       ],
     }),
@@ -1261,7 +1729,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
           : model,
       };
     },
-    OpenedSvg: () => {
+    OpenedSvg: ({ search }) => {
       const confirmed = confirmedExportDocument(model);
       if (!confirmed) return { model };
       const svgRun = model.svgRun + 1;
@@ -1270,6 +1738,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
         model: withRailChange(model, {
           ...model,
           svgRun,
+          exportFromSearch: search ?? model.exportFromSearch,
           svg: Svg.open(
             confirmed,
             model.name,
@@ -1282,7 +1751,10 @@ export function update(model: Model, message: Message): Return<Model, Message> {
           layout: Layout.Task.Closed(),
         }),
         commands: [
-          FocusBoardControl.make({ selector: '#board-svg' }),
+          FocusBoardControl.make({
+            selector: '#board-svg',
+            dismiss: search ? '#board-palette' : '#board-menu-file',
+          }),
           ...(references.length
             ? [LoadSvgIcons.make({ team: model.room.teamId, run: svgRun, references })]
             : []),
@@ -1297,10 +1769,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       model: { ...model, svg: null },
       commands: [
         FocusBoardControl.make({
-          selector:
-            railVisible(model, 'tools') && confirmedExportDocument(model)
-              ? '#board-svg-open'
-              : '#shared-diagram-surface',
+          selector: model.exportFromSearch ? '#board-search-commands' : '#board-menu-file-toggle',
         }),
       ],
     }),
@@ -1314,9 +1783,6 @@ export function update(model: Model, message: Message): Return<Model, Message> {
         ? { model: updated, commands: [DownloadSvg.make(next.payload)] }
         : { model: updated };
     },
-    SelectedLayoutMethod: ({ method }) => ({
-      model: { ...model, layoutMethod: method, layout: Layout.Task.Closed() },
-    }),
     ClickedLayoutPreview: ({ method = model.layoutMethod }) => {
       const document = session(model).confirmed?.document;
       if (!document || !supportedLayoutSelection(model, method) || model.layout._tag === 'Running')
@@ -1355,7 +1821,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       model: { ...model, layout: Layout.Task.Closed() },
       commands: [
         FocusBoardControl.make({
-          selector: railVisible(model, 'tools') ? '#board-layout-open' : '#shared-diagram-surface',
+          selector: '#board-menu-arrange-toggle',
         }),
       ],
     }),
@@ -1468,29 +1934,55 @@ export function update(model: Model, message: Message): Return<Model, Message> {
     },
     SelectedInspector: ({ inspector }) => {
       if (inspector === 'journey' && model.emphasis !== 'event-storming') return { model };
-      if (inspector === model.inspector) return { model };
-      const next = withRailChange(model, { ...model, inspector });
+      const visible = railVisible(model, 'inspector');
+      if (visible && inspector === model.inspector) return { model };
+      const next = withRailChange(model, {
+        ...model,
+        inspector,
+        focusedBoard: false,
+        ...(model.compactBoard
+          ? { drawer: 'inspector' as const }
+          : { rails: { ...model.rails, inspector: true } }),
+      });
       return inspector === 'selection' && model.assessment.status === 'editing'
         ? { model: next, commands: [FocusAssessmentInspector.make({})] }
-        : { model: next };
+        : visible
+          ? { model: next }
+          : { model: next, commands: [FocusBoardControl.make({ selector: '#board-inspector' })] };
     },
     SelectedEvolutionVersion: ({ value }) => ({
       model: { ...model, evolution: Evolution.inspect(model.evolution, value) },
     }),
-    OpenedBoardImport: () => {
+    OpenedBoardImport: ({ format, origin }) => {
       const document = confirmedExportDocument(model);
-      if (!document || !canOpenBoardImport(model)) return { model };
+      if (!document || model.boardImport || !canOpenBoardImport(model)) return { model };
       return {
         model: {
           ...model,
           importRun: model.importRun + 1,
           boardImport: {
             version: document.version,
-            child: importChild(model, 'likec4'),
+            origin,
+            input: 'file' as const,
+            child: importChild(model, format),
             notice: '',
           },
         },
-        commands: [FocusBoardControl.make({ selector: '#board-import-format' })],
+        commands: [FocusImportSource.make({ origin })],
+      };
+    },
+    ChosePasteJson: () => {
+      const preview = model.boardImport;
+      if (
+        !preview ||
+        preview.child.format !== 'alchemy' ||
+        preview.child.reading ||
+        preview.child.review
+      )
+        return { model };
+      return {
+        model: { ...model, boardImport: { ...preview, input: 'paste' as const } },
+        commands: [FocusBoardControl.make({ selector: '.board-import textarea' })],
       };
     },
     ClosedBoardImport: () => ({
@@ -1498,23 +1990,16 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       commands: [
         FocusBoardControl.make({
           selector:
-            canOpenBoardImport(model) && railVisible(model, 'tools')
-              ? '#board-open-import'
-              : '#board-menu-file-toggle',
+            model.boardImport?.origin === 'palette'
+              ? '#board-search-commands'
+              : model.boardImport?.origin === 'rail' &&
+                  canOpenBoardImport(model) &&
+                  railVisible(model, 'tools')
+                ? '#board-open-import'
+                : '#board-menu-file-toggle',
         }),
       ],
     }),
-    ChoseBoardImportFormat: ({ format }) => {
-      if (!model.boardImport || (model.boardImport.child.format ?? 'likec4') === format)
-        return { model };
-      return {
-        model: {
-          ...model,
-          importRun: model.importRun + 1,
-          boardImport: { ...model.boardImport, child: importChild(model, format), notice: '' },
-        },
-      };
-    },
     GotBoardImportMessage: ({ run, message: childMessage }) => {
       const preview = model.boardImport;
       if (!preview || run !== model.importRun) return { model };
@@ -1550,7 +2035,15 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       }
       const result = DiagramImport.update(preview.child, childMessage);
       return {
-        model: { ...model, boardImport: { ...preview, child: result.model, notice: '' } },
+        model: {
+          ...model,
+          boardImport: {
+            ...preview,
+            input: childMessage._tag === 'CancelledPreview' ? ('file' as const) : preview.input,
+            child: result.model,
+            notice: '',
+          },
+        },
         commands:
           result.commands?.map((command) =>
             Command.map(command, (message) => Message.GotBoardImportMessage({ run, message })),
@@ -2002,6 +2495,94 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       };
     },
     ChangedLabel: ({ text }) => ({ model: { ...model, draft: text } }),
+    SelectedStage: ({ stage }) => ({
+      model: {
+        ...model,
+        stage,
+        workshopLink: stage === 'Big Picture' ? ('plain' as const) : model.workshopLink,
+      },
+    }),
+    OpenedCapture: () =>
+      model.emphasis !== 'event-storming' || model.role === 'viewer'
+        ? { model }
+        : {
+            model: {
+              ...model,
+              find: null,
+              capture:
+                model.capture._tag === 'Closed'
+                  ? Capture.Editing({ role: 'domain-event', text: '', notice: '', saved: 0 })
+                  : model.capture,
+            },
+            commands: [FocusBoardControl.make({ selector: '#capture-text' })],
+          },
+    PressedCaptureEscape: () =>
+      model.capture._tag === 'Editing' && model.capture.text.trim()
+        ? { model, commands: [FocusBoardControl.make({ selector: '#capture-close' })] }
+        : update(model, Message.ClosedCapture()),
+    ClosedCapture: () =>
+      model.capture._tag === 'Saving'
+        ? {
+            model: {
+              ...model,
+              capture: Capture.Saving({ ...model.capture, continuation: 'stop' }),
+            },
+          }
+        : {
+            model: { ...model, capture: Capture.Closed() },
+            commands: [
+              FocusBoardControl.make({
+                selector:
+                  railVisible(model, 'tools') || model.focusedBoard
+                    ? '#capture-open'
+                    : '#shared-diagram-surface',
+              }),
+            ],
+          },
+    SelectedCaptureRole: ({ role }) =>
+      model.capture._tag === 'Editing'
+        ? { model: { ...model, capture: { ...model.capture, role } } }
+        : { model },
+    ChangedCaptureText: ({ text }) =>
+      model.capture._tag === 'Closed'
+        ? { model }
+        : { model: { ...model, capture: { ...model.capture, text } } },
+    SubmittedCapture: () => {
+      const capture = model.capture;
+      if (
+        capture._tag === 'Closed' ||
+        model.role === 'viewer' ||
+        model.emphasis !== 'event-storming' ||
+        captureProblem(capture.text)
+      )
+        return { model };
+      const lines = captureLines(capture.text);
+      if (!lines.length) return { model };
+      if (capture._tag === 'Saving') {
+        if (capture.continuation === 'stop' || capture.lines.length + lines.length > 50)
+          return { model };
+        return {
+          model: {
+            ...model,
+            capture: { ...capture, lines: [...capture.lines, ...lines], text: '' },
+          },
+        };
+      }
+      return sendNote(model, capture.role, lines, '', capture.saved);
+    },
+    ClickedNoteSwap: ({ id, direction }) => {
+      const doc = model.session.confirmed?.document;
+      if (
+        !doc ||
+        editor(model).selectedNodes.length !== 1 ||
+        editor(model).selectedNodes[0] !== id ||
+        model.emphasis !== 'event-storming' ||
+        editor(model).gesture.type !== 'idle'
+      )
+        return { model };
+      const operation = swapNotes(doc, id, direction);
+      return Option.isSome(operation) ? enqueue(model, operation.value) : { model };
+    },
     ClickedAddWorkshopNote: ({ noteRole }) =>
       model.emphasis === 'event-storming'
         ? enqueue(model, {
@@ -2028,6 +2609,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
         : { model };
     },
     CompletedHotspotReveal: () => ({ model }),
+    GotDddMessage: ({ action }) => domainUpdate(model, action),
     ClickedAdd: () =>
       enqueue(model, {
         type: 'AddNode',
@@ -2060,6 +2642,29 @@ export function update(model: Model, message: Message): Return<Model, Message> {
         nodeIds: editor(model).selectedNodes,
         edgeIds: editor(model).selectedEdges,
       }),
+    PressedCommandShortcut: () => ({
+      model: { ...model, commandQuery: '' },
+      commands: [ShowPalette.make({})],
+    }),
+    ChangedCommandQuery: ({ query }) => ({ model: { ...model, commandQuery: query } }),
+    ChoseHistoryAction: ({ redo, search }) => {
+      const result = update(model, redo ? Message.ClickedRedo() : Message.ClickedUndo());
+      return {
+        ...result,
+        commands: [
+          ...(result.commands ?? []),
+          FinishMenuAction.make({ origin: search ? 'palette' : 'edit' }),
+        ],
+      };
+    },
+    ClickedConfirmedDownload: ({ search }) => ({
+      model,
+      commands: [FinishMenuAction.make({ origin: search ? 'palette' : 'file' })],
+    }),
+    ClickedRedo: () => {
+      const operationId = model.redoEdits.at(-1)?.operationId;
+      return operationId ? enqueue(model, { type: 'Undo', operationId }) : { model };
+    },
     ClickedUndo: () => {
       const operationId = model.ownEdits.at(-1)?.operationId;
       return operationId ? enqueue(model, { type: 'Undo', operationId }) : { model };
@@ -2119,6 +2724,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
     ObservedEditorInput: ({ event: raw }) => {
       // SAFETY: only zlozView's typed onEvent callback constructs this message.
       const event = raw as EditorEvent;
+      if (event.type === 'RedoPressed') return update(model, Message.ClickedRedo());
       if (event.type === 'UndoPressed') return update(model, Message.ClickedUndo());
       if (event.type === 'NodeMeasured') return { model };
       if (event.type === 'SurfaceMeasured') {
@@ -2233,7 +2839,11 @@ export function update(model: Model, message: Message): Return<Model, Message> {
       return { model: next };
     },
   });
-  return scheduleEdgeReveal(model, message, flushQueuedMove(step));
+  return scheduleEdgeReveal(
+    model,
+    message,
+    settleDomain(model, advanceCapture(model, flushQueuedMove(step))),
+  );
 }
 
 function scheduleEdgeReveal(
@@ -2365,6 +2975,10 @@ function hasUncommittedEdit(model: Model): boolean {
     (node) => node.id === editor(model).selectedNodes[0],
   );
   return (
+    (model.domain._tag === 'Editing' &&
+      model.domain.draft._tag === 'Element' &&
+      model.domain.draft.name.trim() !== '') ||
+    (model.capture._tag !== 'Closed' && model.capture.text.trim() !== '') ||
     session(model).pending !== null ||
     (model.opy.pending !== null && model.connection._tag !== 'Denied') ||
     model.queuedMove !== null ||
@@ -2477,6 +3091,17 @@ function assessmentPanel(
     Message.GotAssessmentMessage({ room, message }),
   );
 }
+function tool(h: Html.H<Message>, icon: TeamIcon, label: string) {
+  return [teamIcon(h, icon), h.span.class('tool-label').children(label)] as const;
+}
+
+function relationshipTrigger(h: Html.H<Message>, _key: 'relationship-trigger') {
+  return h.button
+    .attrs({ type: 'button', popovertarget: 'relationship-list' })
+    .attr('aria-label', 'Browse relationships')
+    .children(...tool(h, 'path', 'Browse relationships'));
+}
+
 function overviewToggleView(
   h: Html.H<Message>,
   _key: 'overview-toggle',
@@ -2490,7 +3115,8 @@ function overviewToggleView(
     .attr('aria-controls', 'board-overview')
     .attr('aria-expanded', open ? 'true' : 'false')
     .on('click', Message.ToggledOverview())
-    .children('Overview');
+    .attr('aria-label', 'Overview')
+    .children(...tool(h, 'map-trifold', 'Overview'));
 }
 
 const infrastructureSource = Schema.decodeUnknownOption(
@@ -2533,7 +3159,55 @@ function cameraButton(
 ) {
   const event: EditorEvent =
     type === 'Zoomed' ? { type, point: { x: x ?? 0, y: y ?? 0 }, factor: factor ?? 1 } : { type };
-  return viewportControl(h, { label, disabled, event }, canvasEvent).children(label);
+  const icon: TeamIcon =
+    type === 'Zoomed'
+      ? (factor ?? 1) > 1
+        ? 'plus'
+        : 'minus'
+      : type === 'FitViewClicked'
+        ? 'arrows-out'
+        : type === 'FitSelectionClicked'
+          ? 'selection'
+          : 'arrow-u-up-left';
+  return viewportControl(h, { label, disabled, event }, canvasEvent)
+    .attr('aria-label', label)
+    .children(...tool(h, icon, label));
+}
+
+function domainTools(h: Html.H<Message>, disabled: boolean) {
+  const button = (id: string, icon: TeamIcon, label: string, action: Ddd.Action) =>
+    h.button
+      .id(id)
+      .attr('type', 'button')
+      .attr('aria-label', label)
+      .attr(
+        'aria-keyshortcuts',
+        id === 'ddd-context' ? 'Control+Shift+Enter Meta+Shift+Enter' : undefined,
+      )
+      .disabled(disabled)
+      .on('click', domainMessage(action))
+      .children(...tool(h, icon, label));
+  return [
+    button(
+      'ddd-context',
+      'bounding-box',
+      'Add Bounded Context',
+      Ddd.Action.OpenedElement({ role: 'bounded-context' }),
+    ),
+    button(
+      'ddd-group',
+      'package',
+      'Add Aggregate',
+      Ddd.Action.OpenedElement({ role: 'aggregate' }),
+    ),
+    button(
+      'ddd-element',
+      'hexagon',
+      'Add tactical element',
+      Ddd.Action.OpenedElement({ role: 'aggregate-root' }),
+    ),
+    button('ddd-link', 'link', 'Connect DDD elements', Ddd.Action.OpenedLink()),
+  ];
 }
 
 function addNodeButton(h: Html.H<Message>, _key: 'add-node', disabled: boolean) {
@@ -2541,7 +3215,8 @@ function addNodeButton(h: Html.H<Message>, _key: 'add-node', disabled: boolean) 
     .attr('type', 'button')
     .disabled(disabled)
     .on('click', Message.ClickedAdd())
-    .children(teamIcon(h, 'plus'), h.span.children('Add node'));
+    .attr('aria-label', 'Add node')
+    .children(...tool(h, 'plus', 'Add node'));
 }
 
 function canvasView(
@@ -2559,7 +3234,7 @@ function canvasView(
   const onEvent = canvasEvent;
   const canShowOverview =
     overview !== null && Boolean(state.surface) && state.graph.nodes.length > 0;
-  const editor = { ...state, readOnly: disabled };
+  const editor = routedEditor({ ...state, readOnly: disabled });
   const controls = viewportControlActions(editor);
   const minimap =
     overview === true && canShowOverview
@@ -2579,6 +3254,7 @@ function canvasView(
   );
   return h.div.class('board-canvas').children(
     graphSurface(h, editor, {
+      contextMapPresentation: true,
       id: 'shared-diagram',
       label: 'Shared team diagram',
       descriptionId: 'shared-diagram-help',
@@ -2589,7 +3265,7 @@ function canvasView(
       viewportCulling: true,
       resizeHandles: true,
       reconnect: true,
-      edgeEditing: { onEdit: onEvent },
+      edgeEditing: { onEdit: onEvent, renderLabel: domainLabel<Message>(connections, onEvent) },
       policy: {
         canResizeNode: (node) =>
           geometrySaving
@@ -2612,10 +3288,19 @@ function canvasView(
           failedIconAssets.includes(node.icon ?? ''),
           failedIcon,
         ),
-      renderGroupShell: () => ({
-        className: 'shared-group',
-        title: { className: 'shared-group-title' },
-      }),
+      renderGroupShell: ({ node }) =>
+        Ddd.isAggregate(node)
+          ? {
+              className: 'shared-group domain-aggregate',
+              // The SDK's filled SVG would mask connections to members.
+              outline: false,
+              title: { className: 'shared-group-title', description: 'Aggregate' },
+              body: h.span.class('aggregate-type').children('Aggregate'),
+            }
+          : {
+              className: 'shared-group',
+              title: { className: 'shared-group-title' },
+            },
       renderWorldOverlay: (_nodes, builder) =>
         builder.div.children(
           ...layoutGhosts(builder, state, layoutPreview),
@@ -2651,14 +3336,21 @@ function canvasView(
         .class('board-viewport-controls')
         .children(
           ...[
-            controls.zoomIn,
             controls.zoomOut,
+            controls.zoomIn,
             controls.fitView,
             controls.fitSelection,
             controls.previousView,
           ].flatMap(({ label, disabled, event }) =>
             event.type === 'Zoomed'
               ? [
+                  ...(event.factor > 1
+                    ? [
+                        h.span
+                          .class('zoom-percent')
+                          .children(Math.round(editor.viewport.zoom * 100) + '%'),
+                      ]
+                    : []),
                   h.lazy(
                     cameraButton,
                     label,
@@ -2682,16 +3374,32 @@ function canvasView(
         .class('board-popover-content', 'board-overview')
         .attr('hidden', minimap == null ? '' : undefined)
         .children(minimap),
+      h.div.class('relationship-browser').children(
+        h.lazy(relationshipTrigger, 'relationship-trigger'),
+        h.div
+          .id('relationship-list')
+          .attrs({ popover: 'auto', role: 'group', 'aria-label': 'Relationships', tabindex: '-1' })
+          .class('board-popover-content')
+          .on(
+            'keydown',
+            ({ key }) =>
+              ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)
+                ? Message.NavigatedRelationships({ key })
+                : undefined,
+            { preventDefault: true },
+          )
+          .children(
+            connections.entries.length
+              ? sharedConnections(connections, h)
+              : h.p.children('No relationships yet.'),
+          ),
+      ),
       h.details
         .class('board-popover')
         .children(
-          h.summary.children('Browse relationships'),
-          h.div.class('board-popover-content').children(sharedConnections(connections, h)),
-        ),
-      h.details
-        .class('board-popover')
-        .children(
-          h.summary.children('Canvas help'),
+          h.summary
+            .attr('aria-label', 'Canvas help')
+            .children(...tool(h, 'question', 'Canvas help')),
           h.div
             .id('shared-diagram-help')
             .class('board-popover-content')
@@ -2702,34 +3410,6 @@ function canvasView(
       h.a.class('board-skip').attr('href', '#shared-diagram-surface').children('Skip to canvas'),
     ),
     h.p.attr('role', 'status').attr('data-flow-status', '').children(status.defaultText),
-  );
-}
-
-function layoutLauncherView(h: Html.H<Message>, method: Layout.Method, enabled: boolean) {
-  return h.div.children(
-    h.label.class('canvas-mode').children(
-      'Layout action',
-      h.select
-        .value(method)
-        .on('change', ({ value }) =>
-          Message.SelectedLayoutMethod({
-            method: Schema.is(Layout.Method)(value) ? value : method,
-          }),
-        )
-        .children(
-          Layout.Method.literals.map((value) =>
-            h.option.attr('value', value).children(Layout.methods[value].label),
-          ),
-        ),
-    ),
-    h.button
-      .id('board-layout-open')
-      .class('layout-launcher')
-      .attr('type', 'button')
-      .attr('title', `Select at least ${Layout.methods[method].minimum} sibling nodes or groups`)
-      .disabled(!enabled)
-      .on('click', Message.ClickedLayoutPreview({ method }))
-      .children('Preview selection layout'),
   );
 }
 
@@ -2790,26 +3470,6 @@ function sourceExportPanelView(
     accept: (accepted) => Message.ChangedSourceExportConsent({ kind, version, accepted }),
     download: (format) => Message.ClickedSourceDownload({ kind, version, format }),
   });
-}
-
-function sourceExportLauncherView(h: Html.H<Message>, kind: SourceExport.Kind, available: boolean) {
-  return h.button
-    .id(SourceExport.launcherId(kind))
-    .class('mermaid-launcher')
-    .attr('type', 'button')
-    .disabled(!available)
-    .on('click', Message.OpenedSourceExport({ kind }))
-    .children(`Export ${SourceExport.label(kind)}`);
-}
-
-function svgLauncherView(h: Html.H<Message>, _key: 'svg-launcher', available: boolean) {
-  return h.button
-    .id('board-svg-open')
-    .class('svg-launcher')
-    .attr('type', 'button')
-    .disabled(!available)
-    .on('click', Message.OpenedSvg())
-    .children('Export SVG');
 }
 
 function workshopJourneyPanel(h: Html.H<Message>, graph: ZlozGraph, cursor: Model['journey']) {
@@ -2893,13 +3553,144 @@ function svgPanelView(h: Html.H<Message>, review: Svg.Review, availability: Svg.
               availability === 'newer'
                 ? builder.button
                     .attr('type', 'button')
-                    .on('click', Message.OpenedSvg())
+                    .on('click', Message.OpenedSvg({}))
                     .children('Review latest version')
                 : null,
               download,
             ),
         ],
       }),
+    );
+}
+
+// A native disabled button drops focus as soon as the save starts. Keep its
+// identity and focus, but suppress activation and skip it when tabbing in.
+function editTool(h: Html.H<Message>, label: string, icon: TeamIcon, action: Message | undefined) {
+  return h.button
+    .attr('type', 'button')
+    .attr('aria-label', label)
+    .attr('aria-disabled', action ? undefined : 'true')
+    .attr('tabindex', action ? undefined : '-1')
+    .on('click', () => action)
+    .children(...tool(h, icon, label));
+}
+
+function workshopBar(h: Html.H<Message>, model: Model, disabled: boolean) {
+  const doc = model.session.confirmed?.document;
+  const selection = editor(model).selectedNodes;
+  const id = selection.length === 1 ? selection[0] : undefined;
+  const note = doc?.graph.nodes.find((n) => n.id === id);
+  return h.div.class('workshop-bar').children(
+    h.select
+      .attr('aria-label', 'Workshop stage')
+      .attr('title', 'Workshop stage · only you')
+      .value(model.stage)
+      .on('change', ({ value }) =>
+        Message.SelectedStage({ stage: Schema.is(Stage)(value) ? value : model.stage }),
+      )
+      .children(Stage.literals.map((stage) => h.option.attr('value', stage).children(stage))),
+    ...(id &&
+    doc &&
+    note?.architecture?.family === 'event-storming' &&
+    note.kind !== 'group' &&
+    model.role !== 'viewer'
+      ? Direction.literals.map((direction) => {
+          const label = 'Move ' + direction;
+          return editTool(
+            h,
+            label,
+            direction === 'earlier' ? 'arrow-left' : 'arrow-right',
+            disabled || Option.isNone(swapNotes(doc, id, direction))
+              ? undefined
+              : Message.ClickedNoteSwap({ id, direction }),
+          );
+        })
+      : []),
+    ...(model.stage === 'Software Design' && doc
+      ? [h.lazy(mappingPreview, doc.graph, id ?? '')]
+      : []),
+  );
+}
+function mappingPreview(h: Html.H<Message>, graph: ZlozGraph, id: string) {
+  return h.details
+    .class('mapping-preview')
+    .children(h.summary.children('DDD preview'), h.p.children(designHint(graph, id)));
+}
+
+function captureView(
+  h: Html.H<Message>,
+  capture: Exclude<Capture, { _tag: 'Closed' }>,
+  stage: Stage,
+) {
+  const lines = captureLines(capture.text);
+  const saving = capture._tag === 'Saving';
+  const waiting = saving ? capture.lines.length : 0;
+  const stopping = saving && capture.continuation === 'stop';
+  const problem =
+    captureProblem(capture.text) ||
+    (waiting + lines.length > 50 ? 'Wait for queued notes to save or shorten this list.' : '');
+  const notice = saving ? (stopping ? 'Stopping…' : waiting + ' pending') : capture.notice;
+  return h.section
+    .class('capture-panel')
+    .attr('aria-label', 'Rapid capture')
+    .children(
+      h.div.class('capture-row').children(
+        h.strong.children('Rapid capture'),
+        h.select
+          .attr('aria-label', 'Note type')
+          .disabled(saving)
+          .value(capture.role)
+          .on('change', ({ value }) =>
+            Message.SelectedCaptureRole({
+              role: Schema.is(WorkshopRole)(value) ? value : capture.role,
+            }),
+          )
+          .children(
+            workshopNotes
+              .filter(({ role }, i) => stage !== 'Big Picture' || i < 2 || role === capture.role)
+              .map(({ role, label }) => h.option.attr('value', role).children(label.slice(4))),
+          ),
+      ),
+      h.textarea
+        .id('capture-text')
+        .attr('aria-label', 'Note titles')
+        .attr('aria-describedby', 'capture-help capture-status')
+        .attr('aria-invalid', problem ? 'true' : 'false')
+        .attr('rows', '3')
+        .attr(
+          'placeholder',
+          capture.role === 'domain-event' ? 'Order placed' : 'One title per line',
+        )
+        .value(capture.text)
+        .on('input', ({ value }) => Message.ChangedCaptureText({ text: value }))
+        .on(
+          'keydown',
+          HtmlKeyboard.shortcuts([
+            { key: 'Enter', shift: false, whileTyping: true, message: Message.SubmittedCapture() },
+            { key: 'Escape', whileTyping: true, message: Message.PressedCaptureEscape() },
+          ]),
+          { preventDefault: true },
+        ),
+      h.small
+        .id('capture-help')
+        .children('Enter to add · Shift + Enter for a new line. Paste one title per line.'),
+      h.small
+        .id('capture-status')
+        .attr('role', 'status')
+        .children([capture.saved + ' saved', notice, problem].filter(Boolean).join(' · ')),
+      h.div.class('capture-row').children(
+        h.button
+          .attr('type', 'button')
+          .id('capture-close')
+          .disabled(stopping)
+          .on('click', Message.ClosedCapture())
+          .children(saving ? 'Stop after this note' : lines.length ? 'Discard draft' : 'Done'),
+        h.button
+          .attr('type', 'button')
+          .disabled(stopping || !!problem || !lines.length)
+          .on('click', Message.SubmittedCapture())
+          .children(lines.length > 1 ? 'Add ' + lines.length + ' notes' : 'Add note'),
+      ),
     );
 }
 
@@ -2910,6 +3701,11 @@ function commandBarView(
   role: Model['role'],
   importAvailable: boolean,
   exportAvailable: boolean,
+  query: string,
+  redoAvailable: boolean,
+  editability: 'editable' | 'locked',
+  emphasis: typeof CanvasEmphasis.Type,
+  opy: boolean,
   undoAvailable: boolean,
   deleteAvailable: boolean,
   layoutSelection: number,
@@ -2932,6 +3728,8 @@ function commandBarView(
       .on(
         'keydown',
         ({ key }) => {
+          if (name !== 'History' && (key === 'ArrowDown' || key === 'ArrowUp'))
+            return Message.NavigatedCommandList({ id: 'board-menu-' + name.toLowerCase(), key });
           if (key !== 'ArrowLeft' && key !== 'ArrowRight') return undefined;
           const offset = key === 'ArrowRight' ? 1 : -1;
           const index = (commands.indexOf(name) + offset + commands.length) % commands.length;
@@ -2939,94 +3737,395 @@ function commandBarView(
         },
         { preventDefault: true },
       );
-  const menu = (name: BoardCommand, contents: (id: string) => readonly View.Input<Message>[]) => {
-    const id = `board-menu-${name.toLowerCase()}`;
-    return h.div.class('board-menu').children(
-      trigger(name).attr('popovertarget', id).children(name),
-      h.div
-        .id(id)
-        .attr('popover', 'auto')
-        .class('board-command-list')
-        .attr('aria-label', name)
-        .attr('role', 'group')
-        .children(...contents(id)),
-    );
-  };
-  const action = (id: string, label: string, message: Message, enabled = true) =>
+  const list = (id: string, name: string, sub = false) =>
+    h.div
+      .id(id)
+      .attrs({ popover: 'auto', role: 'group', 'aria-label': name, tabindex: '-1' })
+      .class('board-command-list', ...(sub ? ['command-submenu'] : []))
+      .on(
+        'keydown',
+        ({ key }) =>
+          ['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowRight', 'ArrowLeft'].includes(key)
+            ? Message.NavigatedCommandList({ id, key })
+            : undefined,
+        { preventDefault: true },
+      );
+  const branch = (id: string, label: string, icon: TeamIcon, enabled: boolean) =>
     h.button
       .attr('type', 'button')
-      .disabled(!enabled || accessEnded)
       .attr('popovertarget', id)
-      .attr('popovertargetaction', 'hide')
-      .on('click', message)
-      .children(label);
-
+      .disabled(!enabled || accessEnded)
+      .children(
+        teamIcon(h, icon),
+        label,
+        h.span.class('submenu-chevron').children(teamIcon(h, 'caret-right', 16)),
+      );
+  const menu = (name: BoardCommand, contents: (id: string) => readonly View.Input<Message>[]) => {
+    const id = `board-menu-${name.toLowerCase()}`;
+    return h.div
+      .class('board-menu')
+      .children(
+        trigger(name).attr('popovertarget', id).children(name),
+        list(id, name).children(...contents(id)),
+      );
+  };
+  const canEdit = editability === 'editable';
+  // Generate palette entries from the same actions as the menus so role and availability checks agree.
+  const matches = (label: string) => label.toLowerCase().includes(query.trim().toLowerCase());
+  const paletteId = 'board-palette';
+  const choices: View.Input<Message>[] = [];
+  const action = (
+    id: string,
+    label: string,
+    message: Message | ((search: boolean) => Message),
+    enabled = true,
+    icon?: TeamIcon,
+    short = label,
+    first = false,
+    pressed?: boolean,
+  ) => {
+    const button = (target: string) =>
+      h.button
+        .attr('type', 'button')
+        .disabled(!enabled || accessEnded)
+        .attr('popovertarget', target)
+        .attr('popovertargetaction', 'hide')
+        .attr('autofocus', first && target !== paletteId ? '' : undefined)
+        .attr('aria-label', short === label ? undefined : label)
+        .attr('aria-pressed', pressed === undefined ? undefined : pressed ? 'true' : 'false')
+        .on('click', Predicate.isFunction(message) ? message(target === paletteId) : message)
+        .children(
+          ...(icon ? [teamIcon(h, icon)] : []),
+          target === paletteId ? label : short,
+          ...(pressed ? [teamIcon(h, 'check', 16)] : []),
+        );
+    if (matches(label)) choices.push(button(paletteId));
+    return button(id);
+  };
+  const link = (href: string, label: string, icon: TeamIcon) => {
+    const item = (search: boolean) => {
+      const anchor = h.a.attr('href', href);
+      return (
+        href === exportUrl
+          ? anchor.on('click', Message.ClickedConfirmedDownload({ search }))
+          : anchor
+      ).children(teamIcon(h, icon), label);
+    };
+    if (matches(label)) choices.push(item(true));
+    return item(false);
+  };
+  const backToMenu = (id: string) =>
+    h.button
+      .class('command-back')
+      .attr('type', 'button')
+      .on('click', Message.NavigatedCommandList({ id, key: 'ArrowLeft' }))
+      .children(teamIcon(h, 'arrow-left'), id === 'edit-add' ? 'Back to Edit' : 'Back to File');
+  const importList = (origin: 'file' | 'rail') => {
+    const rail = origin === 'rail';
+    const id = rail ? 'rail-formats' : 'file-formats';
+    return list(id, 'Import format', true).children(
+      ...(['alchemy', 'likec4'] as const).map((format) => {
+        const name = format === 'alchemy' ? 'Alchemy' : 'LikeC4';
+        const label = 'Import ' + name + ' JSON…';
+        const item = (target: string, from: typeof ImportOrigin.Type) =>
+          h.button
+            .attr('type', 'button')
+            .attrs({
+              popovertarget: target,
+              popovertargetaction: 'hide',
+              autofocus: format === 'alchemy' && from !== 'palette' ? '' : undefined,
+            })
+            .disabled(!importAvailable || accessEnded)
+            .on('click', Message.OpenedBoardImport({ origin: from, format }))
+            .children(
+              teamIcon(h, format === 'alchemy' ? 'alchemy' : 'stack'),
+              from === 'palette' ? label : name + ' ',
+              ...(from === 'palette' ? [] : [h.small.children('JSON')]),
+            );
+        if (!rail && matches(label)) choices.push(item(paletteId, 'palette'));
+        return item(rail ? id : 'board-menu-file', origin);
+      }),
+      ...(!rail ? [backToMenu(id)] : []),
+    );
+  };
+  const palette = () =>
+    h.div
+      .id(paletteId)
+      .class('board-command-list', 'command-palette')
+      .attrs({ popover: 'auto', role: 'search', 'aria-label': 'Board actions' })
+      .children(
+        h.input
+          .attrs({
+            type: 'text',
+            role: 'searchbox',
+            'aria-label': 'Search commands',
+            placeholder: 'Search commands…',
+            autofocus: '',
+          })
+          .value(query)
+          .on('input', ({ value }) => Message.ChangedCommandQuery({ query: value })),
+        h.span
+          .attr('role', 'status')
+          .children(
+            choices.length
+              ? choices.length === 1
+                ? '1 command'
+                : choices.length + ' commands'
+              : 'No commands found. Try “view” or “export”.',
+          ),
+        ...choices,
+      );
   return h.div
     .class('board-command-bar')
     .attr('role', 'toolbar')
     .attr('aria-label', 'Board commands')
     .children(
-      menu('File', (id) => [
-        action(id, 'Import into empty board…', Message.OpenedBoardImport(), importAvailable),
-        action(
-          id,
-          'Export Mermaid…',
-          Message.OpenedSourceExport({ kind: 'mermaid' }),
-          exportAvailable,
-        ),
-        action(
-          id,
-          'Export LikeC4…',
-          Message.OpenedSourceExport({ kind: 'likec4' }),
-          exportAvailable,
-        ),
-        ...(exportAvailable
-          ? [h.a.attr('href', exportUrl).children('Download confirmed JSON')]
-          : []),
-        action(id, 'Export SVG…', Message.OpenedSvg(), exportAvailable),
-        ...(role === 'owner' && !accessEnded
+      menu('File', () => [
+        branch('file-formats', 'Import', 'upload-simple', importAvailable),
+        ...(!importAvailable
           ? [
-              h.a
-                .attr('href', `/app/${encodeURIComponent(teamId)}?view=settings`)
-                .children('Team settings'),
+              h.p
+                .class('menu-hint')
+                .children(
+                  role === 'viewer'
+                    ? 'Editor access required.'
+                    : 'Requires an empty, synced board.',
+                ),
             ]
           : []),
+        branch('file-exports', 'Export', 'download-simple', exportAvailable),
+        ...(role === 'owner' && !accessEnded
+          ? [link(`/app/${encodeURIComponent(teamId)}?view=settings`, 'Team settings', 'gear-six')]
+          : []),
       ]),
-      menu('Edit', (id) => [
-        action(id, 'Undo my last edit', Message.ClickedUndo(), undoAvailable),
-        action(id, 'Delete selection', Message.ClickedDelete(), deleteAvailable),
-        action(id, 'Find on board…', Message.OpenedFind()),
-      ]),
-      menu('View', (id) => [
-        action(id, focused ? 'Exit focus' : 'Focus board', Message.ToggledBoardFocus()),
-        action(id, 'Review latest version', Message.OpenedLatestHistory(), reviewAvailable),
-      ]),
-      menu('Arrange', (id) =>
-        Layout.Method.literals.map((method) =>
-          action(
-            id,
-            Layout.methods[method].label + '…',
-            Message.ClickedLayoutPreview({ method }),
-            layoutSelection >= Layout.methods[method].minimum,
-          ),
+      importList('file'),
+      importList('rail'),
+      list('file-exports', 'Export format', true).children(
+        action(
+          'board-menu-file',
+          'Export Mermaid…',
+          (search) => Message.OpenedSourceExport({ search, kind: 'mermaid' }),
+          exportAvailable,
+          'tree-structure',
+          'Mermaid…',
+          true,
         ),
+        action(
+          'board-menu-file',
+          'Export LikeC4…',
+          (search) => Message.OpenedSourceExport({ search, kind: 'likec4' }),
+          exportAvailable,
+          'stack',
+          'LikeC4…',
+        ),
+        action(
+          'board-menu-file',
+          'Export SVG…',
+          (search) => Message.OpenedSvg({ search }),
+          exportAvailable,
+          'file-svg',
+          'SVG…',
+        ),
+        ...(exportAvailable ? [link(exportUrl, 'Download confirmed JSON', 'brackets-curly')] : []),
+        backToMenu('file-exports'),
       ),
-      menu('Help', () => [
-        h.p.children(
-          'Drag the background to pan. Scroll to zoom. Use Find to locate a node or relationship.',
+      menu('Edit', (id) => [
+        action(
+          id,
+          'Undo my last edit',
+          (search) => Message.ChoseHistoryAction({ redo: false, search }),
+          undoAvailable,
+          'arrow-counter-clockwise',
         ),
-        ...(role !== 'viewer' && !accessEnded
+        action(
+          id,
+          'Redo my last edit',
+          (search) => Message.ChoseHistoryAction({ redo: true, search }),
+          redoAvailable,
+          'arrow-clockwise',
+        ),
+        h.hr,
+        ...(emphasis === 'ddd' && role !== 'viewer'
           ? [
-              h.p.children(
-                'Move a node by its title or focus the title and press an arrow key. Escape cancels the gesture.',
+              branch('edit-add', 'Add DDD element', 'plus', canEdit),
+              action(
+                id,
+                'Connect DDD elements',
+                domainMessage(Ddd.Action.OpenedLink()),
+                canEdit,
+                'link',
               ),
             ]
           : []),
+        ...(emphasis === 'event-storming'
+          ? role === 'viewer'
+            ? []
+            : [
+                action(id, 'Rapid capture', Message.OpenedCapture(), canEdit, 'lightning'),
+                branch('edit-add', 'Add note', 'note-blank', canEdit),
+              ]
+          : [action(id, 'Add node', Message.ClickedAdd(), canEdit, 'cube')]),
+        ...(opy ? [action(id, 'Ask OPY', Message.OpenedOpy(), true, 'chat-centered-dots')] : []),
+        action(id, 'Delete selection', Message.ClickedDelete(), deleteAvailable, 'trash'),
+        h.hr,
+        action(id, 'Find on board…', Message.OpenedFind(), true, 'magnifying-glass'),
       ]),
+      ...(role !== 'viewer' && (emphasis === 'ddd' || emphasis === 'event-storming')
+        ? [
+            list('edit-add', emphasis === 'ddd' ? 'DDD elements' : 'Workshop notes', true).children(
+              ...(emphasis === 'ddd'
+                ? Ddd.elements.map((e, index) =>
+                    action(
+                      'board-menu-edit',
+                      'Add ' + e.label,
+                      domainMessage(Ddd.Action.OpenedElement({ role: e.role })),
+                      canEdit,
+                      e.icon,
+                      e.label,
+                      index === 0,
+                    ),
+                  )
+                : workshopNotes.map(({ role: noteRole, label }, index) =>
+                    action(
+                      'board-menu-edit',
+                      label,
+                      Message.ClickedAddWorkshopNote({ noteRole }),
+                      canEdit,
+                      workshopIcon[noteRole],
+                      label.slice(4),
+                      index === 0,
+                    ),
+                  )),
+              backToMenu('edit-add'),
+            ),
+          ]
+        : []),
+      menu('View', (id) => [
+        action(
+          id,
+          focused ? 'Exit focus' : 'Focus board',
+          Message.ToggledBoardFocus(),
+          true,
+          focused ? 'corners-in' : 'corners-out',
+        ),
+        h.hr,
+        ...CanvasEmphasis.literals.map((mode) =>
+          action(
+            id,
+            canvasModeLabels[mode],
+            Message.SelectedCanvasEmphasis({ emphasis: mode }),
+            true,
+            (
+              {
+                c4: 'stack',
+                ddd: 'hexagon',
+                'event-storming': 'note-blank',
+                neutral: 'cube',
+              } as const
+            )[mode],
+            undefined,
+            false,
+            mode === emphasis,
+          ),
+        ),
+        h.hr,
+        action(
+          id,
+          'Toggle inspector',
+          Message.ToggledBoardRail({ rail: 'inspector' }),
+          true,
+          'sidebar-simple',
+        ),
+        action(
+          id,
+          'Selection and authoring',
+          Message.SelectedInspector({ inspector: 'selection' }),
+          true,
+          'selection',
+        ),
+        ...(emphasis === 'event-storming'
+          ? [
+              action(
+                id,
+                'Workshop journey',
+                Message.SelectedInspector({ inspector: 'journey' }),
+                true,
+                'path',
+              ),
+            ]
+          : []),
+        action(
+          id,
+          'Aggregate',
+          Message.SelectedInspector({ inspector: 'aggregate' }),
+          true,
+          'package',
+        ),
+        action(
+          id,
+          'Balanced Coupling map',
+          Message.SelectedInspector({ inspector: 'coupling' }),
+          true,
+          'graph',
+        ),
+        action(
+          id,
+          'Diagram Evolution',
+          Message.SelectedInspector({ inspector: 'evolution' }),
+          true,
+          'tree-structure',
+        ),
+        action(id, 'Toggle tools', Message.ToggledBoardRail({ rail: 'tools' }), true, 'toolbox'),
+        action(
+          id,
+          'Review latest version',
+          Message.OpenedLatestHistory(),
+          reviewAvailable,
+          'clock-counter-clockwise',
+        ),
+      ]),
+      menu('Arrange', (id) => [
+        h.p.class('menu-hint').children('Select siblings to preview a layout.'),
+        ...Layout.Method.literals.map((method) =>
+          action(
+            id,
+            Layout.methods[method].label + '… (' + Layout.methods[method].minimum + '+)',
+            Message.ClickedLayoutPreview({ method }),
+            layoutSelection >= Layout.methods[method].minimum,
+            (
+              {
+                elk: 'tree-structure',
+                'align-left': 'align-left',
+                'align-top': 'align-top',
+                'distribute-horizontal': 'arrows-out-line-horizontal',
+                'distribute-vertical': 'arrows-out-line-vertical',
+              } as const
+            )[method],
+          ),
+        ),
+      ]),
+      menu('Help', () => [
+        h.p.class('menu-hint').children('Your role · ' + role),
+        ...[
+          ['⌘ / Ctrl K', 'Search commands'],
+          ['Tab', 'Browse results'],
+          ['Esc', 'Close or cancel'],
+          ['Drag background', 'Pan'],
+          ['Scroll', 'Zoom'],
+          ...(role !== 'viewer' && !accessEnded ? [['Arrow keys', 'Move focused node']] : []),
+        ].map(([keys, description]) =>
+          h.div
+            .class('shortcut-row')
+            .children(h.strong.children(keys!), h.span.children(description!)),
+        ),
+        h.p.class('menu-hint').children('Show labels or move the tools in My preferences.'),
+      ]),
+      palette(),
       trigger('History')
         .disabled(accessEnded || !reviewAvailable)
         .on('click', Message.OpenedLatestHistory())
-        .children('History'),
+        .attr('aria-label', 'History')
+        .children(...tool(h, 'clock-counter-clockwise', 'History')),
     );
 }
 
@@ -3047,10 +4146,22 @@ function boardControlsView(
       .attr('aria-controls', `board-${rail}`)
       .attr('aria-expanded', open ? 'true' : 'false')
       .on('click', Message.ToggledBoardRail({ rail }))
-      .children(label);
+      .attr('aria-label', label)
+      .children(...tool(h, rail === 'tools' ? 'toolbox' : 'sidebar-simple', label));
   return h.div.class('board-controls').children(
     railToggle('tools', toolsOpen, 'Tools'),
     railToggle('inspector', inspectorOpen, 'Inspector'),
+    h.button
+      .id('board-search-commands')
+      .attrs({
+        type: 'button',
+        popovertarget: 'board-palette',
+        'aria-label': 'Search commands',
+        'aria-keyshortcuts': 'Control+k Meta+k',
+      })
+      .disabled(accessEnded)
+      .on('click', Message.ChangedCommandQuery({ query: '' }))
+      .children(...tool(h, 'keyboard', 'Search commands')),
     h.button
       .id('board-find-toggle')
       .attr('type', 'button')
@@ -3058,12 +4169,17 @@ function boardControlsView(
       .attr('aria-controls', 'board-find')
       .attr('aria-expanded', findOpen ? 'true' : 'false')
       .on('click', findOpen ? Message.ClosedFind() : Message.OpenedFind())
-      .children('Find'),
+      .attr('aria-label', 'Find')
+      .children(...tool(h, 'magnifying-glass', 'Find')),
     h.button
       .attr('type', 'button')
       .disabled(accessEnded)
       .on('click', Message.ToggledBoardFocus())
-      .children(focused ? 'Exit focus' : 'Focus board'),
+      .attr('aria-label', focused ? 'Exit focus' : 'Focus board')
+      .attr('aria-pressed', focused ? 'true' : 'false')
+      .children(
+        ...tool(h, focused ? 'corners-in' : 'corners-out', focused ? 'Exit focus' : 'Focus board'),
+      ),
   );
 }
 
@@ -3074,39 +4190,32 @@ function boardImportView(
 ) {
   const run = model.importRun;
   const reason = boardImportBlockReason(model, preview.version);
+  const alchemy = preview.child.format === 'alchemy';
   return h.section
     .class('board-import')
     .attr('aria-label', 'Import into this board')
+    .on('keydown', ({ key }) => (key === 'Escape' ? Message.ClosedBoardImport() : undefined), {
+      preventDefault: true,
+    })
     .children(
       h.header.children(
-        h.h2.children('Import into this board'),
+        h.h2.children(
+          teamIcon(h, alchemy ? 'alchemy' : 'stack', 24),
+          alchemy ? 'Import Alchemy' : 'Import LikeC4',
+        ),
         h.button
-          .attr('type', 'button')
+          .attrs({ type: 'button', 'aria-label': 'Close import', title: 'Close import (Esc)' })
           .on('click', Message.ClosedBoardImport())
-          .children('Close import'),
+          .children(teamIcon(h, 'x')),
       ),
       h.div.class('board-import-content').children(
-        h.label.children(
-          'Import format',
-          h.select
-            .id('board-import-format')
-            .value(preview.child.format ?? 'likec4')
-            .on('change', ({ value }) =>
-              Message.ChoseBoardImportFormat({
-                format: value === 'alchemy' ? 'alchemy' : 'likec4',
-              }),
-            )
-            .children(
-              h.option.attr('value', 'likec4').children('LikeC4'),
-              h.option.attr('value', 'alchemy').children('Alchemy infrastructure'),
-            ),
-        ),
         ...(preview.notice ? [h.p.attr('role', 'alert').children(preview.notice)] : []),
         DiagramImport.view(
           h,
           preview.child,
           (message) => Message.GotBoardImportMessage({ run, message }),
           reason,
+          preview.input === 'file' ? Message.ChosePasteJson() : undefined,
         ),
       ),
     );
@@ -3149,7 +4258,7 @@ export function view(model: Model, h: Html.H<Message>) {
   );
   const onEvent = canvasEvent;
   const workshopMode = model.emphasis === 'event-storming';
-  const modeName = canvasModeLabels[model.emphasis];
+
   const selectedHotspot = workshopMode ? hotspotStatus(selected) : null;
   const selectedHotspotClock = selectedHotspot
     ? state.confirmed?.document.nodes.find((node) => node.id === selected?.id)
@@ -3171,9 +4280,20 @@ export function view(model: Model, h: Html.H<Message>) {
     title: `${model.name} | ZLOZ`,
     body: h.div
       .class('shared-editor')
+      .on(
+        'keydown',
+        HtmlKeyboard.shortcuts([
+          ...(workshopMode && !disabled
+            ? [{ key: 'Enter', mod: true, shift: true, message: Message.OpenedCapture() }]
+            : []),
+          { key: 'k', mod: true, shift: false, message: Message.PressedCommandShortcut() },
+        ]),
+        { preventDefault: true },
+      )
       .attr('data-canvas-emphasis', model.emphasis)
       .attr('data-inspector-mode', model.inspector)
       .attr('data-tools-open', String(toolsOpen))
+      .attr('data-focused', String(model.focusedBoard))
       .attr('data-inspector-open', String(inspectorOpen))
       .attr('data-confirmed-version', String(state.confirmed?.document.version ?? -1))
       .attr('data-edge-motion-run', String(model.edgeMotionRun ?? ''))
@@ -3190,6 +4310,11 @@ export function view(model: Model, h: Html.H<Message>) {
               model.role,
               canOpenBoardImport(model) && !model.boardImport,
               exportDocument !== undefined,
+              model.commandQuery,
+              !disabled && model.redoEdits.length > 0,
+              disabled ? 'locked' : 'editable',
+              model.emphasis,
+              opyAvailable(model),
               !disabled && model.ownEdits.length > 0,
               !disabled &&
                 (currentEditor.selectedNodes.length > 0 || currentEditor.selectedEdges.length > 0),
@@ -3215,9 +4340,23 @@ export function view(model: Model, h: Html.H<Message>) {
               accessEnded,
             ),
             h.div.class('board-session').children(
-              h.span
-                .class('mode-badge')
-                .children(teamIcon(h, model.emphasis === 'c4' ? 'package' : 'cube', 16), modeName),
+              h.label.class('canvas-mode').children(
+                h.span.class('board-skip').children('Canvas emphasis'),
+                h.select
+                  .attr('title', 'Personal view · only you see this change')
+                  .value(model.emphasis)
+                  .attr('aria-label', 'Canvas emphasis')
+                  .on('change', ({ value }) =>
+                    Message.SelectedCanvasEmphasis({
+                      emphasis: Schema.is(CanvasEmphasis)(value) ? value : model.emphasis,
+                    }),
+                  )
+                  .children(
+                    CanvasEmphasis.literals.map((emphasis) =>
+                      h.option.attr('value', emphasis).children(canvasModeLabels[emphasis]),
+                    ),
+                  ),
+              ),
               h.span
                 .attr('role', 'status')
                 .attr('data-save-status', status)
@@ -3233,7 +4372,9 @@ export function view(model: Model, h: Html.H<Message>) {
                   ]
                 : []),
               h.details.class('board-popover board-presence').children(
-                h.summary.children(`Here now · ${model.peers.length}`),
+                h.summary
+                  .attr('aria-label', `Here now · ${model.peers.length}`)
+                  .children(teamIcon(h, 'users-three'), String(model.peers.length)),
                 h.div
                   .class('board-popover-content presence')
                   .attr('aria-label', 'Teammates in this diagram')
@@ -3334,12 +4475,12 @@ export function view(model: Model, h: Html.H<Message>) {
           .id('board-tools')
           .class('tool-rail')
           .attr('aria-label', 'Diagram tools')
-          .attr('hidden', !toolsOpen ? '' : undefined)
+          .attr('hidden', !toolsOpen && !model.focusedBoard ? '' : undefined)
+          .attr('data-minimal', String(model.focusedBoard))
           .attr('tabindex', String(-1))
           .children(
-            toolsOpen
+            toolsOpen || model.focusedBoard
               ? [
-                  h.h2.class('rail-heading').children('Diagram tools'),
                   ...(opyAvailable(model)
                     ? [
                         h.button
@@ -3347,63 +4488,31 @@ export function view(model: Model, h: Html.H<Message>) {
                           .attr('type', 'button')
                           .class('opy-launcher')
                           .on('click', Message.OpenedOpy())
-                          .children('Ask OPY'),
+                          .attr('aria-label', 'Ask OPY')
+                          .children(...tool(h, 'chat-centered-dots', 'Ask OPY')),
                       ]
                     : []),
-                  h.label.class('canvas-mode').children(
-                    'Canvas emphasis',
-                    h.select
-                      .value(model.emphasis)
-                      .attr('aria-label', 'Canvas emphasis')
-                      .on('change', ({ value }) =>
-                        Message.SelectedCanvasEmphasis({
-                          emphasis: Schema.is(CanvasEmphasis)(value) ? value : model.emphasis,
-                        }),
-                      )
-                      .children(
-                        CanvasEmphasis.literals.map((emphasis) =>
-                          h.option.attr('value', emphasis).children(canvasModeLabels[emphasis]),
-                        ),
-                      ),
-                  ),
-                  ...(workshopMode && model.role !== 'viewer'
-                    ? [
-                        h.label.class('canvas-mode').children(
-                          'Connection meaning',
-                          h.select
-                            .value(model.workshopLink)
-                            .disabled(disabled)
-                            .on('change', ({ value }) =>
-                              Message.SelectedWorkshopLink({
-                                meaning: Schema.is(WorkshopLink)(value)
-                                  ? value
-                                  : model.workshopLink,
-                              }),
-                            )
-                            .children(
-                              h.option.attr('value', 'plain').children('Plain connection'),
-                              h.option
-                                .attr('value', 'produces')
-                                .children('Produces · command → domain event'),
-                              h.option
-                                .attr('value', 'activates')
-                                .children('Activates · domain event → policy'),
-                              h.option
-                                .attr('value', 'triggers')
-                                .children('Triggers · policy → command'),
-                            ),
-                        ),
-                      ]
-                    : []),
-                  h.p
-                    .class('mode-note')
-                    .children(
-                      workshopMode
-                        ? 'Capture what happened and flag questions for the team.'
-                        : 'View applies only to you.',
-                    ),
                   h.div.class('editor-actions').children(
                     h.div.class('editor-primary-actions').children(
+                      ...(model.emphasis === 'ddd' && model.role !== 'viewer'
+                        ? domainTools(h, disabled)
+                        : []),
+                      ...(workshopMode && model.role !== 'viewer'
+                        ? [
+                            h.button
+                              .id('capture-open')
+                              .attr('type', 'button')
+                              .attr('aria-label', 'Rapid capture')
+                              .attr('aria-keyshortcuts', 'Control+Shift+Enter Meta+Shift+Enter')
+                              .attr(
+                                'aria-expanded',
+                                model.capture._tag !== 'Closed' ? 'true' : 'false',
+                              )
+                              .disabled(disabled)
+                              .on('click', Message.OpenedCapture())
+                              .children(...tool(h, 'stack', 'Rapid capture')),
+                          ]
+                        : []),
                       ...(workshopMode
                         ? workshopNotes.slice(0, 2).map(({ role, label }) =>
                             h.button
@@ -3411,23 +4520,31 @@ export function view(model: Model, h: Html.H<Message>) {
                               .attr('type', 'button')
                               .disabled(disabled)
                               .on('click', Message.ClickedAddWorkshopNote({ noteRole: role }))
-                              .children(teamIcon(h, 'plus'), h.span.children(label)),
+                              .attr('aria-label', label)
+                              .children(
+                                ...tool(h, role === 'hotspot' ? 'flag' : 'note-blank', label),
+                              ),
                           )
-                        : [h.lazy(addNodeButton, 'add-node', disabled)]),
+                        : model.emphasis === 'ddd'
+                          ? []
+                          : [h.lazy(addNodeButton, 'add-node', disabled)]),
                       ...(canOpenBoardImport(model) && !model.boardImport
                         ? [
                             h.button
                               .id('board-open-import')
                               .attr('type', 'button')
-                              .on('click', Message.OpenedBoardImport())
-                              .children('Import…'),
+                              .attr('popovertarget', 'rail-formats')
+                              .attr('aria-label', 'Import…')
+                              .children(...tool(h, 'upload-simple', 'Import…')),
                           ]
                         : []),
                     ),
-                    ...(workshopMode
+                    ...(workshopMode && model.stage !== 'Big Picture'
                       ? [
                           h.details.class('board-popover').children(
-                            h.summary.children('More workshop notes'),
+                            h.summary
+                              .attr('aria-label', 'More workshop notes')
+                              .children(...tool(h, 'dots-three', 'More workshop notes')),
                             h.div.class('board-popover-content').children(
                               workshopNotes.slice(2).map(({ role, label }) =>
                                 h.button
@@ -3441,48 +4558,92 @@ export function view(model: Model, h: Html.H<Message>) {
                           ),
                         ]
                       : []),
+                    ...(workshopMode && model.stage !== 'Big Picture' && model.role !== 'viewer'
+                      ? [
+                          h.details.class('board-popover', 'meaning-picker').children(
+                            h.summary
+                              .attr('aria-label', 'Choose link type')
+                              .children(...tool(h, 'graph', 'Connection meaning')),
+                            h.div.class('board-popover-content').children(
+                              h.label.class('canvas-mode').children(
+                                'Connection meaning',
+                                h.select
+                                  .value(model.workshopLink)
+                                  .disabled(disabled)
+                                  .on('change', ({ value }) =>
+                                    Message.SelectedWorkshopLink({
+                                      meaning: Schema.is(WorkshopLink)(value)
+                                        ? value
+                                        : model.workshopLink,
+                                    }),
+                                  )
+                                  .children(
+                                    h.option.attr('value', 'plain').children('Plain connection'),
+                                    h.option
+                                      .attr('value', 'produces')
+                                      .children('Produces · command → domain event'),
+                                    h.option
+                                      .attr('value', 'activates')
+                                      .children('Activates · domain event → policy'),
+                                    h.option
+                                      .attr('value', 'triggers')
+                                      .children('Triggers · policy → command'),
+                                  ),
+                              ),
+                            ),
+                          ),
+                        ]
+                      : []),
+                    h.p
+                      .class('mode-note', 'board-skip')
+                      .children(
+                        workshopMode
+                          ? 'Capture what happened and flag questions for the team.'
+                          : 'View applies only to you.',
+                      ),
+                    ...(currentEditor.selectedNodes.length > 1 && !disabled
+                      ? [
+                          h.button
+                            .attrs({
+                              type: 'button',
+                              popovertarget: 'board-menu-arrange',
+                              'aria-label': 'Arrange selection',
+                            })
+                            .children(...tool(h, 'bounding-box', 'Arrange selection')),
+                        ]
+                      : []),
                     h.div
                       .class('rail-edit-tools')
                       .attr('role', 'group')
                       .attr('aria-label', 'Edit selection')
                       .children(
+                        editTool(
+                          h,
+                          'Undo my last edit',
+                          'arrow-counter-clockwise',
+                          disabled || !model.ownEdits.length ? undefined : Message.ClickedUndo(),
+                        ),
+                        editTool(
+                          h,
+                          'Redo my last edit',
+                          'arrow-clockwise',
+                          disabled || !model.redoEdits.length ? undefined : Message.ClickedRedo(),
+                        ),
                         h.button
                           .attr('type', 'button')
-                          .disabled(disabled || !model.ownEdits.length)
-                          .attr('title', 'Undo my last edit')
-                          .attr('aria-label', 'Undo my last edit')
-                          .on('click', Message.ClickedUndo())
-                          .children(
-                            teamIcon(h, 'arrow-counter-clockwise'),
-                            h.span.children('Undo my last edit'),
-                          ),
-                        h.button
-                          .attr('type', 'button')
-                          .disabled(
-                            disabled ||
-                              (!currentEditor.selectedNodes.length &&
-                                !currentEditor.selectedEdges.length),
-                          )
-                          .attr('title', 'Delete selection')
+                          .disabled(disabled)
                           .attr('aria-label', 'Delete selection')
                           .on('click', Message.ClickedDelete())
-                          .children(teamIcon(h, 'trash'), h.span.children('Delete selection')),
+                          .attr(
+                            'hidden',
+                            !currentEditor.selectedNodes.length &&
+                              !currentEditor.selectedEdges.length
+                              ? ''
+                              : undefined,
+                          )
+                          .children(...tool(h, 'trash', 'Delete selection')),
                       ),
                   ),
-                  h.lazy(
-                    layoutLauncherView,
-                    model.layoutMethod,
-                    supportedLayoutSelection(model) && model.layout._tag !== 'Running',
-                  ),
-                  h.div.class('tool-divider').children(),
-                  h.a
-                    .attr('href', `${pathFor(model.room)}/export`)
-                    .class('button-link')
-                    .children(teamIcon(h, 'download-simple'), 'Export confirmed diagram'),
-                  h.lazy(sourceExportLauncherView, 'mermaid', exportDocument !== undefined),
-                  h.lazy(sourceExportLauncherView, 'likec4', exportDocument !== undefined),
-                  h.lazy(svgLauncherView, 'svg-launcher', exportDocument !== undefined),
-                  h.p.class('role-label').children(`Your role · ${model.role}`),
                 ]
               : [],
           ),
@@ -3529,6 +4690,33 @@ export function view(model: Model, h: Html.H<Message>) {
               accessEnded ? null : model.overviewOpen,
               !layoutStale && isLiveConnection(model.connection) ? layout : null,
             ),
+            ...(model.emphasis === 'ddd' &&
+            model.domain._tag !== 'Closed' &&
+            !accessEnded &&
+            !model.historyReview &&
+            model.role !== 'viewer'
+              ? [
+                  dddPanel(
+                    h,
+                    model.domain,
+                    currentEditor,
+                    domainMessage,
+                    !isLiveConnection(model.connection)
+                      ? 'offline'
+                      : disabled || currentEditor.gesture.type !== 'idle'
+                        ? 'busy'
+                        : 'ready',
+                  ),
+                ]
+              : []),
+            ...(workshopMode && !accessEnded && !model.historyReview
+              ? [
+                  workshopBar(h, model, disabled),
+                  ...(model.capture._tag !== 'Closed' && model.role !== 'viewer'
+                    ? [captureView(h, model.capture, model.stage)]
+                    : []),
+                ]
+              : []),
             ...(!accessEnded && model.layout._tag !== 'Closed'
               ? [layoutPanel(model, h, layoutReason)]
               : []),
@@ -3895,6 +5083,10 @@ function liveFeed(model: Model, slot: typeof SocketSlot.Type) {
     },
   );
 }
+const domainShortcutSubscription = Subscription.make(
+  'ddd-shortcut',
+  domainShortcuts().pipe(Stream.map(domainMessage)),
+);
 const boardWidthChanges = Subscription.make(
   'board-width',
   boardWidths().pipe(Stream.map((compact) => Message.ChangedBoardWidth({ compact }))),
@@ -3928,6 +5120,15 @@ export const subscriptions = ({ model }: { readonly model: Model }) => {
   const cursor = historyReview(model)?.cursor;
   return [
     boardWidthChanges,
+    model.emphasis === 'ddd' &&
+      model.role !== 'viewer' &&
+      !model.historyReview &&
+      model.connection._tag !== 'Denied' &&
+      Boolean(model.session.confirmed) &&
+      Boolean(model.room.generation) &&
+      !model.session.pending &&
+      !model.queuedMove &&
+      domainShortcutSubscription,
     historyMotionChanges,
     historyVisibilityChanges,
     model.historyVisible &&

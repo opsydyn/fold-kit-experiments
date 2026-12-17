@@ -1,5 +1,6 @@
 import type { Html } from 'effect/ui/html';
 
+import { teamIcon } from '../appearance/icons';
 import { creationBody, requestLimit } from './review';
 import { acceptedGraphText, candidate, Message, type State } from './state';
 
@@ -12,6 +13,7 @@ export function importView<M>(
   model: State,
   send: (message: Message) => M,
   blockedReason = '',
+  paste?: M,
 ) {
   const disabled = model.submission !== 'idle';
   const review = model.review;
@@ -27,44 +29,73 @@ export function importView<M>(
       .byteLength > requestLimit;
 
   const alchemy = model.format === 'alchemy';
-  const title = alchemy ? 'Import Alchemy infrastructure' : 'Import a LikeC4 view';
   return h.section
     .attr('aria-label', alchemy ? 'Alchemy infrastructure import' : 'LikeC4 import')
     .style({ display: 'grid', gap: '1rem' })
     .children(
-      h.h2.children(title),
       ...(blockedReason ? [h.p.attr('role', 'status').children(blockedReason)] : []),
       ...(emptyImport
         ? [h.p.attr('role', 'status').children('This view has no nodes to import.')]
         : []),
-      h.label.children(
-        alchemy ? 'Alchemy infrastructure JSON file' : 'LikeC4 JSON file',
-        h.input
-          .key(String(model.fileKey))
-          .attr('type', 'file')
-          .attr('accept', '.json,application/json')
-          .disabled(disabled)
-          .value('')
-          .on('change', ({ files }) => send(Message.SelectedFile({ file: files[0] }))),
-      ),
-      ...(alchemy
+      ...(!model.insideBoard || !alchemy || paste !== undefined
+        ? [
+            h.div.class(model.insideBoard ? 'board-import-sources' : 'import-file').children(
+              h.label.children(
+                ...(model.insideBoard
+                  ? []
+                  : [alchemy ? 'Alchemy infrastructure JSON file' : 'LikeC4 JSON file']),
+                h.input
+                  .key(String(model.fileKey))
+                  .attrs({
+                    type: 'file',
+                    accept: '.json,application/json',
+                    'aria-label': alchemy ? 'Alchemy infrastructure JSON file' : 'LikeC4 JSON file',
+                  })
+                  .disabled(disabled)
+                  .on('change', ({ files }) => send(Message.SelectedFile({ file: files[0] }))),
+              ),
+              ...(alchemy && paste !== undefined && !review
+                ? [
+                    h.button
+                      .attr('type', 'button')
+                      .disabled(model.reading || disabled)
+                      .on('click', paste)
+                      .children(teamIcon(h, 'clipboard'), 'Paste JSON'),
+                  ]
+                : []),
+            ),
+          ]
+        : []),
+      ...(alchemy && paste === undefined
         ? [
             h.label.children(
-              'Or paste Alchemy infrastructure JSON',
+              model.insideBoard
+                ? 'Paste Alchemy infrastructure JSON'
+                : 'Or paste Alchemy infrastructure JSON',
               h.textarea
                 .value(model.source)
                 .disabled(disabled || model.reading)
                 .attr('maxlength', String(requestLimit))
                 .on('input', ({ value: text }) => send(Message.ChangedSnapshotText({ text }))),
             ),
-            h.button
-              .attr('type', 'button')
-              .disabled(disabled || model.reading || !model.source.trim())
-              .on('click', send(Message.ClickedReviewSnapshot()))
-              .children('Review snapshot'),
+            ...(!model.insideBoard || model.source.trim()
+              ? [
+                  h.button
+                    .attr('type', 'button')
+                    .disabled(disabled || model.reading || !model.source.trim())
+                    .on('click', send(Message.ClickedReviewSnapshot()))
+                    .children('Review snapshot'),
+                ]
+              : []),
           ]
         : []),
-      h.p.attr('aria-live', 'polite').children(model.reading ? 'Reading file…' : model.notice),
+      h.p
+        .attr('aria-live', 'polite')
+        .children(
+          model.reading
+            ? 'Reading file…'
+            : model.notice || (model.fileName ? 'Loaded ' + model.fileName : ''),
+        ),
       ...(model.views.length
         ? [
             h.label.children(
@@ -184,7 +215,7 @@ export function importView<M>(
             ...(!model.insideBoard
               ? [
                   h.label.children(
-                    'Imported diagram name',
+                    'Imported board name',
                     h.input
                       .value(model.name)
                       .attr('maxlength', String(120))
@@ -231,9 +262,7 @@ export function importView<M>(
                     ? 'Import into this board'
                     : model.submission === 'retry'
                       ? 'Retry creation'
-                      : alchemy
-                        ? 'Create team diagram'
-                        : 'Apply',
+                      : 'Create board',
                 ),
             ),
           ]

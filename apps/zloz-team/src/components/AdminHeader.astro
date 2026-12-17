@@ -1,0 +1,48 @@
+---
+import People from '@phosphor-icons/core/assets/regular/users-three.svg';
+import Mail from '@phosphor-icons/core/assets/regular/envelope-simple.svg';
+import Robot from '@phosphor-icons/core/assets/regular/robot.svg';
+import Back from '@phosphor-icons/core/assets/regular/arrow-left.svg';
+import '../styles/admin.css';
+
+interface Props {
+  teamId: string;
+  name: string;
+  current: 'members' | 'invitations' | 'agents';
+}
+const { teamId, name, current } = Astro.props;
+const base = '/app/' + teamId;
+---
+
+<nav class="admin-crumb" aria-label="Workspace">
+  <a href={base}>
+    <Back aria-hidden="true" />
+    Back to boards
+  </a>
+  <a href="/app">Your teams</a>
+</nav>
+<header class="admin-title">
+  <h1>{name}</h1>
+  <span>Team settings</span>
+</header>
+<nav class="admin-nav" aria-label="Team settings">
+  <a href={base + '?view=settings'} aria-current={current === 'members' ? 'page' : undefined}>
+    <People aria-hidden="true" />
+    Members
+  </a>
+  <a
+    href={base + '?view=invitations'}
+    aria-current={current === 'invitations' ? 'page' : undefined}
+  >
+    <Mail aria-hidden="true" />
+    Invitations
+  </a>
+  <a
+    href={base + '/agents'}
+    aria-label="Manage agent access"
+    aria-current={current === 'agents' ? 'page' : undefined}
+  >
+    <Robot aria-hidden="true" />
+    Agent access
+  </a>
+</nav>

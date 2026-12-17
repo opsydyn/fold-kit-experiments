@@ -1,4 +1,10 @@
 ---
+import '../../styles/admin.css';
+import '../../styles/boards.css';
+import DirectorySearch from '../../components/DirectorySearch.astro';
+import Team from '@phosphor-icons/core/assets/regular/users-three.svg';
+import Arrow from '@phosphor-icons/core/assets/regular/caret-right.svg';
+import Exit from '@phosphor-icons/core/assets/regular/sign-out.svg';
 import Shell from '../../layouts/Shell.astro';
 import { sessionFor, teamsFor } from '../../server/backend';
 import { dashboardQuestmancer } from '../../server/questmancer';
@@ -10,56 +16,80 @@ const teams = await teamsFor(Astro.request);
 const questmancer = await dashboardQuestmancer(Astro.request, teams, session.user.id).catch(
   () => [],
 );
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
+const matches = teams.filter((team) => team.name.toLowerCase().includes(q.toLowerCase()));
 ---
 
-<Shell title="Your workspace">
-  <h1>Hello, {session.user.name}.</h1>
-  <p>You’re signed in as {session.user.email}.</p>
-  {teams.length === 0 ? (
-    <p>Ask your team owner for an invitation to a workspace.</p>
-  ) : (
-    <>
-      <h2>Your teams</h2>
-      <ul>
-        {teams.map((team) => (
+<Shell title="Your teams" wide>
+  <div class="admin workspace-directory">
+    <header class="admin-heading">
+      <h1>Your teams</h1>
+      <div class="admin-actions">
+        <p class="hint">
+          Hello, {session.user.name}.<br />
+          {session.user.email}
+        </p>
+        <form action="/logout" method="post">
+          <button type="submit">
+            <Exit aria-hidden="true" />
+            Sign out
+          </button>
+        </form>
+      </div>
+    </header>
+    {Astro.url.searchParams.get('notice') === 'left' && (
+      <p role="status">Your team access has changed. Check your available teams below.</p>
+    )}
+    {(teams.length > 5 || q) && <DirectorySearch action="/app" q={q} label="Search teams" />}
+    {teams.length === 0 ? (
+      <p class="board-empty">Ask your team owner for an invitation to a workspace.</p>
+    ) : matches.length === 0 ? (
+      <p class="board-empty">
+        No teams match your search. <a href="/app">Show all teams</a>
+      </p>
+    ) : (
+      <ul class="board-list" aria-label="Your teams">
+        {matches.map((team) => (
           <li>
-            <a href={`/app/${team.id}`}>{team.name}</a>
+            <a href={`/app/${team.id}`}>
+              <Team aria-hidden="true" />
+              {team.name}
+            </a>
+            <Arrow aria-hidden="true" />
           </li>
         ))}
       </ul>
-    </>
-  )}
-  {questmancer.length > 0 && (
-    <section class="questmancer-card" aria-labelledby="questmancer-heading">
-      <img src="/questmancer-art/aurora-gate.jpg" alt="" />
-      <div>
-        <h2 id="questmancer-heading">Questmancer</h2>
-        <p>Explore the Moonwell Observatory.</p>
-        <ul>
-          {questmancer.map(({ team, path, label }) => (
-            <li>
-              <a href={path}>{label}</a> <span>· {team.name}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )}
-  <p>
-    <a href="/app/clef-demo">Clef evidence demo</a>
-  </p>
-  <form action="/logout" method="post">
-    <button type="submit">Sign out</button>
-  </form>
+    )}
+    {questmancer.length > 0 && (
+      <section class="questmancer-card" aria-labelledby="questmancer-heading">
+        <img src="/questmancer-art/aurora-gate.jpg" alt="" />
+        <div>
+          <h2 id="questmancer-heading">Questmancer</h2>
+          <p>Explore the Moonwell Observatory.</p>
+          <ul>
+            {questmancer.map(({ team, path, label }) => (
+              <li>
+                <a href={path}>{label}</a> <span>· {team.name}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+    <p>
+      <a href="/app/clef-demo">Clef evidence demo</a>
+    </p>
+  </div>
 </Shell>
 
 <style>
-  .questmancer-card {
+  section.questmancer-card {
     display: grid;
     grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
     overflow: hidden;
+    gap: 0;
     border: 1px solid #685647;
-    border-radius: 0.65rem;
+
     background: #211f32;
     color: #f3e9db;
     margin-block: 1.5rem;
@@ -87,7 +117,7 @@ const questmancer = await dashboardQuestmancer(Astro.request, teams, session.use
     color: #9fe9e3;
   }
   @media (max-width: 38rem) {
-    .questmancer-card {
+    section.questmancer-card {
       grid-template-columns: 1fr;
     }
     .questmancer-card img {

@@ -43,6 +43,7 @@ import { deltaEntries, liveFrames } from '../src/editor/protocol';
 import { createWorkshopNote } from '../src/editor/workshop';
 import { stopLocalStack } from '../tools/stop-local-stack';
 import { makeCouplingStressFixture, qualifyAssessmentUpdates } from './coupling-load';
+import { orderBoard } from './ddd-fixture';
 import couplingUiFixture from './fixtures/coupling-projection-v1.json';
 import { qualifyFiveEditors } from './load';
 import { stackFailure } from './stack-log';
@@ -52,6 +53,15 @@ import { stackFailure } from './stack-log';
 const NativeWebSocket = WebSocket as typeof WebSocket & {
   new (url: string | URL, options: Bun.WebSocketOptions): WebSocket;
 };
+
+async function showInspector(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Inspector', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+    await toggle.click();
+    await browserExpect(page.locator('#board-inspector')).toBeFocused();
+  }
+  await browserExpect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
 
 async function openOpy(page: Page) {
   const launcher = page.getByRole('button', { name: 'Ask OPY', exact: true });
@@ -338,6 +348,16 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         .text();
       expect(imports).toEqual(['LikeC4 import', 'Alchemy infrastructure import']);
       await page.goto(`${origin}/app/${data.organizationId}/diagrams/new`);
+      const zloz = page.locator('summary').filter({ hasText: 'ZLOZ graph' });
+      const like = page.locator('summary').filter({ hasText: 'LikeC4' });
+      await zloz.press('Enter');
+      const draft = page.getByLabel('Or paste exported graph JSON');
+      await draft.fill('{"version":3}');
+      await like.press('Space');
+      await browserExpect(draft).toBeHidden();
+      await zloz.press('Enter');
+      await browserExpect(draft).toHaveValue('{"version":3}');
+      await like.press('Enter');
       const panel = page.getByRole('region', { name: 'LikeC4 import' });
       await browserExpect(page.locator('astro-island[ssr]').filter({ has: panel })).toHaveCount(0);
       await panel
@@ -350,7 +370,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       ).toBeVisible();
       await browserExpect(panel.getByText(/Generated likec4-input/).first()).toBeVisible();
       await browserExpect(panel.getByRole('alert')).toContainText('Group storefront has a port');
-      await browserExpect(panel.getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
+      await browserExpect(
+        panel.getByRole('button', { name: 'Create board', exact: true }),
+      ).toBeDisabled();
       const pendingDownload = page.waitForEvent('download');
       await panel.getByRole('link', { name: 'Download ZLOZ v3' }).click();
       const download = await pendingDownload;
@@ -377,9 +399,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         .setInputFiles(fileURLToPath(new URL('./fixtures/likec4-view.json', import.meta.url)));
       await view.selectOption('overview');
       await browserExpect(panel.getByText(/endpoint is outside the view/)).toHaveCount(2);
-      const name = panel.getByLabel('Imported diagram name');
+      const name = panel.getByLabel('Imported board name');
       await name.fill('Reviewed LikeC4 overview');
-      const apply = panel.getByRole('button', { name: 'Apply', exact: true });
+      const apply = panel.getByRole('button', { name: 'Create board', exact: true });
       await browserExpect(apply).toBeDisabled();
       const consent = panel.getByLabel('I reviewed the import losses');
       await consent.check();
@@ -516,6 +538,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await browserExpect(page.getByText(name + ' private')).toHaveCount(0);
     }
     await browserExpect(viewer.getByRole('button', { name: 'New board' })).toHaveCount(0);
+    await editor.getByRole('link', { name: 'Import', exact: true }).click();
+    await editor.getByRole('link', { name: /Back to / }).click();
+    await browserExpect(editor.getByRole('searchbox')).toHaveValue('RETURNS');
     await viewer.getByRole('link', { name, exact: true }).click();
     await browserExpect(
       viewer.getByRole('button', { name: 'Select Domain Event', exact: true }),
@@ -779,6 +804,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const node = (page: Page, label: string) =>
       page.getByRole('button', { name: 'Select ' + label, exact: true });
     const renameNode = async (page: Page, before: string, after: string) => {
+      await showInspector(page);
       await page.getByLabel('Inspector view', { exact: true }).selectOption('selection');
       await node(page, before).press('Enter');
       await page.getByLabel('Node label', { exact: true }).fill(after);
@@ -800,6 +826,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     reviewer.on('request', (req) => {
       if (req.method() === 'POST' && req.url() === api + '/operations') writes.push(req.url());
     });
+    await showInspector(reviewer);
     await reviewer.getByLabel('Inspector view', { exact: true }).selectOption('journey');
     await reviewer.getByLabel('Starting note').selectOption('refund');
     const overview = reviewer.getByRole('img', { name: 'Journey overview' });
@@ -938,7 +965,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     expect(final.nodes.find((note) => note.id === 'declined')?.label).toBe('Refund queued');
   }, 120_000);
 
-  test('two editors share workshop notes and hotspot status with one-shot feedback', async () => {
+  async function openWorkshop(
+    browser: Awaited<ReturnType<typeof chromium.launch>>,
+    initial: ZlozGraph = { nodes: [], edges: [] },
+  ) {
     const data = await fixture();
     const id = crypto.randomUUID();
     const api = `${origin}/api/zloz/diagrams/${data.organizationId}/${id}`;
@@ -961,12 +991,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         await write('', data.owner.cookie, {
           operationId: id,
           name: 'Order workshop',
-          graph: { version: 1, graph: { nodes: [], edges: [] } },
+          graph: { version: 1, graph: initial },
         })
       ).status,
     ).toBe(200);
-    const browser = await chromium.launch();
-    await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
     const open = async (
       cookie: string,
       reducedMotion: 'no-preference' | 'reduce' = 'no-preference',
@@ -1007,6 +1035,329 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       open(data.editor.cookie),
       open(data.viewer.cookie, 'reduce'),
     ]);
+    return { owner, editor, viewer, api, data, write };
+  }
+
+  test('DDD routing keeps relationship controls clear and uses the same visible and interactive paths', async () => {
+    const browser = await chromium.launch();
+    await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
+    const graph = orderBoard();
+    const { owner, viewer, api, data } = await openWorkshop(browser, graph);
+    await owner.getByLabel('Canvas emphasis').selectOption('ddd');
+    const links = owner.locator('button.domain-link');
+    await browserExpect(links).toHaveCount(7);
+    await browserExpect(viewer.locator('button.domain-link')).toHaveCount(0);
+    const problems = await owner.evaluate(() => {
+      const hits: string[] = [];
+      const cards = Array.from(
+        document.querySelectorAll('.shared-node,.shared-group-title,.aggregate-type'),
+        (el) => el.getBoundingClientRect(),
+      );
+      for (const badge of document.querySelectorAll('.domain-link')) {
+        const rect = badge.getBoundingClientRect();
+        if (
+          cards.some(
+            (c) =>
+              rect.left < c.right &&
+              rect.right > c.left &&
+              rect.top < c.bottom &&
+              rect.bottom > c.top,
+          )
+        )
+          hits.push(badge.textContent ?? '');
+        cards.push(rect);
+      }
+      for (const path of document.querySelectorAll('[data-flow-edge-stroke]')) {
+        const id = path.getAttribute('data-flow-edge-stroke')!;
+        const target = document.querySelector('[data-flow-edge="' + CSS.escape(id) + '"]');
+        if (!target || target.getAttribute('d') !== path.getAttribute('d')) hits.push(id);
+      }
+      return hits;
+    });
+    expect(problems).toEqual([]);
+    const cards = owner.locator('.shared-node[data-ddd-role]');
+    expect(await cards.count()).toBeGreaterThan(0);
+    expect(
+      await cards.evaluateAll((nodes) =>
+        nodes.every((node) => {
+          const style = getComputedStyle(node);
+          return (
+            style.borderRadius === '0px' &&
+            style.borderLeftWidth === style.borderRightWidth &&
+            style.borderLeftColor === style.borderRightColor
+          );
+        }),
+      ),
+    ).toBe(true);
+    await owner.getByRole('button', { name: 'Edit', exact: true }).press('ArrowDown');
+    await owner.getByRole('button', { name: 'Add DDD element', exact: true }).press('ArrowRight');
+    const elements = owner.getByRole('group', { name: 'DDD elements' });
+    await browserExpect(elements.locator('button').first()).toBeFocused();
+    await owner.keyboard.press('ArrowLeft');
+    await browserExpect(
+      owner.getByRole('button', { name: 'Add DDD element', exact: true }),
+    ).toBeFocused();
+    await owner.keyboard.press('Escape');
+    if (process.env.ZLOZ_DESIGN_PASS_EVIDENCE)
+      await owner.screenshot({
+        path: join(process.env.ZLOZ_DESIGN_PASS_EVIDENCE, 'ddd-routed.png'),
+      });
+    const response = await fetch(api + '/export', { headers: { cookie: data.viewer.cookie } });
+    expect(parseGraph(await response.text()).edges).toEqual(graph.edges);
+  }, 60000);
+
+  test('DDD authoring shares a context map and aggregate members without changing peers’ views', async () => {
+    const browser = await chromium.launch();
+    await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
+    const { owner, editor, viewer, api, data } = await openWorkshop(browser);
+    const button = (name: string) => owner.getByRole('button', { name, exact: true });
+    const field = (name: string) => owner.getByLabel(name, { exact: true });
+    const confirmed = async (version: number) =>
+      browserExpect(viewer.locator('[data-confirmed-version]')).toHaveAttribute(
+        'data-confirmed-version',
+        String(version),
+      );
+    await field('Canvas emphasis').selectOption('ddd');
+    await viewer.getByLabel('Canvas emphasis').selectOption('ddd');
+    await browserExpect(viewer.getByRole('button', { name: 'Add Bounded Context' })).toHaveCount(0);
+    await browserExpect(editor.getByLabel('Canvas emphasis')).toHaveValue('event-storming');
+    const home = owner.getByRole('link', { name: 'ZLOZ', exact: true });
+    await home.press('Control+Shift+Enter');
+    await browserExpect(field('Name')).toBeFocused();
+    await field('Name').press('Escape');
+    await browserExpect(home).toBeFocused();
+    // Deliver the chord and text in the same browser task, before the form can mount.
+    await button('File').focus();
+    await button('File').evaluate((trigger) => {
+      for (const key of ['Enter', 'O', 'r']) {
+        trigger.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            bubbles: true,
+            cancelable: true,
+            key,
+            ctrlKey: key === 'Enter',
+            shiftKey: key === 'Enter',
+          }),
+        );
+      }
+    });
+    await browserExpect(field('Name')).toHaveValue('Or');
+    await field('Name').press('Escape');
+    await button('Discard draft').press('Enter');
+    await browserExpect(button('File')).toBeFocused();
+    await button('File').press('Meta+Shift+Enter');
+    await owner.keyboard.type('Draft');
+    await browserExpect(field('Name')).toBeFocused();
+    await browserExpect(field('Name')).toHaveValue('Draft');
+    await field('Name').press('Escape');
+    await button('Discard draft').press('Enter');
+    await browserExpect(button('File')).toBeFocused();
+    const create = async (
+      tool: string,
+      name: string,
+      version: number,
+      role?: string,
+      parent?: string,
+    ) => {
+      await button(tool).press('Enter');
+      const input = field('Name');
+      await browserExpect(input).toBeFocused();
+      if (role) await field('Element type').selectOption(role);
+      if (parent) await field('Place in').selectOption({ label: parent });
+      if (name === 'Orders') await field('Subdomain').selectOption('core');
+      await input.fill(name);
+      await input.press('Enter');
+      await confirmed(version);
+      await browserExpect(button(tool)).toBeFocused();
+    };
+    await create('Add Bounded Context', 'Orders', 1);
+    await create('Add Bounded Context', 'Billing', 2);
+    await browserExpect(button('Select Orders')).toHaveAccessibleDescription(
+      'bounded context · core',
+    );
+    await button('Connect DDD elements').press('Enter');
+    await browserExpect(field('From')).toBeFocused();
+    await field('From').selectOption({ label: 'Orders: out' });
+    await field('Relationship').selectOption({ label: 'Supplier → customer' });
+    await field('To').selectOption({ index: 1 });
+    await button('Connect').press('Enter');
+    await confirmed(3);
+    const supplier = 'Supplier → customer — Orders → Billing';
+    await browserExpect(button(supplier)).toBeVisible();
+    await button(supplier).press('Enter');
+    await browserExpect(button(supplier)).toHaveAttribute('aria-pressed', 'true');
+    await button('Connect DDD elements').press('Enter');
+    await field('From').selectOption({ label: 'Orders: out' });
+    await field('Relationship').selectOption({ label: 'Supplier → customer' });
+    await browserExpect(field('To')).toHaveAccessibleDescription(/already exists/);
+    await browserExpect(button('Connect')).toBeDisabled();
+    await field('To').press('Escape');
+    await create('Add Aggregate', 'Order boundary', 4);
+    await browserExpect(owner.locator('.domain-aggregate .zloz-ui-node-outline')).toHaveCount(0);
+    await create('Add tactical element', 'Order', 5, 'aggregate-root', 'Order boundary');
+    await create('Add tactical element', 'Line item', 6, 'entity', 'Order boundary');
+    await create('Add tactical element', 'Order placed', 7, 'domain-event');
+    await button('Select Order').press('Enter');
+    await browserExpect(button('Select Order')).toHaveAttribute('aria-pressed', 'true');
+    await button('Connect DDD elements').press('Enter');
+    await field('Relationship').selectOption({ label: 'Emits' });
+    await field('To').selectOption({ index: 1 });
+    if (process.env.ZLOZ_DESIGN_PASS_EVIDENCE)
+      await owner.screenshot({ path: join(process.env.ZLOZ_DESIGN_PASS_EVIDENCE, 'ddd.png') });
+    await button('Connect').press('Enter');
+    await confirmed(8);
+    const graph = parseGraph(
+      await (await fetch(api + '/export', { headers: { cookie: data.viewer.cookie } })).text(),
+    );
+    expect(
+      graph.nodes
+        .filter((n) => n.parentId === graph.nodes.find((g) => g.label === 'Order boundary')?.id)
+        .map((n) => n.label),
+    ).toEqual(['Order', 'Line item']);
+    expect(graph.edges.map((e) => e.architecture?.role)).toEqual(['customer-supplier', 'emits']);
+    const browse = owner.locator('button[aria-label="Browse relationships"]');
+    await browse.press('Enter');
+    const rows = owner.locator('[data-flow-connections] button');
+    await browserExpect(rows).toHaveCount(2);
+    await owner.keyboard.press('Tab');
+    await browserExpect(rows.first()).toBeFocused();
+    await rows.first().press('ArrowDown');
+    await browserExpect(rows.last()).toBeFocused();
+    await browserExpect(rows.last()).toHaveAccessibleName('Emits — Order → Order placed');
+    await rows.last().press('Enter');
+    await browserExpect(owner.locator('.domain-link').last()).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await rows.last().press('Home');
+    await browserExpect(rows.first()).toBeFocused();
+    await rows.first().press('Escape');
+    await browserExpect(browse).toBeFocused();
+    await browserExpect(rows.first()).toBeHidden();
+    await button('Undo my last edit').press('Enter');
+    await confirmed(9);
+    await browserExpect(button('Undo my last edit')).toBeFocused();
+    await button('Add tactical element').press('Enter');
+    await field('Name').fill('Draft');
+    await field('Name').press('Escape');
+    await browserExpect(button('Discard draft')).toBeFocused();
+    await button('Discard draft').press('Enter');
+    await browserExpect(button('Add tactical element')).toBeFocused();
+    await confirmed(9);
+    await owner.setViewportSize({ width: 390, height: 844 });
+    await browserExpect(button('Add tactical element')).toBeHidden();
+    await owner.keyboard.press('Control+Shift+Enter');
+    await browserExpect(field('Name')).toBeFocused();
+    await browserExpect(button('Add element')).toBeInViewport({ ratio: 1 });
+    await field('Name').press('Escape');
+    await browserExpect(owner.locator('#shared-diagram-surface')).toBeFocused();
+  }, 60000);
+
+  test('rapid capture keeps focus, shares ordered notes and supports keyboard reordering', async () => {
+    const browser = await chromium.launch();
+    await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
+    const { owner, editor, viewer, api, data } = await openWorkshop(browser);
+    const button = (name: string) => owner.getByRole('button', { name, exact: true });
+    const stage = owner.getByLabel('Workshop stage');
+    await browserExpect(viewer.getByRole('button', { name: 'Rapid capture' })).toHaveCount(0);
+    await button('Rapid capture').press('Enter');
+    const titles = owner.getByRole('textbox', { name: 'Note titles' });
+    await browserExpect(titles).toBeFocused();
+    await titles.fill('Order placed');
+    await titles.press('Enter');
+    const events = [
+      'Payment requested',
+      'Payment received',
+      'Order shipped',
+      'Delivery attempted',
+      'Order delivered',
+      'Return requested',
+      'Return approved',
+      'Order returned',
+      'Refund issued',
+    ];
+    await titles.fill(events.join('\n'));
+    await titles.press('Enter');
+    const status = owner.locator('#capture-status');
+    await browserExpect(status).toHaveText('10 saved');
+    await browserExpect(titles).toBeFocused();
+    await browserExpect(titles).toHaveValue('');
+    await browserExpect(editor.getByRole('button', { name: 'Select Order shipped' })).toBeVisible();
+    await stage.selectOption('Process Modelling');
+    await browserExpect(editor.getByLabel('Workshop stage')).toHaveValue('Big Picture');
+    await owner.getByLabel('Note type', { exact: true }).selectOption('command');
+    await owner.getByLabel('Note type', { exact: true }).press('Tab');
+    await browserExpect(titles).toBeFocused();
+    await owner.keyboard.type('Issue receipt');
+    await titles.press('Enter');
+    await browserExpect(status).toHaveText('11 saved');
+    await owner.getByLabel('Note type', { exact: true }).selectOption('hotspot');
+    await titles.fill('Who approves a late return?');
+    await titles.press('Escape');
+    await browserExpect(button('Discard draft')).toBeFocused();
+    await browserExpect(titles).toHaveValue('Who approves a late return?');
+    await titles.press('Enter');
+    await browserExpect(status).toHaveText('12 saved');
+    if (process.env.ZLOZ_DESIGN_PASS_EVIDENCE)
+      await owner.screenshot({ path: join(process.env.ZLOZ_DESIGN_PASS_EVIDENCE, 'capture.png') });
+    await titles.press('Escape');
+    await browserExpect(button('Rapid capture')).toBeFocused();
+    await browserExpect(button('Select Who approves a late return?')).toHaveAccessibleDescription(
+      'Hotspot. Open question',
+    );
+    await browserExpect(button('Select Issue receipt')).toHaveAccessibleDescription('command');
+    await browserExpect(button('Select Payment requested')).toHaveAccessibleDescription(
+      'domain event',
+    );
+    await button('Select Payment requested').press('Enter');
+    await button('Move earlier').press('Enter');
+    await browserExpect(viewer.locator('[data-confirmed-version]')).toHaveAttribute(
+      'data-confirmed-version',
+      '13',
+    );
+    await browserExpect(button('Move earlier')).toBeFocused();
+    await browserExpect(button('Move earlier')).toBeDisabled();
+    await owner.keyboard.press('Enter');
+    await owner.keyboard.press('Tab');
+    await browserExpect(button('Move later')).toBeFocused();
+    await button('Undo my last edit').press('Enter');
+    await browserExpect(button('Move earlier')).toBeEnabled();
+    await browserExpect(button('Undo my last edit')).toBeFocused();
+    await button('Redo my last edit').press('Enter');
+    await browserExpect(owner.locator('[data-confirmed-version]')).toHaveAttribute(
+      'data-confirmed-version',
+      '15',
+    );
+    await browserExpect(button('Redo my last edit')).toBeFocused();
+    await stage.selectOption('Software Design');
+    await owner.getByText('DDD preview', { exact: true }).click();
+    await browserExpect(owner.locator('.mapping-preview p')).toContainText(/candidate/i);
+    const graph = parseGraph(
+      await (await fetch(api + '/export', { headers: { cookie: data.owner.cookie } })).text(),
+    );
+    const ordered = [...graph.nodes].sort(
+      (a, b) => a.position.y - b.position.y || a.position.x - b.position.x,
+    );
+    expect(ordered.map((n) => n.label)).toEqual([
+      'Payment requested',
+      'Order placed',
+      ...events.slice(1),
+      'Issue receipt',
+      'Who approves a late return?',
+    ]);
+    expect(ordered.at(-2)?.architecture?.role).toBe('command');
+    await browserExpect(owner.locator('[data-confirmed-version]')).toHaveAttribute(
+      'data-confirmed-version',
+      '15',
+    );
+    if (process.env.ZLOZ_DESIGN_PASS_EVIDENCE)
+      await owner.screenshot({ path: join(process.env.ZLOZ_DESIGN_PASS_EVIDENCE, 'workshop.png') });
+  }, 60000);
+
+  test('two editors share workshop notes and hotspot status with one-shot feedback', async () => {
+    const browser = await chromium.launch();
+    await using _browser = { [Symbol.asyncDispose]: () => browser.close() };
+    const { owner, editor, viewer, api, data, write } = await openWorkshop(browser);
     const event = owner.getByRole('button', { name: 'Add event' });
     await event.focus();
     await event.press('Enter');
@@ -1016,6 +1367,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await editor.getByRole('button', { name: 'Add hotspot' }).click();
     const badge = (page: Page) => page.locator('[data-hotspot-status]');
     await browserExpect(badge(owner)).toHaveText('Open question');
+    expect(await badge(owner).ariaSnapshot()).toContain('Open question');
     const eventFrame = (page: Page) =>
       page.locator('[data-flow-node]').filter({
         has: page.getByRole('button', { name: 'Select Domain Event', exact: true }),
@@ -1032,8 +1384,12 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await browserExpect(badge(viewer)).toHaveText('Open question');
     await browserExpect(motion(viewer)).not.toHaveAttribute('data-test-hotspot-motion', /./);
     await owner.getByRole('button', { name: 'Select What needs discussion?' }).click();
+    await showInspector(owner);
     await owner.getByRole('button', { name: 'Resolve hotspot' }).click();
     await browserExpect(badge(editor)).toHaveText('✓ Resolved');
+    await browserExpect(
+      editor.getByRole('button', { name: 'Select What needs discussion?', exact: true }),
+    ).toHaveAccessibleDescription('Hotspot. Resolved');
     await Promise.all([saw(owner, 'open resolved'), saw(editor, 'open resolved')]);
     await browserExpect(badge(viewer)).toHaveText('✓ Resolved');
     const nodeId = await badge(editor)
@@ -1050,6 +1406,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       ).status,
     ).toBe(403);
     await viewer.getByRole('button', { name: 'Select What needs discussion?' }).click();
+    await showInspector(viewer);
     await browserExpect(viewer.getByRole('button', { name: 'Reopen hotspot' })).toHaveCount(0);
     const initialX = Number(await eventFrame(editor).getAttribute('data-flow-x'));
     await eventFrame(editor)
@@ -1073,6 +1430,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await viewer.getByLabel('Board motion').selectOption('reduce');
     await viewer.keyboard.press('Escape');
     await viewer.emulateMedia({ reducedMotion: 'no-preference' });
+    await showInspector(editor);
     await editor.getByRole('button', { name: 'Reopen hotspot' }).click();
     await browserExpect(badge(owner)).toHaveText('Open question');
     await browserExpect(badge(viewer)).toHaveText('Open question');
@@ -1147,14 +1505,18 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
 
     const addBounds = await importer.getByRole('button', { name: 'Add node' }).boundingBox();
     const importBounds = await importButton.boundingBox();
-    expect(importBounds!.x).toBeGreaterThan(addBounds!.x);
-    expect(importBounds!.y).toBe(addBounds!.y);
+    expect(importBounds!.y).toBeGreaterThan(addBounds!.y);
+    expect(importBounds!.x).toBe(addBounds!.x);
 
-    await importButton.click();
+    await importButton.press('Enter');
+    await importer.getByRole('button', { name: 'LikeC4 JSON', exact: true }).press('Enter');
+    await browserExpect(panel.getByLabel('LikeC4 JSON file')).toBeFocused();
     await panel
       .getByLabel('LikeC4 JSON file')
       .setInputFiles(fileURLToPath(new URL('./fixtures/likec4-view.json', import.meta.url)));
     await panel.getByLabel('Static view').selectOption('detail');
+    await browserExpect(panel.getByText('Loaded likec4-view.json')).toBeVisible();
+    await browserExpect(panel.getByLabel('LikeC4 JSON file')).toHaveValue(/likec4-view\.json$/);
     await browserExpect(panel.getByRole('link', { name: 'Download ZLOZ v3' })).toBeVisible();
     await browserExpect(apply).toBeDisabled();
 
@@ -1175,9 +1537,16 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       omissions: [{ resource: 'Api', kind: 'binding', name: 'OTHER' }],
     };
     const review = async () => {
-      await panel.getByLabel('Import format').selectOption('alchemy');
+      await importer.getByRole('button', { name: 'Alchemy JSON', exact: true }).press('Enter');
+      await browserExpect(panel.getByLabel('Alchemy infrastructure JSON file')).toBeFocused();
+      await browserExpect(importer.locator('.board-command-list:popover-open')).toHaveCount(0);
+      await browserExpect(panel.getByRole('heading')).toHaveCount(1);
+      await browserExpect(panel.getByRole('textbox')).toHaveCount(0);
+      await panel.getByRole('button', { name: 'Paste JSON' }).press('Enter');
+      await browserExpect(panel.getByRole('textbox')).toBeFocused();
+      await browserExpect(panel.getByRole('button', { name: 'Review snapshot' })).toHaveCount(0);
       await panel
-        .getByRole('textbox', { name: /paste Alchemy infrastructure JSON/ })
+        .getByRole('textbox', { name: /paste Alchemy infrastructure JSON/i })
         .fill(JSON.stringify(alchemy));
       await panel.getByRole('button', { name: 'Review snapshot' }).click();
       await browserExpect(panel.getByText(/Binding OTHER has no resolved target/)).toBeVisible();
@@ -1185,6 +1554,27 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await panel.getByLabel('I reviewed the import losses').check();
       await browserExpect(apply).toBeEnabled();
     };
+    await panel.press('Escape');
+    await browserExpect(importButton).toBeFocused();
+    const file = importer.getByRole('button', { name: 'File', exact: true });
+    const search = importer.getByRole('button', { name: 'Search commands', exact: true });
+    await search.click();
+    await importer.getByRole('searchbox', { name: 'Search commands' }).fill('alchemy');
+    await importer.getByRole('button', { name: 'Import Alchemy JSON…' }).click();
+    await browserExpect(panel.getByLabel('Alchemy infrastructure JSON file')).toBeFocused();
+    await importer.keyboard.press('Escape');
+    await browserExpect(search).toBeFocused();
+    await file.press('ArrowDown');
+    const formats = importer.getByRole('button', { name: 'Import', exact: true });
+    await browserExpect(formats).toBeFocused();
+    await formats.press('ArrowRight');
+    const alchemyItem = importer.getByRole('button', { name: 'Alchemy JSON', exact: true });
+    await browserExpect(alchemyItem).toBeFocused();
+    await browserExpect(alchemyItem).toBeInViewport({ ratio: 1 });
+    await browserExpect(alchemyItem.locator('.alchemy-hat')).toHaveAttribute('aria-hidden', 'true');
+    await alchemyItem.press('ArrowLeft');
+    await browserExpect(formats).toBeFocused();
+    await formats.press('Enter');
     await review();
     expect(writes).toEqual([]);
     await peer.getByRole('button', { name: 'Add node' }).click();
@@ -1201,6 +1591,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     expect(writes).toEqual([]);
 
     await panel.getByRole('button', { name: 'Close import' }).click();
+    await browserExpect(file).toBeFocused();
     await importButton.click();
     await review();
     await apply.click();
@@ -1216,11 +1607,19 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     ]);
     await peer.reload();
     await browserExpect(apiNode(peer)).toBeVisible();
-    await importer.getByRole('button', { name: 'Undo my last edit' }).click();
+    const edit = importer.getByRole('button', { name: 'Edit', exact: true });
+    await edit.press('ArrowDown');
+    await importer
+      .locator('#board-menu-edit')
+      .getByRole('button', { name: 'Undo my last edit' })
+      .press('Enter');
+    await browserExpect(importer.locator('#board-menu-edit')).toBeHidden();
+    await browserExpect(edit).toBeFocused();
     await browserExpect(apiNode(peer)).toHaveCount(0);
     await browserExpect(importButton).toBeVisible();
 
     await importButton.click();
+    await importer.getByRole('button', { name: 'LikeC4 JSON', exact: true }).click();
     await panel
       .getByLabel('LikeC4 JSON file')
       .setInputFiles(fileURLToPath(new URL('./fixtures/likec4-view.json', import.meta.url)));
@@ -1606,6 +2005,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await page.keyboard.press('Enter');
     const panel = page.getByRole('group', { name: 'View', exact: true });
     await browserExpect(panel).toBeVisible();
+    await browserExpect(panel.locator('[aria-pressed=true]')).toHaveCount(1);
     await page.keyboard.press('Tab');
     await browserExpect(panel.getByRole('button', { name: 'Focus board' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -1616,6 +2016,24 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await page.keyboard.press('Shift+Tab');
     await browserExpect(button('View')).toBeFocused();
     await browserExpect(node).toHaveAttribute('aria-pressed', 'true');
+    await button('File').press('ArrowDown');
+    await button('Export').press('ArrowRight');
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download confirmed JSON' }).press('Enter');
+    await download;
+    await browserExpect(filePanel).toBeHidden();
+    await browserExpect(button('File')).toBeFocused();
+    await button('Search commands').click();
+    await page.getByRole('searchbox', { name: 'Search commands' }).fill('svg');
+    await browserExpect(page.locator('#board-palette [role=status]')).toHaveText('1 command');
+    await browserExpect(button('Export SVG…')).toBeEnabled();
+    await page.keyboard.press('Tab');
+    await browserExpect(button('Export SVG…')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await browserExpect(page.locator('#board-palette')).toBeHidden();
+    await browserExpect(page.locator('#board-svg')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await browserExpect(button('Search commands')).toBeFocused();
     expect(await position()).toEqual(before);
     await browserExpect(version).toHaveAttribute('data-confirmed-version', '0');
     expect(writes).toBe(0);
@@ -1723,6 +2141,54 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const surface = pageA.locator('[data-flow-surface]');
     const fitsWindow = (page: Page) =>
       page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && scrollY === 0);
+    for (const [width, height] of [
+      [1280, 720],
+      [1440, 900],
+    ] as const) {
+      await pageA.setViewportSize({ width, height });
+      await pageA.getByRole('button', { name: 'Fit view', exact: true }).click();
+      await pageA.mouse.move(width / 2, height / 2);
+      const area = await pageA.evaluate(() => {
+        const areaOf = (selector: string) => {
+          const rect = document.querySelector(selector)!.getBoundingClientRect();
+          return rect.width * rect.height;
+        };
+        return (
+          (areaOf('[data-flow-surface]') -
+            areaOf('.tool-rail') -
+            areaOf('.board-navigation') -
+            areaOf('[data-flow-status]')) /
+          (innerWidth * innerHeight)
+        );
+      });
+      expect(area).toBeGreaterThanOrEqual(0.85);
+      expect(
+        await pageA.evaluate(() => {
+          const dock = document.querySelector('.board-navigation')!.getBoundingClientRect();
+          return [...document.querySelectorAll('.shared-node')].every((node) => {
+            const r = node.getBoundingClientRect();
+            return r.bottom <= dock.top || r.right <= dock.left;
+          });
+        }),
+      ).toBe(true);
+      await pageA.screenshot({ path: join(tmpdir(), 'zloz-workspace-' + width + '.png') });
+    }
+    const commands = pageA.getByRole('button', { name: 'Search commands' });
+    await commands.press('Enter');
+    const search = pageA.getByRole('searchbox', { name: 'Search commands' });
+    await browserExpect(search).toBeFocused();
+    await search.fill('mermaid');
+    await browserExpect(pageA.locator('#board-palette button')).toHaveCount(1);
+    await search.press('Escape');
+    await browserExpect(commands).toBeFocused();
+    await commands.press('Control+k');
+    await browserExpect(search).toBeFocused();
+    await browserExpect(search).toHaveValue('');
+    await search.fill('DDD');
+    await search.press('Tab');
+    await pageA.keyboard.press('Enter');
+    await browserExpect(pageA.getByLabel('Canvas emphasis')).toHaveValue('ddd');
+    await pageA.getByLabel('Canvas emphasis').selectOption('c4');
     await pageA.setViewportSize({ width: 1366, height: 768 });
     expect(await fitsWindow(pageA)).toBe(true);
     await pageA.getByRole('button', { name: 'Select Product team', exact: true }).click();
@@ -1731,12 +2197,12 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const pointBeforeFocus = await camera();
     const tools = pageA.getByRole('button', { name: 'Tools', exact: true });
     const inspector = pageA.getByRole('button', { name: 'Inspector', exact: true });
-    await inspector.click();
     await browserExpect(inspector).toHaveAttribute('aria-expanded', 'false');
     await browserExpect(tools).toHaveAttribute('aria-expanded', 'true');
     await pageA.getByRole('button', { name: 'Focus board', exact: true }).click();
     await browserExpect(tools).toHaveAttribute('aria-expanded', 'false');
-    expect((await surface.boundingBox())!.width).toBeGreaterThan(beforeFocus.width);
+    await browserExpect(pageA.getByRole('button', { name: 'Add node', exact: true })).toBeVisible();
+    expect((await surface.boundingBox())!.width).toBe(beforeFocus.width);
     await browserExpect.poll(camera).toEqual(pointBeforeFocus);
     const find = pageA.getByRole('button', { name: 'Find', exact: true });
     await find.click();
@@ -1764,6 +2230,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       'Product team',
     );
     await pageA.setViewportSize({ width: 390, height: 844 });
+    await pageA.screenshot({ path: join(tmpdir(), 'zloz-workspace-mobile.png') });
     await tools.click();
     await browserExpect(tools).toHaveAttribute('aria-expanded', 'true');
     await browserExpect(inspector).toHaveAttribute('aria-expanded', 'false');
@@ -1781,6 +2248,12 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     expect(await paper(pageB)).toBe('rgb(244, 245, 241)');
     expect(await pageA.title()).toBe('Team architecture workspace | ZLOZ');
     await pageA.getByRole('button', { name: 'My preferences', exact: true }).click();
+    const side = pageA.getByLabel('Desktop tool position');
+    await side.selectOption('right');
+    await browserExpect
+      .poll(async () => (await pageA.locator('.tool-rail').boundingBox())?.x)
+      .toBeGreaterThan(720);
+    await side.selectOption('left');
     await pageA.getByLabel('Board tool labels').selectOption('labelled');
     await browserExpect
       .poll(() =>
@@ -1943,6 +2416,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const viewer = await open(data.viewer.cookie, { width: 390, height: 844 });
     const undo = editor.getByRole('button', { name: 'Undo my last edit', exact: true });
     await editor.getByRole('button', { name: 'Select Alpha', exact: true }).press('Enter');
+    await showInspector(editor);
     await editor.getByLabel('Node label', { exact: true }).fill('Reviewed Alpha');
     await editor.getByRole('button', { name: 'Rename node', exact: true }).click();
     await browserExpect(undo).toBeEnabled();
@@ -2043,6 +2517,18 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await undo.click();
     await browserExpect.poll(exported).toEqual(graph);
     await browserExpect(undo).toBeDisabled();
+    const redo = editor.getByRole('button', { name: 'Redo my last edit', exact: true });
+    // The server export can reflect Undo before this tab has received its acknowledgement.
+    await browserExpect(redo).toBeEnabled();
+    await redo.press('Enter');
+    await browserExpect.poll(exported).toEqual(confirmed);
+    await browserExpect(redo).toBeDisabled();
+    await undo.click();
+    await browserExpect.poll(exported).toEqual(graph);
+    await browserExpect(redo).toBeEnabled();
+    await editor.getByRole('button', { name: 'Add node', exact: true }).click();
+    await browserExpect(undo).toBeEnabled();
+    await browserExpect(redo).toBeDisabled();
   }, 60_000);
 
   test.each([
@@ -2128,9 +2614,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       const undo = editor.getByRole('button', { name: 'Undo my last edit', exact: true });
       const ghosts = (page: Page) => page.locator('[data-layout-ghost]');
       await editor.bringToFront();
-      const action = editor.getByRole('combobox', { name: 'Layout action' });
-      await browserExpect(action).toHaveValue('elk');
-      if (method !== 'elk') await action.selectOption(method);
+      await showInspector(editor);
       await editor.getByRole('button', { name: 'Select Alpha', exact: true }).press('Enter');
       for (const name of ['Beta', 'Boundary']) {
         const node = editor.getByRole('button', { name: `Select ${name}`, exact: true });
@@ -2140,12 +2624,8 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await browserExpect(editor.locator('[data-save-status]')).toHaveText('Saved');
       await browserExpect(editor.getByLabel('Node label', { exact: true })).toHaveValue('Alpha');
       const preview = async () => {
-        const launcher = editor.getByRole('button', {
-          name: 'Preview selection layout',
-          exact: true,
-        });
-        await browserExpect(launcher).toBeVisible();
-        await launcher.click();
+        await editor.getByRole('button', { name: 'Arrange selection', exact: true }).click();
+        await editor.locator('#board-menu-arrange').getByRole('button', { name: _name }).click();
         await browserExpect(apply).toBeEnabled();
         await browserExpect(ghosts(editor)).toHaveCount(4);
       };
@@ -2344,6 +2824,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
 
     const showLibrary = async (page: Page) => {
       await page.getByRole('button', { name: 'Select Alpha', exact: true }).press('Enter');
+      await showInspector(page);
       await page.getByRole('button', { name: 'Node icon', exact: true }).click();
       const picker = page.getByRole('region', { name: 'Node icon picker' });
       await picker.getByRole('button', { name: 'Team library', exact: true }).click();
@@ -2393,9 +2874,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       secondPicker.getByRole('button', { name: 'Payments', exact: true }),
     ).toHaveCount(0);
     await rendered(owner);
-    const exportSvg = owner.getByRole('button', { name: 'Export SVG', exact: true });
-    if (!(await exportSvg.isVisible()))
-      await owner.getByRole('button', { name: 'Tools', exact: true }).click();
+    const exportSvg = owner.getByRole('button', { name: 'Export SVG…', exact: true });
+    await owner.getByRole('button', { name: 'File', exact: true }).click();
+    await owner.getByRole('button', { name: 'Export', exact: true }).click();
     await exportSvg.click();
     const review = owner.getByRole('region', { name: 'SVG export preview' });
     await browserExpect(review.getByRole('list', { name: 'SVG findings' })).toContainText(
@@ -2437,6 +2918,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const editor = await session(data.editor.cookie);
     const owner = await session(data.owner.cookie);
     await editor.goto(boardUrl);
+    await editor.locator('summary').filter({ hasText: 'Alchemy' }).press('Enter');
     const panel = editor.getByRole('region', { name: 'Alchemy infrastructure import' });
     await browserExpect(editor.locator('astro-island[ssr]').filter({ has: panel })).toHaveCount(0);
     const snapshot = {
@@ -2470,7 +2952,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await panel.getByLabel('Alchemy infrastructure JSON file').setInputFiles(realSnapshotPath);
     } else {
       await panel
-        .getByRole('textbox', { name: /paste Alchemy infrastructure JSON/ })
+        .getByRole('textbox', { name: /paste Alchemy infrastructure JSON/i })
         .fill(JSON.stringify(snapshot));
       await panel.getByRole('button', { name: 'Review snapshot' }).click();
     }
@@ -2486,14 +2968,15 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       panel.getByRole('img', { name: 'Read-only preview focused on ' + focusResource }),
     ).toBeVisible();
     await panel
-      .getByRole('textbox', { name: 'Imported diagram name' })
+      .getByRole('textbox', { name: 'Imported board name' })
       .fill('Alchemy review qualification');
-    const create = panel.getByRole('button', { name: 'Create team diagram' });
+    const create = panel.getByRole('button', { name: 'Create board' });
     await browserExpect(create).toBeDisabled();
     await panel.getByRole('checkbox', { name: /reviewed the import losses/ }).check();
     await Promise.all([editor.waitForURL((url) => !url.pathname.endsWith('/new')), create.click()]);
     await owner.goto(editor.url());
     await browserExpect(owner.locator('[data-save-status]')).toHaveText('Saved');
+    await showInspector(owner);
     await owner.getByRole('button', { name: /^Select ZlozTeamStagingApp · / }).press('Enter');
     const source = owner.getByRole('region', { name: 'Alchemy source' });
     await browserExpect(source).toContainText(`zloz-team-staging · staging · ${revision}`);
@@ -2511,6 +2994,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     ).toBeAttached();
     await owner.reload();
     await browserExpect(owner.locator('[data-save-status]')).toHaveText('Saved');
+    await showInspector(owner);
     await owner.getByRole('button', { name: /^Select ZlozTeamStagingApp · / }).press('Enter');
     await browserExpect(source).toContainText(revision);
     if (realSnapshot) {
@@ -2576,9 +3060,12 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       });
     const preview = (page: Page) => page.getByRole('region', { name: 'Mermaid export preview' });
     const launcher = (page: Page) =>
-      page.getByRole('button', { name: 'Export Mermaid', exact: true });
+      page.getByRole('button', { name: 'Export Mermaid…', exact: true });
     await editor.getByRole('button', { name: 'Select Alpha', exact: true }).press('Enter');
+    await showInspector(editor);
     await editor.getByLabel('Node label', { exact: true }).fill('Speculative label');
+    await editor.getByRole('button', { name: 'File', exact: true }).click();
+    await editor.getByRole('button', { name: 'Export', exact: true }).click();
     await browserExpect(launcher(editor)).toBeVisible();
     await launcher(editor).click();
     await browserExpect(preview(editor)).toBeFocused();
@@ -2586,13 +3073,24 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await browserExpect(preview(editor).locator('pre')).not.toContainText('Speculative label');
     await editor.screenshot({ path: join(tmpdir(), 'zloz-teams-mermaid-preview.png') });
     await preview(editor).press('Escape');
-    await browserExpect(launcher(editor)).toBeFocused();
+    await browserExpect(editor.getByRole('button', { name: 'File', exact: true })).toBeFocused();
     await browserExpect(editor.getByLabel('Node label', { exact: true })).toHaveValue(
       'Speculative label',
     );
 
+    const viewerFile = viewer.getByRole('button', { name: 'File', exact: true });
+    await viewerFile.click();
+    await browserExpect(viewer.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
+    const exportFormats = viewer.getByRole('button', { name: 'Export', exact: true });
+    await exportFormats.click();
+    await browserExpect(launcher(viewer)).toBeInViewport({ ratio: 1 });
+    await viewer.getByRole('button', { name: 'Back to File' }).click();
+    await browserExpect(exportFormats).toBeFocused();
+    await viewer.keyboard.press('Escape');
+    await browserExpect(viewerFile).toBeFocused();
     const showViewerExport = async () => {
-      await viewer.getByRole('button', { name: 'Tools', exact: true }).click();
+      await viewer.getByRole('button', { name: 'File', exact: true }).click();
+      await viewer.getByRole('button', { name: 'Export', exact: true }).click();
       await launcher(viewer).click();
       return preview(viewer);
     };
@@ -2656,7 +3154,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       ),
     ).toBe(true);
     await review.press('Escape');
-    await viewer.getByRole('button', { name: 'Export LikeC4', exact: true }).click();
+    await viewer.getByRole('button', { name: 'File', exact: true }).click();
+    await viewer.getByRole('button', { name: 'Export', exact: true }).click();
+    await viewer.getByRole('button', { name: 'Export LikeC4…', exact: true }).click();
     const likec4 = viewer.getByRole('region', { name: 'LikeC4 export preview' });
     const likec4Source = likec4.getByRole('button', { name: 'Download LikeC4 source' });
     const likec4Consent = likec4.getByRole('checkbox', {
@@ -2717,7 +3217,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await browserExpect(blocked.getByRole('checkbox')).toHaveCount(0);
     await browserExpect(blocked.getByRole('button', { name: /^Download Mermaid/ })).toHaveCount(0);
     await blocked.press('Escape');
-    await viewer.getByRole('button', { name: 'Export LikeC4', exact: true }).click();
+    await viewer.getByRole('button', { name: 'File', exact: true }).click();
+    await viewer.getByRole('button', { name: 'Export', exact: true }).click();
+    await viewer.getByRole('button', { name: 'Export LikeC4…', exact: true }).click();
     await browserExpect(likec4.getByRole('list')).toContainText(
       'Every element needs an explicit C4 role.',
     );
@@ -2771,6 +3273,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     const page = await open(data.owner.cookie, 1440, 'light');
     const viewer = await open(data.viewer.cookie, 390, 'dark');
     await page.bringToFront();
+    await showInspector(page);
     const inspector = page.getByLabel('Inspector view', { exact: true });
     await inspector.selectOption('evolution', { timeout: 5000 });
     const evolution = (tab: Page) =>
@@ -2906,6 +3409,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
 
     await page.reload();
     await browserExpect(page.locator('[data-save-status]')).toHaveText('Saved');
+    await showInspector(page);
     await inspector.selectOption('evolution');
     await browserExpect(panel).toContainText('Version 4');
     await countIs(4, 'Relationships', 0);
@@ -3000,8 +3504,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     });
     await page.goto(room);
     await browserExpect(page.locator('[data-save-status]')).toHaveText('Saved');
-    await page.getByRole('button', { name: 'Tools', exact: true }).click();
-    await page.getByRole('button', { name: 'Export SVG', exact: true }).click({ timeout: 6000 });
+    await page.getByRole('button', { name: 'File', exact: true }).click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'Export SVG…', exact: true }).click({ timeout: 6000 });
 
     const review = page.getByRole('region', { name: 'SVG export preview', exact: true });
     const img = review.getByRole('img', { name: 'SVG export preview', exact: true });
@@ -3137,6 +3642,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     });
     await page.goto(`${origin}/app/${data.organizationId}/diagrams/${id}`);
     await page.getByText('Saved', { exact: true }).waitFor();
+    await showInspector(page);
     await page.getByLabel('Inspector view').selectOption('aggregate');
     const panel = page.getByRole('region', { name: 'Aggregate view' });
     await browserExpect(panel).toContainText('Select an aggregate');
@@ -3371,15 +3877,23 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       pageA.on('pageerror', (error) => errors.push(error.message));
       pageB.on('pageerror', (error) => errors.push(error.message));
       await pageA.goto(`${origin}/app/${data.organizationId}/diagrams/new`);
-      await pageA.getByLabel('Diagram name', { exact: true }).fill('Browser shared system');
-      await pageA.getByLabel('Import graph file (optional)', { exact: true }).setInputFiles({
+      await pageA.locator('summary').filter({ hasText: 'ZLOZ graph' }).press('Enter');
+      const boardName = pageA.getByLabel('Board name', { exact: true });
+      await boardName.fill('Browser shared system');
+      const creation = pageA.locator('form.create-diagram input[name=creationId]');
+      const originalId = await creation.inputValue();
+      await pageA.getByRole('button', { name: 'Create board', exact: true }).click();
+      await browserExpect(pageA.getByRole('alert')).toContainText('Choose a file or paste');
+      await browserExpect(boardName).toHaveValue('Browser shared system');
+      await browserExpect(creation).toHaveValue(originalId);
+      await pageA.getByLabel('ZLOZ graph file', { exact: true }).setInputFiles({
         name: 'system.json',
         mimeType: 'application/json',
         buffer: Buffer.from(JSON.stringify({ version: 1, graph: operationFixture.graph })),
       });
       await Promise.all([
         pageA.waitForURL(/diagrams\/[a-f0-9-]+$/),
-        pageA.getByRole('button', { name: 'Create diagram', exact: true }).click(),
+        pageA.getByRole('button', { name: 'Create board', exact: true }).click(),
       ]);
       await pageB.goto(pageA.url());
       const saved = (page: typeof pageA) =>
@@ -3511,11 +4025,11 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
             };
           }),
       ).toEqual({ padding: '6px 9px', wrap: 'anywhere', whitespace: 'normal' });
-      await pageA.getByText('Browse relationships', { exact: true }).click();
+      await pageA.locator('button[aria-label="Browse relationships"]').click();
       const connectionButton = pageA.locator('[data-flow-connections] button').first();
       await connectionButton.click();
       await poll(async () => (await connectionButton.getAttribute('aria-pressed')) === 'true');
-      await pageA.getByText('Browse relationships', { exact: true }).click();
+      await pageA.locator('button[aria-label="Browse relationships"]').click();
       const beforeSelection = await exportedGraph();
       const beforeSelectionVersion = await pageA
         .locator('[data-confirmed-version]')
@@ -3728,6 +4242,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       );
       await saved(pageA);
       await pageB.getByRole('button', { name: 'Select Alpha', exact: true }).click();
+      await showInspector(pageB);
       await pageB.getByLabel('Node label', { exact: true }).fill('Peer label');
       await pageB.getByRole('button', { name: 'Rename node', exact: true }).click();
       await poll(
@@ -3735,14 +4250,14 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
           (await pageA.getByRole('button', { name: 'Select Peer label', exact: true }).count()) ===
           1,
       );
-      await pageA.getByText('Browse relationships', { exact: true }).click();
+      await pageA.locator('button[aria-label="Browse relationships"]').click();
       await poll(
         async () =>
           (await pageA
             .getByRole('button', { name: 'Calls — Peer label → Beta', exact: true })
             .count()) === 1,
       );
-      await pageA.getByText('Browse relationships', { exact: true }).click();
+      await pageA.locator('button[aria-label="Browse relationships"]').click();
       await saved(pageB);
       await pageA.getByRole('button', { name: 'Undo my last edit', exact: true }).click();
       await poll(async () => (await alpha(pageB).getAttribute('data-flow-x')) === originalX);
@@ -3857,6 +4372,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await poll(async () => (await pageB.locator('[data-flow-group="g"]').count()) === 1);
       await saved(pageA);
       await pageA.getByRole('button', { name: 'Select Peer label', exact: true }).click();
+      await showInspector(pageA);
       await pageA.getByRole('button', { name: 'Remove out port', exact: true }).click();
       await poll(async () => !(await exportedGraph()).edges.some((edge) => edge.id === 'ab'));
       expect((await exportedGraph()).nodes.find((node) => node.id === 'a')!.ports).toEqual([]);
@@ -3864,7 +4380,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await pageA.getByRole('button', { name: 'Undo my last edit', exact: true }).click();
       await poll(async () => (await exportedGraph()).edges.some((edge) => edge.id === 'ab'));
       await saved(pageA);
-      await pageA.getByText('Browse relationships', { exact: true }).click();
+      await pageA.locator('button[aria-label="Browse relationships"]').click();
       const restoredConnection = pageA.getByRole('button', {
         name: 'Calls — Peer label → Beta',
         exact: true,
@@ -4138,9 +4654,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         open(data.editor.cookie, 'dark'),
         open(data.owner.cookie, 'light'),
       ]);
-      await editor.getByText('Browse relationships', { exact: true }).click();
+      await editor.locator('button[aria-label="Browse relationships"]').click();
       await editor.getByRole('button', { name: 'Calls — Alpha → Beta', exact: true }).click();
-      await editor.getByText('Browse relationships', { exact: true }).click();
+      await editor.locator('button[aria-label="Browse relationships"]').click();
       const draft = await openOpy(editor);
       await editor.setViewportSize({ width: 1280, height: 720 });
       await browserExpect(draft.getByRole('button', { name: 'Share proposal' })).toBeInViewport();
@@ -4560,15 +5076,18 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       ]);
       const page = await context.newPage();
       await page.goto(`${origin}/app/${data.organizationId}/diagrams/${id}/recovery`);
+      await browserExpect(page.getByRole('main')).toContainText('Recovery proof');
       await page.getByLabel('Checkpoint file', { exact: true }).setInputFiles({
         name: 'checkpoint.json',
         mimeType: 'application/json',
         buffer: Buffer.from(JSON.stringify(checkpoint)),
       });
       await page.getByRole('button', { name: 'Preview recovery', exact: true }).click();
-      expect(
-        await page.getByRole('heading', { name: 'Review recovery', exact: true }).count(),
-      ).toBe(1);
+      await browserExpect(
+        page.getByRole('heading', { name: 'Review recovery', exact: true }),
+      ).toBeVisible();
+      await browserExpect(page.getByLabel('Checkpoint file', { exact: true })).toHaveCount(0);
+      await browserExpect(page.getByRole('table')).toContainText('checkpoint.json');
       await page.screenshot({
         path: join(tmpdir(), 'zloz-m4-recovery-preview.png'),
         fullPage: true,
@@ -4577,7 +5096,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         .getByRole('button', { name: 'Apply checkpoint as a new version', exact: true })
         .focus();
       await page.keyboard.press('Enter');
-      expect(await page.getByRole('status').textContent()).toContain('Recovered as version 4');
+      await browserExpect(page.getByRole('status')).toContainText('Recovered as version 4');
       expect(parseGraph(await (await call('/export', data.owner.cookie)).text())).toEqual(
         checkpoint.graph,
       );
@@ -4640,6 +5159,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       const rename = async (label: string) => {
         await page.getByRole('button', { name: /^Select (Alpha|Editor after recovery)$/ }).focus();
         await page.keyboard.press('Space');
+        await showInspector(page);
         await page.getByLabel('Node label', { exact: true }).fill(label);
         await page.getByRole('button', { name: 'Rename node', exact: true }).click();
         await saved();
@@ -4902,6 +5422,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
         }
         if (panelOpen) {
           for (const page of pages) {
+            await showInspector(page);
             await page.getByLabel('Inspector view', { exact: true }).selectOption('coupling');
             await browserExpect(page.locator('[data-coupling-row]')).toHaveCount(12);
             if (couplingLoad || assessmentLoad)
@@ -5042,13 +5563,13 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     expect(await rename.json()).toMatchObject({
       receipt: { status: 'accepted', documentVersion: 1 },
     });
-    await page.getByText('Browse relationships', { exact: true }).click();
+    await page.locator('button[aria-label="Browse relationships"]').click();
     await poll(
       async () =>
         (await page.getByRole('button', { name: 'near → Updated far', exact: true }).count()) === 1,
     );
     expect(await page.locator('[data-flow-node="far"]').count()).toBe(0);
-    await page.getByText('Browse relationships', { exact: true }).click();
+    await page.locator('button[aria-label="Browse relationships"]').click();
     await page.getByRole('button', { name: 'Fit view', exact: true }).focus();
     await page.keyboard.press('Enter');
     await poll(async () => (await page.locator('[data-flow-node]').count()) === 3);
@@ -5253,7 +5774,11 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       headers: { cookie: data.owner.cookie },
     });
     expect(ownerPage.status).toBe(200);
-    expect(await ownerPage.text()).toContain('Invite a teammate');
+    expect(await ownerPage.text()).toContain('Invitations');
+    const invitationsPage = await fetch(origin + path + '?view=invitations', {
+      headers: { cookie: data.owner.cookie },
+    });
+    expect(await invitationsPage.text()).toContain('Invite a teammate');
     expect(
       (await fetch(`${origin}${path}`, { headers: { cookie: data.outsider.cookie } })).status,
     ).toBe(404);
@@ -5416,6 +5941,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       // The decision belongs to the room. Revoking the grant ends future calls but
       // neither removes its provenance nor takes the final choice away from the editor.
       await owner.getByRole('button', { name: 'Revoke decision-reviewer' }).click();
+      await owner.getByRole('dialog').getByRole('button', { name: 'Confirm revocation' }).click();
       await browserExpect(owner.getByRole('status')).toContainText('Grant revoked');
       expect(
         (await mcp('tools/call', { name: 'read_relationship', arguments: selection })).status,
@@ -5618,6 +6144,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       const agents = await context.newPage();
       await agents.goto(`${origin}${path}`);
       await agents.getByRole('button', { name: 'Revoke reviewer' }).click();
+      await agents.getByRole('dialog').getByRole('button', { name: 'Confirm revocation' }).click();
       await agents.waitForURL(`${origin}${path}?notice=revoked`);
       await browserExpect(agents.getByRole('status')).toContainText('Grant revoked');
     } finally {
@@ -5864,7 +6391,28 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await settings.focus();
       await settings.press('Enter');
       await page.waitForURL('**?view=settings');
-      await page.getByRole('link', { name: 'Back to boards' }).focus();
+      const removal = page.getByRole('button', {
+        name: 'Remove member ' + data.editor.email,
+        exact: true,
+      });
+      await removal.press('Enter');
+      const dialog = page.getByRole('dialog');
+      await browserExpect(dialog).toContainText(data.editor.email);
+      await browserExpect(dialog).toContainText('Fixture team');
+      await browserExpect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await browserExpect(removal).toBeFocused();
+      await page.getByRole('link', { name: 'Change role for ' + data.editor.email }).press('Enter');
+      const role = page.getByLabel('Team role for ' + data.editor.email);
+      await browserExpect(role).toBeFocused();
+      await role.selectOption('viewer');
+      await page.getByRole('link', { name: 'Cancel' }).press('Enter');
+      await browserExpect(removal).toBeVisible();
+      await page.getByRole('link', { name: 'Change role for ' + data.editor.email }).press('Enter');
+      await browserExpect(role).toHaveValue('editor');
+      await page.getByRole('link', { name: 'Cancel' }).press('Enter');
+      await page.getByRole('link', { name: 'Invitations' }).press('Enter');
+      await page.getByRole('link', { name: 'Manage agent access' }).focus();
       await page.keyboard.press('Tab');
       expect(
         await page
@@ -5880,6 +6428,16 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       const link = await page
         .getByRole('textbox', { name: `Invitation link for ${recipient.email}`, exact: true })
         .inputValue();
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: () => Promise.reject(new Error('Denied')) },
+        }),
+      );
+      const copy = page.getByRole('button', { name: 'Copy link for ' + recipient.email });
+      await browserExpect(copy).toBeVisible();
+      await copy.press('Enter');
+      await browserExpect(page.getByText('Text selected. Copy it manually.')).toBeVisible();
+      await browserExpect(page.getByLabel('Invitation link for ' + recipient.email)).toBeFocused();
       await page.screenshot({ path: join(tmpdir(), 'zloz-m1-owner-desktop.png'), fullPage: true });
       await page.setViewportSize({ width: 390, height: 844 });
       expect(
@@ -5907,6 +6465,11 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       }
       console.info('Invitation tab order:', stops.join(' → '));
       await joined.keyboard.press('Shift+Tab');
+      await browserExpect(preferences).toBeFocused();
+      await preferences.press('Enter');
+      const closePreferences = joined.getByRole('button', { name: 'Close preferences' });
+      await browserExpect(closePreferences).toBeFocused();
+      await closePreferences.press('Enter');
       await browserExpect(preferences).toBeFocused();
       await joined.keyboard.press('Tab');
       await browserExpect(accept).toBeFocused();
@@ -5947,7 +6510,15 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       },
     ]);
     const page = await context.newPage();
-    await page.goto(origin + '/app');
+    await page.goto(origin + '/app?q=Unmatched');
+    await browserExpect(page.getByText(/No teams match/)).toBeVisible();
+    const search = page.getByRole('searchbox', { name: 'Search teams' });
+    await search.fill('FIXTURE');
+    await search.press('Enter');
+    await browserExpect(
+      page.getByRole('link', { name: 'Fixture team', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Clear search' }).press('Enter');
     const link = page.getByRole('link', { name: 'Clef evidence demo' });
     await browserExpect(link).toBeVisible();
     const [response] = await Promise.all([page.waitForResponse(origin + demoPath), link.click()]);
@@ -6191,7 +6762,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(`${origin}/app/${data.organizationId}/diagrams/${id}`);
       await browserExpect(page.locator('[data-save-status]')).toHaveText('Saved');
-      if (index === 2) await page.getByRole('button', { name: 'Inspector', exact: true }).click();
+      await showInspector(page);
       await page.getByLabel('Assess relationship', { exact: true }).selectOption('ab');
       pages.push(page);
     }
@@ -6476,7 +7047,8 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
           writes.push(request.url());
       });
       await page.goto(`${origin}/app/${data.organizationId}/diagrams/${id}`);
-      if (index === 2) await page.getByRole('button', { name: 'Inspector', exact: true }).click();
+      await browserExpect(page.locator('[data-save-status]')).toHaveText('Saved');
+      await showInspector(page);
       await page.getByLabel('Inspector view', { exact: true }).selectOption('coupling');
       pages.push(page);
     }
@@ -6561,6 +7133,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     await browserExpect(
       viewer.getByRole('button', { name: 'Save shared assessment', exact: true }),
     ).toBeDisabled();
+    await showInspector(viewer);
     await viewer.getByLabel('Inspector view', { exact: true }).selectOption('coupling');
     for (const width of [360, 390]) {
       await viewer.setViewportSize({ width, height: 1000 });
@@ -6637,6 +7210,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     });
     await owner.getByRole('button', { name: 'Save shared assessment', exact: true }).click();
     await intercepted.promise;
+    await showInspector(owner);
     await owner.getByLabel('Inspector view', { exact: true }).selectOption('coupling');
     await browserExpect(owner.locator('.coupling-notice').first()).toContainText('Sending save');
     gate.resolve();
@@ -6660,6 +7234,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     );
     expect(bodies).toHaveLength(2);
     expect(bodies[0]).toBe(bodies[1]);
+    await showInspector(owner);
     await owner.getByLabel('Inspector view', { exact: true }).selectOption('coupling');
     expect((await read()).document).toEqual(before.document);
     expect(

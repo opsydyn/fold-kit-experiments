@@ -1,4 +1,11 @@
 ---
+import Back from '@phosphor-icons/core/assets/regular/arrow-left.svg';
+import Graph from '@phosphor-icons/core/assets/regular/brackets-curly.svg';
+import Stack from '@phosphor-icons/core/assets/regular/stack.svg';
+import Caret from '@phosphor-icons/core/assets/regular/caret-right.svg';
+import { boardSearch, boardSearchSuffix } from '@opsydyn/zloz-server/src/team-contract';
+import { icons } from '../../../../appearance/icon-data';
+import '../../../../styles/admin.css';
 import NewBoardForm from '../../../../components/NewBoardForm.astro';
 import '../../../../styles/boards.css';
 import DiagramImport from '../../../../likec4/app';
@@ -25,65 +32,102 @@ if (outcome.status === 303)
     303,
   );
 Astro.response.status = outcome.status;
+const directory = `/app/${teamId}${boardSearchSuffix(boardSearch(Astro.url.searchParams))}`;
+const hat = icons.alchemy;
 ---
 
 <Shell title={blank ? 'New board' : 'Import a board'} wide>
-  <nav>
-    <a href={`/app/${teamId}`}>Back to {teamName}</a>
-  </nav>
-  {blank ? (
-    <>
-      <h1>New board</h1>
-      {outcome.error && <p role="alert">{outcome.error}</p>}
-      <NewBoardForm
-        teamId={teamId}
-        creationId={outcome.id}
-        name={outcome.name}
-        mode={outcome.mode}
-      />
-    </>
-  ) : (
-    <>
-      <h1>Import a board</h1>
-      <p>Start blank or import an exported ZLOZ graph. Every import creates a new diagram.</p>
-      {outcome.error && <p role="alert">{outcome.error}</p>}
-      <form method="post" enctype="multipart/form-data" class="create-diagram">
-        <input type="hidden" name="creationId" value={outcome.id} />
-        <label>
-          Diagram name
-          <input name="name" required maxlength="120" value={outcome.name} />
-        </label>
-        <label>
-          Import graph file (optional)
-          <input type="file" name="file" accept=".json,application/json" />
-        </label>
-        <label>
-          Or paste exported graph JSON<textarea name="graph" rows="7">{outcome.graphText}</textarea>
-        </label>
-        <p>Up to 250 nodes, 500 edges and 1 MiB per request.</p>
-        <button type="submit">Create diagram</button>
-      </form>
-      <DiagramImport client:load teamId={teamId} creationId={crypto.randomUUID()} />
-      <DiagramImport
-        client:load
-        teamId={teamId}
-        creationId={crypto.randomUUID()}
-        format="alchemy"
-      />
-    </>
-  )}
+  <div class="admin import-board">
+    <nav class="admin-crumb">
+      <a href={directory}>
+        <Back aria-hidden="true" />
+        Back to {teamName}
+      </a>
+    </nav>
+    <header class="admin-title">
+      <h1>{blank ? 'New board' : 'Import a board'}</h1>
+    </header>
+    {blank ? (
+      <>
+        {outcome.error && <p role="alert">{outcome.error}</p>}
+        <NewBoardForm
+          teamId={teamId}
+          creationId={outcome.id}
+          name={outcome.name}
+          mode={outcome.mode}
+        />
+      </>
+    ) : (
+      <>
+        <p>
+          Choose a source to create a new board in <strong>{teamName}</strong>.
+        </p>
+        <div class="import-options">
+          <details name="import-format" open={Boolean(outcome.error)}>
+            <summary>
+              <Graph aria-hidden="true" />
+              <span>
+                ZLOZ graph<small>Upload or paste exported JSON</small>
+              </span>
+              <Caret aria-hidden="true" />
+            </summary>
+            <form method="post" enctype="multipart/form-data" class="create-diagram">
+              {outcome.error && (
+                <p role="alert" tabindex="-1" autofocus>
+                  {outcome.error}
+                </p>
+              )}
+              <input type="hidden" name="intent" value="import" />
+              <input type="hidden" name="creationId" value={outcome.id} />
+              <label>
+                Board name
+                <input name="name" required maxlength="120" value={outcome.name} />
+              </label>
+              <label>
+                ZLOZ graph file
+                <input type="file" name="file" accept=".json,application/json" />
+              </label>
+              <label>
+                Or paste exported graph JSON
+                <textarea name="graph" rows="5">{outcome.graphText}</textarea>
+              </label>
+              <p class="hint">Up to 250 nodes, 500 edges and 1 MiB per request.</p>
+              <button class="primary" type="submit">
+                Create board
+              </button>
+            </form>
+          </details>
+          <details name="import-format">
+            <summary>
+              <Stack aria-hidden="true" />
+              <span>
+                LikeC4<small>Select a static view from a JSON export</small>
+              </span>
+              <Caret aria-hidden="true" />
+            </summary>
+            <DiagramImport client:load teamId={teamId} creationId={crypto.randomUUID()} />
+          </details>
+          <details name="import-format">
+            <summary>
+              <svg viewBox={hat.viewBox} aria-hidden="true" class="alchemy-hat">
+                {hat.children.map((path) => (
+                  <path {...path.attributes} />
+                ))}
+              </svg>
+              <span>
+                Alchemy<small>Review an infrastructure snapshot</small>
+              </span>
+              <Caret aria-hidden="true" />
+            </summary>
+            <DiagramImport
+              client:load
+              teamId={teamId}
+              creationId={crypto.randomUUID()}
+              format="alchemy"
+            />
+          </details>
+        </div>
+      </>
+    )}
+  </div>
 </Shell>
-<style>
-  .create-diagram {
-    display: grid;
-    gap: 20px;
-  }
-  textarea {
-    width: 100%;
-    font: inherit;
-    padding: 10px;
-  }
-  button {
-    justify-self: start;
-  }
-</style>

@@ -26,6 +26,7 @@ import {
 import { Html } from 'effect/ui/html';
 
 import { teamCanvasTheme } from '../appearance/canvas';
+import { routedEditor } from './ddd-routes';
 import { graphAt, type History } from './evolution';
 import { createConnectionsView } from './native-connections';
 import { workshopChangeLabel, workshopGhost } from './workshop-ghost';
@@ -271,7 +272,7 @@ function scrubberInput<M>(
     });
 }
 function historyCanvas<M>(h: Html.H<M>, state: Review, send: (event: EditorEvent) => M) {
-  const editor = state.review.editor;
+  const editor = routedEditor(state.review.editor);
   const controls = viewportControlActions(editor);
   const connections = resolveConnectionList(editor, editor.graph.edges, {
     id: 'history-diagram',
@@ -281,6 +282,7 @@ function historyCanvas<M>(h: Html.H<M>, state: Review, send: (event: EditorEvent
   });
   return h.div.class('rewind-canvas').children(
     graphSurface(h, editor, {
+      contextMapPresentation: true,
       id: 'history-diagram',
       label: 'Historical diagram',
       descriptionId: 'history-canvas-help',

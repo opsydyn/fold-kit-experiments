@@ -1,5 +1,5 @@
 ---
-import Magnifier from '@phosphor-icons/core/assets/regular/magnifying-glass.svg';
+import DirectorySearch from './DirectorySearch.astro';
 import Plus from '@phosphor-icons/core/assets/regular/plus.svg';
 import Upload from '@phosphor-icons/core/assets/regular/upload-simple.svg';
 import Board from '@phosphor-icons/core/assets/regular/squares-four.svg';
@@ -26,11 +26,17 @@ const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 
   class="board-directory"
   aria-labelledby="boards-heading"
 >
-  <header class="directory-header">
+  <header class="admin-heading">
     <h2 id="boards-heading">Boards</h2>
+    {team.role === 'viewer' && (
+      <p class="hint">You can view these boards. Ask a team owner for editing access.</p>
+    )}
+  </header>
+  <div class="directory-header">
+    <DirectorySearch action={base} q={q} label="Search boards" />
     {team.role !== 'viewer' && (
       <div class="board-actions">
-        <a class="button-link" href={`${base}/diagrams/new`}>
+        <a class="admin-button" href={`${base}/diagrams/new${directorySuffix}`}>
           <Upload aria-hidden="true" /> Import
         </a>
         <button class="primary" type="button" popovertarget="new-board" aria-haspopup="dialog">
@@ -38,30 +44,16 @@ const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 
         </button>
       </div>
     )}
-  </header>
+  </div>
   {team.role !== 'viewer' && (
     <div id="new-board" popover="auto" role="dialog" aria-labelledby="new-board-heading">
       <h2 id="new-board-heading">New board</h2>
+      <p class="hint">{team.team.name}</p>
       <NewBoardForm teamId={team.team.id} creationId={crypto.randomUUID()} dismissible />
     </div>
   )}
-  <form method="get" action={base} role="search" class="board-search">
-    <label>
-      <Magnifier aria-hidden="true" />
-      <input
-        type="search"
-        name="q"
-        aria-label="Search boards"
-        placeholder="Search boards"
-        maxlength="120"
-        value={q}
-      />
-    </label>
-    <button type="submit">Search</button>
-    {q && <a href={base}>Clear</a>}
-  </form>
   {team.diagrams.length ? (
-    <>
+    <div>
       <div class="board-list-heading" aria-hidden="true">
         <span>Board name</span>
         <span>Last updated</span>
@@ -82,14 +74,22 @@ const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 
           </li>
         ))}
       </ul>
-    </>
+    </div>
   ) : (
     <p class="board-empty">
-      {q
-        ? 'No boards match your search.'
-        : page > 1
-          ? 'No more boards on this page.'
-          : 'No boards yet.'}
+      {page > 1 ? (
+        <>
+          <span>No more boards on this page.</span> <a href={pageUrl(1)}>First page</a>
+        </>
+      ) : q ? (
+        <>
+          No boards match your search. <a href={base}>Show all boards</a>
+        </>
+      ) : (
+        <>
+          No boards yet. {team.role !== 'viewer' && 'Create a board or import one to get started.'}
+        </>
+      )}
     </p>
   )}
   {(page > 1 || team.moreDiagrams) && (
@@ -98,9 +98,6 @@ const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 
       <span>Page {page}</span>
       {team.moreDiagrams && <a href={pageUrl(page + 1)}>Older boards</a>}
     </nav>
-  )}
-  {team.role === 'viewer' && (
-    <p class="board-access">You can view these boards. Ask a team owner for editing access.</p>
   )}
 </section>
 

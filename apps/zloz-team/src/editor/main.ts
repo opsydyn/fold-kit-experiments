@@ -270,6 +270,12 @@ export const Model = Schema.Struct({
 export type Model = Omit<typeof Model.Type, 'coupling' | 'svg'> &
   Readonly<{ coupling: Coupling.Model; svg: Svg.Review | null }>;
 const session = (model: Model) => model.session;
+const recoveryCommands = (model: Model, room: Model['room']) =>
+  !isLiveConnection(model.connection) ||
+  session(model).pending ||
+  (model.assessment.status === 'editing' && model.assessment.delivery.status !== 'ready')
+    ? [LoadSharedDiagram.make({ room, run: model.socketRun })]
+    : [];
 // SAFETY: createEditor and bridgeEvent exclusively maintain this editor field.
 const editor = (model: Model) => model.editor as EditorState;
 const base = (model: Model) => model.base;
@@ -304,6 +310,7 @@ export const Message = UiSchema.TaggedEnum({
     run: Schema.Number,
     reason: Schema.Literals(['lease', 'failure']),
   },
+  ObservedRecoveryTick: { room: Room },
   ObservedTick: { room: Room, pointer: Schema.NullOr(SurfacePoint) },
   ObservedBoardTitle: { title: BoardTitle },
   SucceededPresence: {
@@ -2402,6 +2409,10 @@ export function update(model: Model, message: Message): Return<Model, Message> {
           model.feedMode === 'delta' ? [LoadSharedDiagram.make({ room, run: next.socketRun })] : [],
       };
     },
+    ObservedRecoveryTick: ({ room }) => {
+      if (!current(model, room) || model.connection._tag === 'Denied') return { model };
+      return { model, commands: recoveryCommands(model, room) };
+    },
     ObservedTick: ({ room, pointer }) => {
       if (!current(model, room) || model.connection._tag === 'Denied') return { model };
       return {
@@ -2415,11 +2426,7 @@ export function update(model: Model, message: Message): Return<Model, Message> {
             ),
             cursor: worldPoint(editor(model).viewport, pointer),
           }),
-          ...(!isLiveConnection(model.connection) ||
-          session(model).pending ||
-          (model.assessment.status === 'editing' && model.assessment.delivery.status !== 'ready')
-            ? [LoadSharedDiagram.make({ room, run: model.socketRun })]
-            : []),
+          ...recoveryCommands(model, room),
         ],
       };
     },
@@ -5163,8 +5170,12 @@ export const subscriptions = ({ model }: { readonly model: Model }) => {
       model.connection._tag !== 'Denied' &&
       Subscription.make('board-peer-tick', roomKey(model.room), (key) => {
         const room = roomFromKey(key);
-        return surfacePointerTicks('shared-diagram-surface', 3000).pipe(
-          Stream.map((pointer) => Message.ObservedTick({ room, pointer })),
+        return surfacePointerTicks('shared-diagram-surface').pipe(
+          Stream.map((pointer) =>
+            pointer === undefined
+              ? Message.ObservedRecoveryTick({ room })
+              : Message.ObservedTick({ room, pointer }),
+          ),
         );
       }),
     hasUncommittedEdit(model) && unsavedChanges,

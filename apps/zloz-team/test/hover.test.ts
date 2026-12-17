@@ -69,3 +69,17 @@ test('the presence tick sends the sampled pointer as a board position', () => {
   expect(sent({ x: 130, y: 120 })).toContain('"cursor":{"x":100,"y":100}');
   expect(sent(null)).toContain('"cursor":null');
 });
+
+test('skipping presence still reconciles an unresolved connection and respects access loss', () => {
+  const model = update(
+    init(props).model,
+    Message.SucceededIdentity({ generation: room.generation }),
+  ).model;
+  const event = Message.ObservedRecoveryTick({ room });
+  const calls = JSON.stringify(update(model, event).commands);
+  expect(calls).toContain('LoadSharedDiagram');
+  expect(calls).not.toContain('SendDiagramPresence');
+  const denied = update(model, Message.FailedPresence({ room, status: 403 })).model;
+  expect(update(denied, event).commands).toBeUndefined();
+  expect(update(denied, Message.ObservedTick({ room, pointer: null })).commands).toBeUndefined();
+});

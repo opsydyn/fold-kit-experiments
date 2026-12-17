@@ -3,7 +3,12 @@ import { expect, test } from 'bun:test';
 import { Effect, Stream } from 'effect';
 
 import { motionQuery } from '../src/appearance/preferences';
-import { boardWidths, historyMotion, historyVisibility } from '../src/editor/browser-signals';
+import {
+  boardWidths,
+  historyMotion,
+  historyVisibility,
+  surfacePointerTicks,
+} from '../src/editor/browser-signals';
 
 class WatchedTarget extends EventTarget {
   activeListeners = 0;
@@ -72,3 +77,58 @@ test('browser signals read their initial state, report changes, and release thei
     Object.assign(globalThis, { window: initialWindow, document: initialDocument });
   }
 }, 3000);
+
+test('idle and hidden boards keep recovery ticks and resume presence immediately', async () => {
+  const page = Object.assign(new EventTarget(), {
+    visibilityState: 'visible',
+    getElementById: () => null,
+  });
+  const original = { document: globalThis.document, performance, setInterval, clearInterval };
+  let now = 0;
+  let tick: () => void = () => {};
+  let timers = 0;
+  // SAFETY: supply a deterministic browser clock for this stream and restore it below.
+  Object.assign(globalThis, {
+    document: page,
+    performance: { now: () => now },
+    setInterval: (sample: () => void, delay: number) => {
+      expect(delay).toBe(3000);
+      tick = sample;
+      return ++timers;
+    },
+    clearInterval: () => {
+      timers--;
+    },
+  });
+  // oxlint-disable-next-line linteffect/no-try-catch -- restore the borrowed clock and document.
+  try {
+    const started = Promise.withResolvers<void>();
+    const run = Effect.runPromise(
+      surfacePointerTicks('board').pipe(
+        Stream.take(43),
+        Stream.tap(() => Effect.sync(() => started.resolve())),
+        Stream.runCollect,
+      ),
+    );
+    await started.promise;
+    const advance = () => {
+      now += 3000;
+      tick();
+    };
+    for (let i = 0; i < 20; i++) advance();
+    page.dispatchEvent(new Event('keydown'));
+    advance();
+    page.visibilityState = 'hidden';
+    page.dispatchEvent(new Event('visibilitychange'));
+    for (let i = 0; i < 20; i++) advance();
+    page.visibilityState = 'visible';
+    page.dispatchEvent(new Event('visibilitychange'));
+    const samples = await run;
+    expect(samples.flatMap((sample, i) => (sample === null ? [i] : []))).toEqual([
+      0, 1, 2, 3, 4, 7, 10, 13, 16, 19, 21, 42,
+    ]);
+    expect(timers).toBe(0);
+  } finally {
+    Object.assign(globalThis, original);
+  }
+});

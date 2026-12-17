@@ -44,32 +44,61 @@ export function historyVisibility() {
 }
 
 /**
- * Every `milliseconds`, and once at the start: where the pointer last was over the surface,
- * in the surface's own pixels, or null before it has been there. The position is kept here
- * and not in a Model, so a pointer move over the canvas renders nothing.
+ * Keep the 3s recovery clock independent of presence. Undefined means recovery
+ * only, null is a heartbeat without a cursor. Keep raw movement local to this
+ * subscription so pointer motion doesn't render the board.
  */
-export function surfacePointerTicks(surfaceId: string, milliseconds: number) {
-  return Stream.callback<{ readonly x: number; readonly y: number } | null>((queue) => {
+export function surfacePointerTicks(surfaceId: string) {
+  return Stream.callback<{ readonly x: number; readonly y: number } | null | undefined>((queue) => {
     const watch = Effect.sync(() => {
       const page = document;
+      const scope = new AbortController();
+      const options = { passive: true, capture: true, signal: scope.signal };
       let last: { readonly x: number; readonly y: number } | null = null;
+      let activeAt = performance.now();
+      let ticks = 0;
+      const activity = () => {
+        activeAt = performance.now();
+      };
       const moved = (event: PointerEvent) => {
         const surface = page.getElementById(surfaceId);
-        if (surface && event.target instanceof Node && surface.contains(event.target))
+        if (surface && event.target instanceof Node && surface.contains(event.target)) {
+          activity();
           last = { x: event.clientX, y: event.clientY };
+        }
       };
       const sample = () => {
+        const now = performance.now();
+        // Three ticks leave 6s of margin before peers expire at 15s.
+        ticks++;
+        if (page.visibilityState !== 'visible' || (now - activeAt >= 15000 && ticks < 3))
+          return Queue.offerUnsafe(queue, undefined);
+        ticks = 0;
         const surface = page.getElementById(surfaceId);
         if (!surface || last === null) return Queue.offerUnsafe(queue, null);
         const rect = surface.getBoundingClientRect();
         return Queue.offerUnsafe(queue, { x: last.x - rect.left, y: last.y - rect.top });
       };
-      page.addEventListener('pointermove', moved, { passive: true });
+      page.addEventListener('pointermove', moved, options);
+      for (const name of ['keydown', 'pointerdown', 'wheel'])
+        page.addEventListener(name, activity, options);
+      let timer = setInterval(sample, 3000);
+      page.addEventListener(
+        'visibilitychange',
+        () => {
+          last = null;
+          if (page.visibilityState !== 'visible') return;
+          activity();
+          clearInterval(timer);
+          timer = setInterval(sample, 3000);
+          sample();
+        },
+        options,
+      );
       sample();
-      const timer = setInterval(sample, milliseconds);
       return () => {
         clearInterval(timer);
-        page.removeEventListener('pointermove', moved);
+        scope.abort();
       };
     });
     return Effect.acquireRelease(watch, Effect.sync);

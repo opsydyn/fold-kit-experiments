@@ -16,6 +16,7 @@ import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
 import decisionFixture from '../../../packages/foldkit-zloz-alchemy/test/fixtures/relationship-decision-v1.json';
 import { authOptions } from '../src/auth-options';
+import { createSchemaGuard } from '../src/auth-schema';
 import { bootstrapTeam } from '../src/bootstrap';
 import type { ClefReference } from '../src/clef-contract';
 import { handleDiagramRequest, type DiagramService } from '../src/diagram-routes';
@@ -31,7 +32,7 @@ describe('Better Auth organization contract on real local D1', () => {
       modules: true,
       script: 'export default { fetch() { return new Response("fixture"); } }',
       compatibilityDate: '2026-11-11',
-      d1Databases: ['DB'],
+      d1Databases: ['DB', 'EMPTY'],
       cf: false,
     }),
   );
@@ -578,6 +579,26 @@ describe('Better Auth organization contract on real local D1', () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  test('explicit Worker schema validation rejects an empty database and checks real migrated D1', async () => {
+    const guard = createSchemaGuard();
+    const bind = async (db: D1Database) => {
+      const native = betterAuth({
+        ...options,
+        advanced: { ...options.advanced, database: { validateSchema: false } },
+        database: db,
+        secret,
+      });
+      const context = await native.$context;
+      expect(context.checkSchema).toBeUndefined();
+      expect(context.explicitSchemaCheck).toBeFunction();
+      return context.explicitSchemaCheck;
+    };
+    const missing = await bind(await runtime.getD1Database('EMPTY'));
+    await expect(guard(1, missing)).rejects.toThrow();
+    await guard(2, await bind(await database));
+    await expect(guard(300002, missing)).rejects.toThrow();
   });
 
   test('the real migration creates plugin tables and a signed session resolves', async () => {

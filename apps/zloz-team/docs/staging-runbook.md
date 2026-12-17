@@ -534,3 +534,21 @@ state to roll back this feature. Frontend rollback can leave assessment records
 intact. Graph checkpoint downloads remain graph-only and are not an assessment
 backup; do not promise them as full workspace recovery. Keep the deployment
 forward-compatible until assessment archival/backup is separately implemented.
+
+## Checking D1 read volume
+
+Compare equal numbers of signed-out GET requests to `/api/zloz/session` in
+separate, quiet, whole-minute UTC windows. Verify each returns 200, null and
+no-store. Compare D1 queries, rows read and rows written alongside Worker
+requests and errors. Allow for analytics sampling and ingestion delay.
+
+Better Auth validates the schema on first use per auth service and again on
+the first use after five minutes. Only the successful check time is reused.
+Keep migration checks in the release process. After an out-of-band schema
+change, a warm service may take up to five minutes to detect drift.
+Session and access checks still run on demand.
+
+Check board presence separately. Active boards sample every three seconds.
+After 15 seconds idle, visible boards send every third tick. Hidden boards
+stop sending presence and resume immediately when visible. Recovery still
+runs on each available tick, subject to browser background throttling.

@@ -1,86 +1,162 @@
 ---
+import Back from '@phosphor-icons/core/assets/regular/arrow-left.svg';
+import Download from '@phosphor-icons/core/assets/regular/download-simple.svg';
+import Upload from '@phosphor-icons/core/assets/regular/upload-simple.svg';
+import { BoardTitle } from '@opsydyn/zloz-server/src/team-contract';
+import { Schema } from 'effect';
 import Shell from '../../../../../layouts/Shell.astro';
 import { recoveryPage } from '../../../../../server/recovery';
 import { loginPath } from '../../../../../server/continuation';
+import { forward, teamsFor } from '../../../../../server/backend';
+import '../../../../../styles/admin.css';
 const teamId = Astro.params.teamId ?? '';
 const diagramId = Astro.params.diagramId ?? '';
 const base = `/app/${teamId}/diagrams/${diagramId}`;
 const outcome = await recoveryPage(Astro.request, teamId, diagramId);
 if (outcome.status === 401) return Astro.redirect(loginPath(`${base}/recovery`), 303);
 Astro.response.status = outcome.status;
+Astro.response.headers.set('cache-control', 'private, no-store');
+const allowed = outcome.status !== 403 && outcome.status !== 404;
+const api = '/api/zloz/diagrams/' + teamId + '/' + diagramId;
+const [team, board] = allowed
+  ? await Promise.all([
+      teamsFor(Astro.request)
+        .then((teams) => teams.find((t) => t.id === teamId))
+        .catch(() => undefined),
+      forward(
+        new Request(new URL(api, Astro.request.url), {
+          headers: { cookie: Astro.request.headers.get('cookie') ?? '' },
+        }),
+      )
+        .then(async (response) =>
+          response.ok ? Schema.decodeUnknownSync(BoardTitle)(await response.json()) : undefined,
+        )
+        .catch(() => undefined),
+    ])
+  : [undefined, undefined];
+const preview = outcome.preview;
 ---
 
-<Shell title="Checkpoint recovery" wide>
-  <nav>
-    <a href={base}>Back to diagram</a>
-  </nav>
-  <h1>Backup and recovery</h1>
-  {outcome.message && <p role={outcome.status >= 400 ? 'alert' : 'status'}>{outcome.message}</p>}
-  {outcome.status !== 401 && outcome.status !== 403 && (
-    <>
-      <p>
-        Download a checkpoint before important changes. Keep it in your team's protected backup
-        location.
+<Shell title={'Backup and recovery · ' + (board?.name ?? 'Zloz')} wide>
+  <div class="admin">
+    <nav class="admin-crumb" aria-label="Workspace">
+      <a href={base}>
+        <Back aria-hidden="true" />
+        Back to board
+      </a>
+      {team && <a href={'/app/' + teamId}>{team.name}</a>}
+    </nav>
+    <header class="admin-title">
+      <h1>{board?.name ?? 'Backup and recovery'}</h1>
+      {board && <span>Backup and recovery</span>}
+    </header>
+    {outcome.message && (
+      <p
+        role={outcome.status >= 400 ? 'alert' : 'status'}
+        class="admin-feedback"
+        tabindex="-1"
+        autofocus
+      >
+        {outcome.message}
       </p>
-      <p>
-        <a href={`/api/zloz/diagrams/${teamId}/${diagramId}/checkpoint`}>
-          Download current checkpoint
-        </a>
+    )}
+    {allowed && (!board || !team) && (
+      <p role="alert">
+        The board or team name is unavailable. Reload before applying a checkpoint.
       </p>
-      <p>
-        Recovery replaces the graph with the checkpoint as a new version. It clears prior Undo. A
-        concurrent edit makes the preview expire.
-      </p>
-      <form method="post" enctype="multipart/form-data">
-        <label>
-          Checkpoint file
-          <input type="file" name="file" accept=".json,application/json" required />
-        </label>
-        <button name="action" value="preview" type="submit">
-          Preview recovery
-        </button>
-      </form>
-      {outcome.preview && (
-        <section aria-label="Recovery preview">
-          <h2>Review recovery</h2>
+    )}
+    {allowed &&
+      (preview ? (
+        <section aria-labelledby="review-heading">
+          <h2 id="review-heading">Review recovery</h2>
           <p>
-            Checkpoint version {outcome.preview.checkpoint.documentVersion}; apply against current
-            version {outcome.preview.expectedVersion}.
+            Check the incoming graph against <strong>{board?.name ?? diagramId}</strong> in{' '}
+            {team?.name ?? teamId}.
           </p>
-          <p>
-            {outcome.preview.checkpoint.graph.nodes.length} nodes and{' '}
-            {outcome.preview.checkpoint.graph.edges.length} connections will be restored.
-          </p>
+          <table class="restore-table" aria-label="Checkpoint comparison">
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col">Version</th>
+                <th scope="col">Nodes</th>
+                <th scope="col">Links</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Current board</th>
+                <td>{preview.current.version}</td>
+                <td>{preview.current.nodes}</td>
+                <td>{preview.current.edges}</td>
+              </tr>
+              <tr>
+                <th scope="row">File · {preview.fileName || 'Checkpoint'}</th>
+                <td>{preview.checkpoint.documentVersion}</td>
+                <td>{preview.checkpoint.graph.nodes.length}</td>
+                <td>{preview.checkpoint.graph.edges.length}</td>
+              </tr>
+            </tbody>
+          </table>
           <details>
             <summary>Checkpoint integrity digest</summary>
-            <code>{outcome.preview.checkpoint.digest}</code>
+            <code>{preview.checkpoint.digest}</code>
           </details>
-          <form method="post" enctype="multipart/form-data">
-            <input type="hidden" name="operationId" value={outcome.preview.operationId} />
-            <input type="hidden" name="expectedVersion" value={outcome.preview.expectedVersion} />
-            <textarea name="checkpoint" hidden>{outcome.preview.text}</textarea>
-            <button name="action" value="apply" type="submit" disabled={outcome.status === 409}>
+          <p class="admin-warning" id="apply-warning">
+            Applying replaces the graph as a new version and clears prior Undo. A concurrent edit
+            expires this preview.
+          </p>
+          <form method="post" enctype="multipart/form-data" class="admin-actions">
+            <input type="hidden" name="operationId" value={preview.operationId} />
+            <input type="hidden" name="expectedVersion" value={preview.expectedVersion} />
+            <input type="hidden" name="fileName" value={preview.fileName} />
+            <textarea name="checkpoint" hidden>{preview.text}</textarea>
+            <button
+              name="action"
+              value="apply"
+              type="submit"
+              class="destructive"
+              aria-describedby="apply-warning"
+              disabled={outcome.status === 409 || !team || !board}
+            >
               Apply checkpoint as a new version
             </button>
-            <button name="action" value="preview" type="submit" class="secondary">
+            <button name="action" value="preview" type="submit">
               Refresh preview
             </button>
+            <a class="admin-button" href={base + '/recovery'}>
+              Cancel
+            </a>
           </form>
         </section>
-      )}
-    </>
-  )}
+      ) : (
+        <>
+          <section aria-labelledby="backup-heading">
+            <h2 id="backup-heading">Back up this board</h2>
+            <p>Keep the checkpoint in your team’s protected backup location.</p>
+            <div>
+              <a class="admin-button" href={api + '/checkpoint'}>
+                <Download aria-hidden="true" />
+                Download current checkpoint
+              </a>
+            </div>
+          </section>
+          <section aria-labelledby="restore-heading">
+            <h2 id="restore-heading">Restore from checkpoint</h2>
+            <p>
+              Preview the changes before replacing the graph. Previewing does not change the board.
+            </p>
+            <form method="post" enctype="multipart/form-data" class="admin-form">
+              <label>
+                Checkpoint file
+                <input type="file" name="file" accept=".json,application/json" required />
+              </label>
+              <button name="action" value="preview" type="submit" class="primary">
+                <Upload aria-hidden="true" />
+                Preview recovery
+              </button>
+            </form>
+          </section>
+        </>
+      ))}
+  </div>
 </Shell>
-<style>
-  form {
-    display: grid;
-    gap: 16px;
-    margin: 24px 0;
-  }
-  button {
-    justify-self: start;
-  }
-  code {
-    overflow-wrap: anywhere;
-  }
-</style>

@@ -22,7 +22,7 @@ const { teamId, creationId, name = '', mode = 'c4', dismissible = false } = Astr
   </label>
   <label>
     Starting view
-    <select name="mode">
+    <select name="mode" aria-describedby="view-hint">
       <option value="c4" selected={mode === 'c4'}>
         C4
       </option>
@@ -34,6 +34,9 @@ const { teamId, creationId, name = '', mode = 'c4', dismissible = false } = Astr
       </option>
     </select>
   </label>
+  <p class="hint" id="view-hint">
+    Only your view changes. You can switch views on the board.
+  </p>
   <div class="board-actions">
     <button class="primary" type="submit">
       Create board

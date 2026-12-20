@@ -1,0 +1,39 @@
+---
+import Warning from '@phosphor-icons/core/assets/regular/warning.svg';
+interface Props {
+  id: string;
+  title: string;
+  action: 'remove' | 'cancel' | 'revoke';
+  target: string;
+  confirm: string;
+}
+const { id, title, action, target, confirm } = Astro.props;
+const field = { remove: 'memberId', cancel: 'invitationId', revoke: 'grantId' }[action];
+---
+
+<div
+  id={id}
+  class="admin-confirm"
+  popover="auto"
+  role="dialog"
+  aria-labelledby={id + '-title'}
+  aria-describedby={id + '-description'}
+>
+  <h3 id={id + '-title'}>
+    <Warning aria-hidden="true" />
+    {title}
+  </h3>
+  <p id={id + '-description'}>
+    <slot />
+  </p>
+  <form method="post" class="admin-actions">
+    <input type="hidden" name="action" value={action} />
+    <input type="hidden" name={field} value={target} />
+    <button type="button" popovertarget={id} popovertargetaction="hide" autofocus>
+      Cancel
+    </button>
+    <button type="submit" class="destructive">
+      {confirm}
+    </button>
+  </form>
+</div>

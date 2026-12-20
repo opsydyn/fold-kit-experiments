@@ -28,3 +28,9 @@ export function prefersReducedMotion() {
       'reduce' || window.matchMedia(motionQuery).matches
   );
 }
+
+export const ToolSide = Schema.Literals(['left', 'right']);
+export const toolSideCookie = 'zloz-team-tool-side';
+export function toolSidePreference(value: string | undefined): typeof ToolSide.Type {
+  return Schema.is(ToolSide)(value) ? value : 'left';
+}

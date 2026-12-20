@@ -1085,3 +1085,45 @@ test('manual rewind steps across the confirmed window with reduced motion and ke
   expect(stepped.session).toBe(live.session);
   expect(stepped.ownEdits).toBe(live.ownEdits);
 });
+
+test('workspace starts clear and focus preserves personal rails and selection', () => {
+  const initial = ready();
+  expect(initial.rails.inspector).toBe(false);
+  const pinned = update(initial, Message.ToggledBoardRail({ rail: 'inspector' })).model;
+  expect(pinned.rails.inspector).toBe(true);
+  const focused = update(pinned, Message.ToggledBoardFocus()).model;
+  expect(focused.focusedBoard).toBe(true);
+  const restored = update(focused, Message.ToggledBoardFocus()).model;
+  expect(restored.rails).toEqual(pinned.rails);
+  expect(restored.editor).toBe(pinned.editor);
+  expect(restored.session).toBe(pinned.session);
+});
+
+test('a recovery removes stale redo entries before the next keyboard action', async () => {
+  const own = await preparedOwnEdit();
+  const live = update(
+    own.prepared,
+    Message.ObservedFrame({ run: 0, room, frame: own.confirmed }),
+  ).model;
+  const entry = { operationId: 'previous-undo', documentVersion: 1 };
+  const before = { ...live, redoEdits: [entry] };
+  expect(event(before, { type: 'RedoPressed' }).session.pending?.request.operation).toEqual({
+    type: 'Undo',
+    operationId: entry.operationId,
+  });
+  const restored = recoverOperationDocument(
+    own.confirmed.document,
+    frame.document.graph,
+    1,
+  ).document;
+  const recovered = update(
+    before,
+    Message.ObservedFrame({
+      run: 0,
+      room,
+      frame: { ...frame, document: restored, sourceVersion: 3, undoResetVersion: restored.version },
+    }),
+  ).model;
+  expect(recovered.redoEdits).toEqual([]);
+  expect(update(recovered, Message.ClickedRedo()).model.session.pending).toBeNull();
+});

@@ -8,6 +8,8 @@ import {
   motionCookie,
   ThemePreference,
   ToolLabels,
+  ToolSide,
+  toolSideCookie,
   themeCookie,
   toolLabelsCookie,
 } from './preferences';
@@ -15,12 +17,15 @@ import {
 export const Props = Schema.Struct({
   preference: ThemePreference,
   toolLabels: Schema.optional(ToolLabels),
+  toolSide: Schema.optional(ToolSide),
   motion: Schema.optional(MotionPreference),
 });
 export type Props = typeof Props.Type;
 export const Model = Schema.Struct({
   preference: ThemePreference,
   toolLabels: ToolLabels,
+  toolSide: ToolSide,
+  sideNotice: Schema.String,
   motion: MotionPreference,
   motionNotice: Schema.String,
   labelsNotice: Schema.String,
@@ -29,6 +34,8 @@ export const Model = Schema.Struct({
 export type Model = typeof Model.Type;
 type Update = Readonly<{ model: Model; commands?: readonly Command.Command<Message>[] }>;
 export const Message = UiSchema.TaggedEnum({
+  SelectedToolSide: { value: ToolSide },
+  SettledToolSide: { value: ToolSide, saved: Schema.Boolean },
   SelectedMotion: { value: MotionPreference },
   SettledMotion: { value: MotionPreference, saved: Schema.Boolean },
   SelectedToolLabels: { value: ToolLabels },
@@ -40,7 +47,7 @@ export const Message = UiSchema.TaggedEnum({
 export type Message = typeof Message.Type;
 class BrowserPreferenceSaveFailed extends Data.TaggedError('BrowserPreferenceSaveFailed') {}
 function writePreferenceCookie(
-  name: typeof themeCookie | typeof toolLabelsCookie | typeof motionCookie,
+  name: typeof toolSideCookie | typeof themeCookie | typeof toolLabelsCookie | typeof motionCookie,
   value: string,
 ) {
   const secure = location.protocol === 'https:' ? '; Secure' : '';
@@ -49,6 +56,14 @@ function writePreferenceCookie(
     throw new BrowserPreferenceSaveFailed();
 }
 
+const SaveToolSide = Command.make('SaveToolSide', { args: { value: ToolSide } }, ({ value }) =>
+  Effect.try(() => writePreferenceCookie(toolSideCookie, value)).pipe(
+    Effect.match({
+      onSuccess: () => Message.SettledToolSide({ value, saved: true }),
+      onFailure: () => Message.SettledToolSide({ value, saved: false }),
+    }),
+  ),
+);
 const SaveMotion = Command.make('SaveMotion', { args: { value: MotionPreference } }, ({ value }) =>
   Effect.try(() => {
     writePreferenceCookie(motionCookie, value);
@@ -88,11 +103,28 @@ export const init = (props: Props) => ({
     motion: props.motion ?? ('system' as const),
     motionNotice: '',
     labelsNotice: '',
+    toolSide: props.toolSide ?? ('left' as const),
+    sideNotice: '',
     notice: '',
   },
 });
 export const update = (model: Model, message: Message): Update =>
   Message.match(message, {
+    SelectedToolSide: ({ value }) => ({
+      model: { ...model, toolSide: value, sideNotice: '' },
+      commands: [SaveToolSide.make({ value })],
+    }),
+    SettledToolSide: ({ value, saved }) => ({
+      model:
+        value === model.toolSide
+          ? {
+              ...model,
+              sideNotice: saved
+                ? ''
+                : 'Tool position applied for this visit. Your browser could not save the preference.',
+            }
+          : model,
+    }),
     SelectedMotion: ({ value }) => ({
       model: { ...model, motion: value, motionNotice: '' },
       commands: [SaveMotion.make({ value })],
@@ -147,11 +179,13 @@ function view(h: Html.H<Message>, model: Model) {
       'data-team-theme-preference': model.preference,
       'data-motion-preference': model.motion,
       'data-tool-labels': model.toolLabels,
+      'data-tool-side': model.toolSide,
     })
     .children(
+      h.span.attr('id', 'theme-label').children('Colour theme'),
       h.div
         .class('theme-controls')
-        .attrs({ role: 'group', 'aria-label': 'Colour theme' })
+        .attrs({ role: 'group', 'aria-labelledby': 'theme-label' })
         .children(
           ...ThemePreference.literals.map((preference) => {
             const label = preference[0].toUpperCase() + preference.slice(1);
@@ -167,6 +201,9 @@ function view(h: Html.H<Message>, model: Model) {
               .children(label);
           }),
         ),
+      model.notice
+        ? h.span.class('theme-notice').attr('role', 'status').children(model.notice)
+        : null,
       h.label(
         'Board tool labels',
         h.select
@@ -186,6 +223,27 @@ function view(h: Html.H<Message>, model: Model) {
               .children('Icons and labels'),
           ),
       ),
+      model.labelsNotice ? h.span.attr('role', 'status').children(model.labelsNotice) : null,
+      h.label(
+        'Desktop tool position',
+        h.select
+          .on('change', ({ value }) =>
+            Message.SelectedToolSide({
+              value: Schema.is(ToolSide)(value) ? value : model.toolSide,
+            }),
+          )
+          .children(
+            h.option
+              .attr('value', 'left')
+              .selected(model.toolSide === 'left')
+              .children('Left'),
+            h.option
+              .attr('value', 'right')
+              .selected(model.toolSide === 'right')
+              .children('Right'),
+          ),
+      ),
+      model.sideNotice ? h.span.attr('role', 'status').children(model.sideNotice) : null,
       h.label(
         'Board motion',
         h.select
@@ -206,10 +264,6 @@ function view(h: Html.H<Message>, model: Model) {
           ),
       ),
       model.motionNotice ? h.span.attr('role', 'status').children(model.motionNotice) : null,
-      model.labelsNotice ? h.span.attr('role', 'status').children(model.labelsNotice) : null,
-      model.notice
-        ? h.span.class('theme-notice').attr('role', 'status').children(model.notice)
-        : null,
     );
 }
 

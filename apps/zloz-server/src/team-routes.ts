@@ -23,7 +23,8 @@ import {
   TeamView,
 } from './team-contract';
 
-type NativeAuth = BetterAuth<ReturnType<typeof authOptions>>;
+type TeamAuth = BetterAuth<ReturnType<typeof authOptions>>;
+type NativeAuth = Pick<TeamAuth, 'handler'> & { api: Pick<TeamAuth['api'], 'getSession'> };
 type TeamRow = { id: string; name: string; slug: string; role: string };
 type MemberRow = { id: string; userId: string; name: string; email: string; role: Role };
 type InviteRow = {

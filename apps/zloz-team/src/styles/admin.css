@@ -1,0 +1,353 @@
+.admin {
+  max-width: 60rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.admin :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.admin svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  flex: none;
+}
+.admin :is(.admin-button, button, input, select, textarea) {
+  border-radius: 0;
+  font: 500 14px/1.35 system-ui;
+  letter-spacing: 0;
+  min-height: 44px;
+}
+.admin :is(.admin-button, button, .admin-crumb a, .admin-nav a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.admin .admin-button {
+  background: var(--panel);
+  color: var(--ink);
+  padding: 10px 14px;
+  border: 1px solid var(--team-control-rule);
+  text-decoration: none;
+}
+.admin .admin-button:hover {
+  background: var(--raised);
+}
+.admin :is(.primary, .destructive) {
+  font-weight: 650;
+  background: var(--accent);
+  color: var(--control-ink);
+  border-color: transparent;
+}
+.admin .destructive {
+  background: var(--danger);
+  color: var(--paper);
+}
+.admin :is(.primary, .destructive):enabled:hover,
+.admin a.primary:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.admin .icon-action {
+  width: 44px;
+  padding: 0;
+  color: var(--muted);
+  border-color: transparent;
+  background: transparent;
+}
+.admin .icon-action:is(:hover, :focus-visible) {
+  color: var(--danger);
+  border-color: currentColor;
+}
+.admin :is(.admin-crumb, .admin-title, .admin-heading, .admin-actions, .admin-copy, .admin-form) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.admin :is(.admin-crumb, .admin-heading) {
+  justify-content: space-between;
+}
+.admin-crumb a {
+  font-size: 14px;
+  text-decoration: none;
+}
+.admin-crumb a:hover {
+  text-decoration: underline;
+}
+.admin .admin-title {
+  margin: 12px 0 20px;
+  gap: 6px 16px;
+}
+.admin h1 {
+  font-size: clamp(24px, 3vw, 32px);
+}
+.admin .admin-title span,
+.admin h2 span,
+.admin .hint,
+.admin small,
+.admin-identity span,
+.admin-copy span {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.admin h2 {
+  font-size: 19px;
+}
+.admin h2 span {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-nav {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.admin-nav a {
+  font-size: 15px;
+  font-weight: 550;
+  text-decoration: none;
+  color: var(--muted);
+  padding: 8px 3px;
+  border-bottom: 3px solid transparent;
+}
+.admin-nav a[aria-current] {
+  color: var(--accent);
+  border-color: currentColor;
+  font-weight: 700;
+}
+.admin-nav a:hover {
+  background: var(--raised);
+}
+.admin section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  border: 0;
+  margin: 28px 0 0;
+  padding: 0;
+}
+.admin :is(.admin-feedback, [role='alert']) {
+  margin-top: 20px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid currentColor;
+  color: var(--accent);
+}
+.admin [role='alert'] {
+  color: var(--danger);
+}
+.admin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--rule);
+}
+.admin-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 46%);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--rule);
+}
+.admin-list li:focus-within,
+.admin-list li:target {
+  background: var(--raised);
+}
+.admin-identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.admin-list .admin-actions {
+  justify-content: flex-end;
+  align-items: end;
+}
+.admin .role-choice {
+  justify-content: space-between;
+  min-width: 124px;
+  text-transform: capitalize;
+}
+.admin .admin-form {
+  align-items: end;
+  gap: 14px;
+}
+.admin label {
+  color: var(--ink);
+  font-weight: 550;
+  gap: 5px;
+}
+.admin-form label {
+  flex: 1 1 11rem;
+}
+.admin-form label:first-of-type {
+  flex-grow: 2;
+}
+.admin :is(input, select, textarea) {
+  background: var(--panel);
+  width: 100%;
+  max-width: 100%;
+}
+.admin input.short-link {
+  flex: 1 1 8rem;
+  width: 0;
+  min-width: 6rem;
+}
+.admin .admin-copy {
+  position: relative;
+}
+.admin-copy span:empty {
+  display: none;
+}
+.admin-copy span:not(:empty) {
+  max-width: 12rem;
+}
+.admin .admin-confirm {
+  margin: auto;
+  width: min(26rem, calc(100% - 32px));
+  max-height: 90dvh;
+  overflow: auto;
+  inset: 0;
+  padding: 22px;
+  background: var(--panel);
+  border: 1px solid var(--team-control-rule);
+  color: var(--ink);
+}
+.admin-confirm::backdrop {
+  background: #06141366;
+}
+.admin-confirm h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-confirm svg {
+  color: var(--danger);
+}
+.admin-confirm p {
+  margin: 14px 0 20px;
+}
+.admin-confirm .admin-actions {
+  justify-content: flex-end;
+}
+.admin .admin-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.admin .grant-scope {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.admin .grant-scope input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.admin .token-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.admin .token-field :is(input, textarea),
+.admin code {
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+}
+.admin .restore-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
+.admin .restore-table :is(td, th) {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  background: var(--panel);
+}
+.admin .restore-table :is(td, th):first-child {
+  text-align: left;
+  width: 45%;
+}
+.admin summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--accent);
+}
+.admin .admin-warning {
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (max-width: 740px) {
+  .admin-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .admin-list .admin-actions {
+    justify-content: flex-start;
+  }
+  .admin .admin-actions {
+    gap: 8px;
+  }
+  .admin .admin-actions .icon-action {
+    margin-left: auto;
+  }
+  .admin .admin-form > * {
+    flex: 1 1 100%;
+  }
+  .admin .token-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-nav {
+    gap: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+  }
+  .admin .admin-nav a {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .admin .restore-table {
+    font-size: 13px;
+  }
+  .admin .restore-table :is(td, th) {
+    padding: 10px 4px;
+  }
+}
+@media (forced-colors: active) {
+  .admin-nav a[aria-current] {
+    text-decoration: underline;
+  }
+}
+/* Keep the link selectable without JavaScript. Only offer Copy once it works. */
+.admin astro-island[ssr] .admin-copy {
+  visibility: hidden;
+}
+
+.admin section .admin-feedback {
+  margin: 0;
+}
+.admin .admin-actions > [data-effect-ui-root],
+.admin .admin-actions astro-island > div {
+  min-width: 0;
+  max-width: 100%;
+}

@@ -1,5 +1,7 @@
 ---
 import '../styles/workspace.css';
+import Sliders from '@phosphor-icons/core/assets/regular/sliders-horizontal.svg';
+import Close from '@phosphor-icons/core/assets/regular/x.svg';
 import Appearance from '../appearance/app';
 import {
   motionCookie,
@@ -7,6 +9,8 @@ import {
   themeCookie,
   themePreference,
   toolLabelsCookie,
+  toolSideCookie,
+  toolSidePreference,
   toolLabelsPreference,
 } from '../appearance/preferences';
 import mark from '../../../../docs/assets/zloz/final/mark.svg?raw';
@@ -29,7 +33,7 @@ const preference = themePreference(Astro.cookies.get(themeCookie)?.value);
   </head>
   <body class:list={{ 'board-page': board }}>
     <header class="site-header">
-      <a href="/" class="brand">
+      <a id={board ? 'board-home' : undefined} href="/" class="brand" aria-label="ZLOZ">
         <span class="brand-mark" aria-hidden="true" set:html={mark} />
         <span>
           <strong>ZLOZ</strong>
@@ -37,8 +41,13 @@ const preference = themePreference(Astro.cookies.get(themeCookie)?.value);
       </a>
       <slot name="board-title" />
       <div class="preferences-entry">
-        <button type="button" popovertarget="my-preferences">
-          My preferences
+        <button
+          type="button"
+          popovertarget="my-preferences"
+          aria-label="My preferences"
+          title="My preferences"
+        >
+          <Sliders aria-hidden="true" />
         </button>
         <section
           id="my-preferences"
@@ -46,12 +55,25 @@ const preference = themePreference(Astro.cookies.get(themeCookie)?.value);
           class="workspace-settings"
           aria-labelledby="preferences-heading"
         >
-          <h2 id="preferences-heading">My preferences</h2>
-          <p>Theme, motion and tool labels apply in this browser.</p>
+          <div class="preferences-title">
+            <h2 id="preferences-heading">My preferences</h2>
+            <button
+              type="button"
+              autofocus
+              popovertarget="my-preferences"
+              popovertargetaction="hide"
+              aria-label="Close preferences"
+              title="Close preferences"
+            >
+              <Close aria-hidden="true" />
+            </button>
+          </div>
+          <p>Changes apply immediately in this browser.</p>
           <Appearance
             client:load
             motion={motion}
             preference={preference}
+            toolSide={toolSidePreference(Astro.cookies.get(toolSideCookie)?.value)}
             toolLabels={toolLabelsPreference(Astro.cookies.get(toolLabelsCookie)?.value)}
           />
         </section>

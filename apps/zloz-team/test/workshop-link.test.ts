@@ -133,7 +133,9 @@ test('two editors author command → event → policy and recover both links aft
       architecture: { family: 'event-storming', role: 'activates' },
     }),
   );
-  const rendered = await renderBoard(peer);
+  const rendered = await renderBoard(
+    update(peer, Message.SelectedStage({ stage: 'Process Modelling' })).model,
+  );
   expect(rendered.html).toContain('Command produces Domain Event');
   expect(rendered.html).toContain('Domain Event activates Policy');
   expect(rendered.html).toContain('Activates · domain event → policy');

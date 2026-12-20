@@ -8,6 +8,8 @@ import { boundedFormData } from './form-data';
 
 export interface RecoveryPreview {
   readonly checkpoint: DiagramCheckpoint;
+  readonly fileName: string;
+  readonly current: { readonly version: number; readonly nodes: number; readonly edges: number };
   readonly text: string;
   readonly expectedVersion: number;
   readonly operationId: string;
@@ -63,6 +65,15 @@ export async function recoveryPage(
     const action = form.get('action');
     preview = {
       checkpoint,
+      fileName:
+        file instanceof File && file.size
+          ? file.name
+          : String(form.get('fileName') ?? '').slice(0, 255),
+      current: {
+        version: current.documentVersion,
+        nodes: current.graph.nodes.length,
+        edges: current.graph.edges.length,
+      },
       text: JSON.stringify(checkpoint),
       expectedVersion: current.documentVersion,
       operationId: crypto.randomUUID(),

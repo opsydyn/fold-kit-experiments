@@ -374,7 +374,7 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           if (read.kind === 'delta') {
             if (request.method !== 'GET' || !request.headers.upgrade)
               return HttpServerResponse.empty({ status: 400 });
-            const session = yield* auth.getSession().pipe(Effect.orDie);
+            const session = yield* auth.requestSession.pipe(Effect.orDie);
             if (!session) return HttpServerResponse.empty({ status: 401 });
             const allowed = yield* access
               .check(
@@ -533,7 +533,7 @@ export default class ZlozServer extends Cloudflare.Worker<ZlozServer>()(
           });
         }
         if (url.pathname === '/api/zloz/session') {
-          const session = yield* auth.getSession().pipe(Effect.orDie);
+          const session = yield* auth.requestSession.pipe(Effect.orDie);
           return yield* HttpServerResponse.json(
             session === null
               ? null

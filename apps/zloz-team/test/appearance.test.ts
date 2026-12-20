@@ -105,3 +105,20 @@ test('only supported tool label cookies restore on a subsequent request', () => 
     expect(toolLabelsPreference(value)).toBe('icons');
   }
 });
+
+test('a late save cannot move the desktop tools back to the wrong side', () => {
+  const initial = Appearance.init({ preference: 'system', toolSide: 'right' }).model;
+  const left = Appearance.update(initial, Appearance.Message.SelectedToolSide({ value: 'left' }));
+  expect(left.commands).toHaveLength(1);
+  const stale = Appearance.update(
+    left.model,
+    Appearance.Message.SettledToolSide({ value: 'right', saved: false }),
+  );
+  expect(stale.model).toBe(left.model);
+  const failed = Appearance.update(
+    left.model,
+    Appearance.Message.SettledToolSide({ value: 'left', saved: false }),
+  );
+  expect(failed.model.toolSide).toBe('left');
+  expect(failed.model.sideNotice).toContain('for this visit');
+});

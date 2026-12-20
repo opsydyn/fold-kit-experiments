@@ -98,8 +98,15 @@ reads its token from the environment, never command arguments. The default task 
 for the approved staging origin and its disabled-by-default bearer-protected bridge. Organization and first-owner insertion share one
 D1 batch so a failed membership insertion rolls the organization back.
 
-The owner opens their team from `/app`, creates an invitation for a named email,
-and selects/copies its read-only link to share themselves. No email is sent.
+From **Team settings**, owners can switch between **Members**, **Invitations**
+and **Agent access**. Select a member’s role to edit it, then save or cancel.
+Removing a member, cancelling an invitation and revoking an agent each require
+a separate confirmation in the interface. Escape dismisses the confirmation.
+
+Under **Invitations**, create a link for a named address and share it directly.
+Copy selects the read-only value for manual copying if the clipboard is unavailable.
+No email is sent. Agent tokens and client configurations are shown only in the
+creation response. Keep both private.
 Invitations last seven days. Owners can cancel links, change roles and remove
 members. There must always be an owner, and the pilot cap is ten members. Invite
 links cannot be reused after acceptance and subsequent membership removal.
@@ -131,8 +138,11 @@ so a fresh install does not depend on another app having generated `dist`.
 
 ## Shared editing (M3)
 
-Open a team and choose **Create or import a diagram**. Imports accept an exported
-ZLOZ graph JSON file or pasted JSON and always create a new diagram. Supported
+Choose **New board** for a blank board and a personal starting view. Choose
+**Import** in the team directory to create a separate board from a ZLOZ graph,
+LikeC4 view or Alchemy snapshot. Expand a source with Enter or Space. Switching
+sources keeps drafts on the page. For ZLOZ, upload a file or paste JSON.
+For LikeC4 and Alchemy, review the preview and any losses before creation. Supported
 shared edits are add, drag/keyboard move, width resize, rename, connect, delete,
 atomic group/port deletion and **Undo my last edit**. Layout, grouping/reparenting,
 full replacement, rich-text merging and snapshot Redo are outside this slice.
@@ -153,8 +163,9 @@ Provider login, hosted restore/load/cost and release acceptance are M4 gates.
 ## Release qualification and owner recovery (M4)
 
 Owners can download a target-bound checkpoint and preview/apply it as a new
-canonical version from **Backup and recovery**. Stale previews conflict; exact
-retries keep their identity. Recovery advances field clocks, clears old Undo and
+canonical version from **Backup and recovery**. Review the target team and
+board, versions and graph counts before applying. Cancel leaves the graph
+untouched. Stale previews conflict and exact retries keep their identity. Recovery advances field clocks, clears old Undo and
 retains event history and consumed IDs. Editors/viewers cannot invoke recovery.
 
 The private adapter now emits ESM/declaration artifacts for isolated tarball
@@ -163,27 +174,41 @@ commands, staging resources, Google setup, bootstrap, migration, recovery, rollb
 and cost qualification. These commands do not establish hosted acceptance by
 themselves. See [ADR 0040](../../docs/adr/0040-qualify-zloz-team-release-and-recovery.md).
 
-## C4 workspace appearance
+## Board workspace
 
-The team app uses vanilla-extract through its Astro/Vite configuration.
-`src/styles/workspace.css.ts` owns app-wide semantic palettes and maps them into
-the existing `--flow-*` canvas tokens. The engineering shell uses restrained
-gradients, a structural grid, clipped panels, mono controls and a stable selection
-inspector. Responsive layouts stack the rails rather than hiding actions.
+The floating tool palette follows the personal view. Choose **C4**, **DDD**,
+**Event Storming** or **Neutral** in the top bar. Switching views preserves the
+shared graph. Choose **Inspector** to open selection details and analysis. On a
+narrow screen Tools and Inspector share one drawer. Focus keeps creation and
+navigation available and restores the previous panels on exit.
 
-**System**, **Light** and **Dark** are personal browser preferences. A validated
-`zloz-team-theme` cookie supplies the server-rendered preference; the header
-The Effect UI model controls live styling, and a command persists the cookie. This
-non-sensitive cookie contains only the theme name. System follows OS changes.
-Failed persistence keeps the chosen palette usable for the current visit.
-The live stylesheet requires modern CSS `:has` and `color-mix` support.
+Use **File → Export** for confirmed JSON, Mermaid, LikeC4 and SVG exports.
+Left and Right move between command headings. Down or Up opens a list.
+Use the arrow keys, Home and End inside it. Right opens a submenu.
+Choose **Edit → Add DDD element** in DDD view or **Edit → Add note** in
+Event Storming. A check in **View** identifies your current mode.
+Left or Escape returns to the parent command. In **Browse relationships**,
+Tab reaches the first link. Arrow keys move focus, Enter selects the
+relationship, and Escape returns to the browser button.
 
-**Canvas emphasis** offers **C4 view**, **DDD view** and **Neutral view**. C4 uses
-green/cyan; DDD uses amber. This local appearance choice does not convert, filter,
-relabel or save graph content. Existing architecture metadata determines each
-node's type label and default icon. Untyped nodes retain a generic cube.
+Select sibling
+nodes or groups and choose **Arrange** to preview a layout. The contextual
+Arrange button opens the same commands. Undo and Redo use the server's retained
+inverses for your own accepted changes. A new accepted edit clears Redo, and
+recovery invalidates earlier history.
 
-Selected Phosphor Core assets are compiled into static definitions with the private
+With board focus, press **Ctrl K** or **⌘ K** to search commands, Tab to a
+result and Enter to activate it. Escape closes the palette. Use **Find** for
+nodes and relationships. Hover or focus a tool to see its name. **My preferences**
+offers persistent labels, left or right desktop tool placement, reduced motion
+and system, light or dark themes. Browser cookies remember these choices locally.
+If saving fails the preference remains active for the current visit.
+
+The team app uses vanilla-extract through Astro/Vite. The semantic palettes in
+`src/styles/workspace.css.ts` map to the existing `--flow-*` canvas tokens.
+The workspace uses native popovers, CSS `:has` and `color-mix`.
+
+Selected Phosphor Core assets and the original purple Alchemy hat are compiled into static definitions with the private
 `@opsydyn/foldkit-phosphor` adapter. To regenerate them, first build that workspace,
 then run `bun tools/generate-icons.ts` from this app directory. The compiler also
 copies the upstream licence to `public/third-party/PHOSPHOR-LICENSE`. No SVG parser
@@ -196,6 +221,84 @@ and 512 × 512. The team can reuse an icon across diagrams. Owners can archive
 icons, and existing boards keep displaying them. SVG exports embed available
 team icons. The export review reports when an image is unavailable or exceeds
 the SVG image budget. See [ADR 0125](../../docs/adr/0125-share-node-icons-through-the-team-library.md).
+
+## EventStorming workshop
+
+Choose **Event Storming** in the top bar. **Workshop stage** is personal and
+doesn't change anyone else's view or the shared graph.
+
+- **Big Picture** starts with orange events and flagged hotspots. **Add event**
+  and **Add hotspot** place single notes. **Rapid capture** opens a draft from
+  the stack icon, Edit menu or Ctrl/⌘ Shift Enter with board focus.
+- **Process Modelling** adds commands, policies, actors, external systems and
+  connection meanings. Each role has an icon and a text label.
+- **Software Design** adds a read-only **DDD preview** for the selected note.
+  A candidate is a prompt for discussion. Opening it never converts the board.
+
+Type an event in the past tense and press Enter to post and keep typing.
+Shift Enter inserts a line. Paste up to 50 nonempty titles of up to 120 characters
+each. Check the count before submitting. Each accepted note has its own Undo.
+Stop waits for the current request and keeps the rest as a draft. If a write
+fails, review the board and remaining text before resubmitting. Escape on a
+nonempty draft focuses **Discard draft**. Drafts live only in the current tab.
+
+Select a note and use **Move earlier** or **Move later** to swap positions in
+reading order within the same parent. A swap that would overlap a sibling is
+unavailable. The two positions change together in one undoable edit.
+
+### ZLOZ primitives
+
+Teams uses the workspace package `@opsydyn/foldkit-zloz` directly.
+
+| Purpose                                    | Package primitive                                   | Teams responsibility                                                    |
+| ------------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| Typed notes                                | `architectureNodePresets`, `createArchitectureNode` | Titles, collision checks and shared `AddNode` requests                  |
+| Participant, annotation and lane semantics | `resolveEventStormingNodeSemantics`                 | Preserve lanes, exclude groups from swaps and show hotspot state        |
+| Order and discussion                       | `MoveNodes`, `SetHotspotStatus`                     | Supply current geometry or status clocks and respect editor permissions |
+| Typed links and journey                    | `resolveEventStormingRelationship`                  | Validate meaning and follow confirmed steps                             |
+| Design discussion                          | `previewEventStormingDddMapping`                    | Show candidates, ambiguity and reasons without applying conversions     |
+
+The package also provides `createEventStormingWorkshopPattern` for sample
+graphs and `resolveEventStormingWorkshopControls` for local editing. Teams
+keeps shared edits within its supported operation set. It does not create or
+reparent lanes here. Aggregate and read model are not native EventStorming
+note roles in this package version.
+
+## DDD mode
+
+Choose **DDD** in Canvas emphasis. This preference is personal. Switching
+views preserves EventStorming notes and never converts the shared graph.
+
+- Use the context, aggregate and tactical icons or choose one of the nine
+  element types in Edit or the command palette. Ctrl/⌘ + Shift + Enter
+  opens a bounded context. Enter saves a name. Escape on a named draft
+  focuses **Discard draft** so you can return to editing.
+- Choose core, supporting or generic for a bounded context, or leave it
+  unspecified. Select a frame before adding a member or use **Place in**.
+  A new aggregate has four slots. Group membership is explicit. Moving a
+  card over a frame or drawing a relationship does not add a member.
+- Select a source, then **Connect DDD elements**. Choose a relationship
+  and a compatible target. For Supplier → customer, start with the supplier.
+  New frames have no ports. Use the aggregate root for tactical links.
+  Ordinary port connections carry no inferred domain meaning.
+- Open **Browse relationships**, then Tab to the list. Use Up and Down
+  to move through the links, Home and End to jump, and Enter to select.
+  The label and both endpoints identify each relationship. Selecting a
+  DDD label on the canvas selects the same link.
+
+Teams derives temporary ZLOZ `EdgeRoute` points and label positions from
+`portPosition` for right-to-left socket pairs. The surface reuses each
+path for drawing and hit testing. Fit view includes the route bounds.
+This leaves shared positions and exports unchanged. Explicit routes,
+waypoints and styles take precedence. Boards over 120 nodes or 80 eligible
+links, and links without a clear path, use the package default.
+
+Teams uses the published ZLOZ package’s `architectureNodePresets`,
+`createArchitectureNode`, `resolveConnectionCreation`, `dddRelationshipRules`
+and `resolveDddRelationship`. Each submission uses a versioned AddNode or
+Connect operation. Verify the relationship direction in the confirmed export
+and undo it while a viewer watches. The viewer should retain their own
+emphasis and have no authoring controls.
 
 ## Aggregate view
 
@@ -244,8 +347,11 @@ resource. Acknowledge the losses and choose **Create team diagram**. Teammates
 can select an imported resource to inspect its stack, stage, and source
 revision. Plan action labels describe the capture and do not invoke Alchemy.
 
-On an empty shared board, editors can instead choose **Import…** beside
-**Add node** and review a LikeC4 view or Alchemy snapshot in place.
+On an empty, synced board, editors can choose **File → Import**, the Import
+tool or command search. Choose **LikeC4** to load an exported JSON file and
+pick a static view. Choose **Alchemy** (purple wizard hat) to load a snapshot
+file or select **Paste JSON** and then **Review snapshot**. Escape closes
+the panel without applying changes. Review the preview and any losses first.
 **Import into this board** applies the reviewed graph as one shared edit with
 one Undo. A newer confirmed version invalidates the preview even if a
 teammate's Undo makes the board empty again.

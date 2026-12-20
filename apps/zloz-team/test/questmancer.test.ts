@@ -261,6 +261,7 @@ async function runQuestmancer() {
 
       await dm.goto(origin + team);
       await dm.getByRole('link', { name: 'Team settings' }).click();
+      await dm.getByRole('link', { name: 'Invitations' }).click();
       const invite = async (email: string) => {
         await dm.getByLabel('Email address').fill(email);
         await dm
@@ -274,11 +275,18 @@ async function runQuestmancer() {
         const email = 'qa+' + key + '-' + seat + '@example.test';
         const page = await browser.newPage();
         await page.goto(await invite(email));
-        await page.getByRole('link', { name: 'Continue with email' }).click();
+        await browserExpect(
+          page.getByRole('heading', { name: 'Sign in to review your invitation' }),
+        ).toBeVisible();
+        await browserExpect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(
+          0,
+        );
+        await page.getByRole('link', { name: 'Continue with email' }).press('Enter');
+        await browserExpect(page.getByLabel('Email address')).toBeFocused();
         await page.getByLabel('Email address').fill(email);
         const existing = new Set(await localMessages());
         await page.getByRole('button', { name: 'Send a code', exact: true }).click();
-        await browserExpect(page.getByLabel('Six-digit code')).toBeVisible();
+        await browserExpect(page.getByLabel('Six-digit code')).toBeFocused();
         const newMessages = async () =>
           (await localMessages()).filter((file) => !existing.has(file));
         await browserExpect.poll(newMessages).toHaveLength(1);
@@ -289,7 +297,8 @@ async function runQuestmancer() {
         assert(code, 'The local email contains a sign-in code');
         await page.getByLabel('Six-digit code').fill(code);
         await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-        await page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
+        await browserExpect(page.getByText('You can view and export boards.')).toBeVisible();
+        await page.getByRole('button', { name: 'Accept invitation', exact: true }).press('Enter');
         await browserExpect(page).toHaveURL(origin + team);
         await browserExpect(page.getByText('Your role: viewer')).toBeVisible();
         await page.close();
@@ -708,9 +717,10 @@ async function runQuestmancer() {
       );
       await dm.goto(origin + team);
       await dm.getByRole('link', { name: 'Team settings' }).click();
-      await dm.getByRole('button', { name: 'Remove ' + mira.email, exact: true }).click();
+      await dm.getByRole('button', { name: 'Remove member ' + mira.email, exact: true }).click();
+      await dm.getByRole('dialog').getByRole('button', { name: 'Confirm removal' }).click();
       await browserExpect(
-        dm.getByRole('button', { name: 'Remove ' + mira.email, exact: true }),
+        dm.getByRole('button', { name: 'Remove member ' + mira.email, exact: true }),
       ).toHaveCount(0);
       expect((await read(api + 'room', mira.cookie)).status).toBe(404);
       expect((await read(api + 'party-ledger', mira.cookie)).status).toBe(404);

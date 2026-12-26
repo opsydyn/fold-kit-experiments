@@ -503,10 +503,10 @@ its Model starts over. Add `transition:persist-props` to keep the island as it i
 
 ## Vite
 
-The integration prebundles `effect`, `effect/ui` and `effect/ui/html`, so the dev
-server does not discover them on the first island and reload the page. It also resolves
-`effect` once, so the renderer and your components share one copy. An
-app needs neither setting in its own config.
+The integration prebundles `effect`, `effect/ui` and `effect/ui/html`, and leaves this
+package out of prebundling. Otherwise the dev server would discover them on the first
+island and reload the page. It also resolves `effect` once, so the renderer and your
+components share one copy. An app needs none of these settings in its own config.
 
 ## Why it works this way
 

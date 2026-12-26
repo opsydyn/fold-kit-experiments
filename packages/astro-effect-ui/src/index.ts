@@ -59,10 +59,15 @@ const directiveTypes = `declare namespace Astro {
 /**
  * Effect and its UI entries are prebundled up front, so the dev server does not find them on
  * the first island and reload the page, and are resolved once, so the renderer and the
- * app's components share one copy.
+ * app's components share one copy. This package's own `/component`, which every island's
+ * module imports, would be found just as late. It is not prebundled at all: the renderer
+ * already loads that file as it is.
  */
 const vite = {
-  optimizeDeps: { include: ['effect', 'effect/ui', 'effect/ui/html'] },
+  optimizeDeps: {
+    include: ['effect', 'effect/ui', 'effect/ui/html'],
+    exclude: ['@opsydyn/astro-effect-ui'],
+  },
   resolve: { dedupe: ['effect'] },
 };
 

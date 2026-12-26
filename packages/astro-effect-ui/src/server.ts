@@ -13,6 +13,24 @@ type RenderContext = Readonly<{
   }>;
 }>;
 
+type Page = NonNullable<RenderContext['result']>;
+
+/** How many roots of each name every page has rendered so far. */
+const roots = new WeakMap<Page, Map<string, number>>();
+
+/**
+ * The key of a page's next root with this name: none for the first, then 2, 3 and so on.
+ * Effect UI derives element ids from a root's name and key, so copies of a component would
+ * otherwise share them. Hydration reads the key back from the state.
+ */
+function nextKey(page: Page | undefined, name: string): string | undefined {
+  if (page === undefined) return undefined;
+  const counts = roots.get(page) ?? new Map<string, number>();
+  const count = (counts.get(name) ?? 0) + 1;
+  roots.set(page, counts.set(name, count));
+  return count === 1 ? undefined : String(count);
+}
+
 /** The server renderer, with every render run in the app's runtime when it has one. */
 export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
   // The app's layer is built on the first render and kept for the life of the process.
@@ -37,17 +55,12 @@ export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
       const isPrerendered = this?.result?.createAstro?.({}, null)?.isPrerendered ?? false;
       const hydrate = Boolean(metadata?.hydrate);
       const filled = slotsOf(component, slots);
-      const render =
-        filled === undefined
-          ? HtmlServer.renderToHtml(definition, props, {
-              static: isPrerendered,
-              budget: runtime.budget,
-            })
-          : HtmlServer.renderToHtml(
-              withSlots(component, props, filled),
-              {},
-              { static: isPrerendered, budget: runtime.budget },
-            );
+      const root = filled === undefined ? definition : withSlots(component, props, filled);
+      const render = HtmlServer.renderToHtml(root, filled === undefined ? props : {}, {
+        static: isPrerendered,
+        budget: runtime.budget,
+        key: nextKey(this?.result, root.definition.name),
+      });
       const traced = render.pipe(
         Effect.withSpan('astro-effect-ui.render', { attributes: { component: name } }),
       );

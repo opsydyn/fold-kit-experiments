@@ -18,6 +18,11 @@ type Host = Readonly<{
   fallback: IslandFallback | undefined;
   /** Runs the app's hook, when it has one. */
   notify: ((failure: IslandFailure) => Promise<void>) | undefined;
+  /**
+   * The key of the next root built in the browser. The server's keys are plain numbers, so
+   * an island never takes the element ids of another.
+   */
+  nextKey: () => string;
 }>;
 
 /** One start of an island's component. */
@@ -125,7 +130,8 @@ const activate = (
       } else {
         container.replaceChildren();
       }
-      yield* BrowserHost.mountEffect(target, given, container, options);
+      const key = host.nextKey();
+      yield* BrowserHost.mountEffect(target, given, container, { ...options, key });
     } else {
       const state = island.querySelector(':scope > script[data-effect-ui-state]')?.textContent;
       if (!root || !state) {
@@ -177,9 +183,11 @@ export function makeClientRenderer(runtime: AnyClientRuntime = {}) {
   // services, which `astroComponent` has checked each component against.
   const run =
     runtime.layer === undefined ? Effect.runPromise : ManagedRuntime.make(runtime.layer).runPromise;
+  let built = 0;
   const host: Host = {
     run,
     fallback: runtime.fallback,
+    nextKey: () => `browser-${(built += 1)}`,
     notify:
       onError === undefined
         ? undefined

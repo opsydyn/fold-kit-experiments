@@ -190,19 +190,19 @@ const Page = Html.component({
 });
 
 test('a child that fails on the server, with no client directive, stops a build and is logged', async () => {
-  const prerendering = { result: { createAstro: () => ({ isPrerendered: true }) } };
+  const prerendering = () => ({ result: { createAstro: () => ({ isPrerendered: true }) } });
   const lines: Array<unknown> = [];
   const capture = Logger.make<unknown, void>(({ message }) => {
     lines.push(message);
   });
   const logging = makeServerRenderer({ layer: Logger.layer([capture]) });
-  const whole = await renderToStaticMarkup.call(prerendering, Page, {}, {}, undefined);
+  const whole = await renderToStaticMarkup.call(prerendering(), Page, {}, {}, undefined);
   expect(whole.html).toContain('<p>Detail</p>');
 
   breaks.detail = true;
   const silenced = quiet();
   // The page itself rendered, so the model is there: only the failure list says a part is missing.
-  await expect(renderToStaticMarkup.call(prerendering, Page, {}, {}, undefined)).rejects.toThrow(
+  await expect(renderToStaticMarkup.call(prerendering(), Page, {}, {}, undefined)).rejects.toThrow(
     'Page failed on the server at /Page/Detail[] and has no client directive.',
   );
   const { renderToStaticMarkup: renderLogged } = logging;

@@ -2,7 +2,10 @@
 # the workspace's own: a project depends on the workspace packages it lists.
 # Everything that would write files or install on moon's behalf is off; the
 # tasks are defined in moon.yml files, not inferred from scripts.
+# Moon 2.6.8 defaults to the former moonrepo registry namespace. Keep its
+# plugin versions until the CLI defaults point to titon.
 javascript:
+  plugin: 'registry://ghcr.io/titon/javascript_toolchain:1.3.2'
   packageManager: bun
   inferTasksFromScripts: false
   syncProjectWorkspaceDependencies: false
@@ -10,4 +13,5 @@ javascript:
   dedupeOnLockfileChange: false
 
 # Bun as installed (package.json pins its version for CI); moon installs nothing.
-bun: {}
+bun:
+  plugin: 'registry://ghcr.io/titon/bun_toolchain:1.0.5'

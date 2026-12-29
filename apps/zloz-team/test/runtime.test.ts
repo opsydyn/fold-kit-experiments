@@ -792,6 +792,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       const search = page.getByRole('searchbox', { name: 'Search boards' });
       await search.fill('refund retry');
       await search.press('Enter');
+      // The unfiltered directory already contains this board. Wait for the search
+      // navigation before following its link so the two requests cannot race.
+      await page.waitForURL((url) => url.searchParams.get('q') === 'refund retry');
       const board = page.getByRole('link', { name, exact: true });
       await browserExpect(board).toBeVisible();
       await capture(page, 'dashboard-' + colorScheme);

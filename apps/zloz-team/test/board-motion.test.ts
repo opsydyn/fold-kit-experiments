@@ -35,7 +35,7 @@ const pageServices = Layer.merge(TestHost.layer(), AtomRegistry.layer);
 // The menu saves its choice in a cookie, and this runs without a page.
 const page = { cookie: '' };
 Object.assign(globalThis, { document: page, location: { protocol: 'http:' } });
-const motion = Locator.inside(Locator.text('Board motion'), Locator.tag('select'));
+const motion = Locator.inside(Locator.text(/^Board motion/), Locator.tag('select'));
 
 test('a motion choice in the appearance menu reaches the canvas', () =>
   Effect.runPromise(

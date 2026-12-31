@@ -19,8 +19,7 @@ const Inspector = Html.component({
   view: (h, model) => h.p(model),
 });
 
-// Characterize 4.2.1. When qualifying Effect-TS/effect#11826, expect B in the second case.
-test.each(['A', 'B'])('restoring inspector A under document %s on Effect 4.2.1', async (id) => {
+test.each(['A', 'B'])('restoring inspector A adopts document %s in place', async (id) => {
   const { renderToStaticMarkup } = server;
   const { html } = await renderToStaticMarkup(
     Inspector,
@@ -41,5 +40,5 @@ test.each(['A', 'B'])('restoring inspector A under document %s on Effect 4.2.1',
   });
   await renderer(island)(Inspector, { id }, {}, { client: 'load' });
   expect(island.querySelector('p')).toBe(paragraph);
-  expect(paragraph?.textContent).toBe('A');
+  expect(paragraph?.textContent).toBe(id);
 });

@@ -2209,7 +2209,7 @@ function tooltip<T, M>(h: Html.H<M>, {
   style,
   theme,
   render
-}: TooltipOptions<T, M>): View.Content<M, never> | View.ContainerBuilder<M, never, Record<string, unknown>, unknown, string>;
+}: TooltipOptions<T, M>): View.Content<M, never>;
 type TooltipContext<T> = Readonly<{
   datum: T;
   x: number;

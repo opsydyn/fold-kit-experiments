@@ -82,6 +82,7 @@ interface MoonWorkspace {
   };
 }
 interface Toolchains {
+  readonly bun: Readonly<Record<string, string>>;
   readonly javascript: Readonly<Record<string, string | boolean>>;
 }
 interface InheritedTasks {
@@ -641,7 +642,11 @@ describe('moon leaves installs and files to the workspace', () => {
       syncProjects: false,
       syncWorkspace: false,
     });
+    expect(toolchains.bun).toEqual({
+      plugin: 'registry://ghcr.io/titon/bun_toolchain:1.0.5',
+    });
     expect(toolchains.javascript).toEqual({
+      plugin: 'registry://ghcr.io/titon/javascript_toolchain:1.3.2',
       packageManager: 'bun',
       inferTasksFromScripts: false,
       syncProjectWorkspaceDependencies: false,

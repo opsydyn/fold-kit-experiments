@@ -59,14 +59,14 @@ const directiveTypes = `declare namespace Astro {
 /**
  * Effect and its UI entries are prebundled up front, so the dev server does not find them on
  * the first island and reload the page, and are resolved once, so the renderer and the
- * app's components share one copy. This package's own `/component`, which every island's
- * module imports, would be found just as late. It is not prebundled at all: the renderer
- * already loads that file as it is.
+ * app's components share one copy. Vite can discover either package's `/component`
+ * entry on the first interaction. Serve both ESM entry points directly to avoid
+ * reloading the page and losing that input.
  */
 const vite = {
   optimizeDeps: {
     include: ['effect', 'effect/ui', 'effect/ui/html'],
-    exclude: ['@opsydyn/astro-effect-ui'],
+    exclude: ['@opsydyn/astro-effect-ui', '@opsydyn/astro-foldkit'],
   },
   resolve: { dedupe: ['effect'] },
 };

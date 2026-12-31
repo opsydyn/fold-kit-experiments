@@ -72,7 +72,7 @@ test('prebundles Effect and Effect UI and resolves each of them once', () => {
       vite: {
         optimizeDeps: {
           include: ['effect', 'effect/ui', 'effect/ui/html'],
-          exclude: ['@opsydyn/astro-effect-ui'],
+          exclude: ['@opsydyn/astro-effect-ui', '@opsydyn/astro-foldkit'],
         },
         resolve: { dedupe: ['effect'] },
       },

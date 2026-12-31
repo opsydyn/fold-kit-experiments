@@ -70,7 +70,10 @@ test('prebundles Effect and Effect UI and resolves each of them once', () => {
   expect(updates).toEqual([
     {
       vite: {
-        optimizeDeps: { include: ['effect', 'effect/ui', 'effect/ui/html'] },
+        optimizeDeps: {
+          include: ['effect', 'effect/ui', 'effect/ui/html'],
+          exclude: ['@opsydyn/astro-effect-ui'],
+        },
         resolve: { dedupe: ['effect'] },
       },
     },

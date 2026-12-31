@@ -117,8 +117,9 @@ decides when, or whether, it gets a browser runtime.
 
 ### `client:interaction`
 
-This directive comes with the integration. An island stays as the server rendered it,
-with none of its code loaded, until someone uses it.
+This directive comes with the integration. By default a usable server view waits
+for input. If the root could only render placeholders, the browser starts it at
+once. A failed child with a working parent view keeps the parent's usual policy.
 
 ```astro
 <Chart client:interaction />
@@ -139,7 +140,11 @@ What starts hydration, inside the island:
 | `keydown`                  | Always                                        |
 | `pointerover` from a mouse | Only with `hover: true`                       |
 
-- **Input made while the island loads is kept.** A click is held and replayed. A mouse
+- **Nested controls wake their parents.** An interaction island inside another
+  fetches its modules alongside its parent and waits for the parent to hydrate
+  before adopting its own markup. A click on a nested Effect UI `client:load`
+  control can also start the enclosing interaction island.
+- **Clicks made while the island loads are held and replayed.** A mouse
   resting on the island is replayed as `mouseenter`, once for each element under it,
   outermost first. Keys pressed in that moment are not replayed.
 - **Links and native controls are left alone.** A click on a link, a label, a checkbox
@@ -366,6 +371,7 @@ titles and metadata in Astro.
 | `astro:hydration-error`    | Event                        | Raised by Astro 7 when hydration rejects, and by `client:interaction` on every Astro version. |
 | `data-effect-ui-failed`    | Attribute on a failed island | For a style or a test to find. Removed if the island is rebuilt.                              |
 | `data-effect-ui-root`      | Attribute                    | The element holding a hydrating component's markup. Written and read by the renderer.         |
+| `data-effect-ui-deferred`  | Attribute on the root        | The server left the component for the browser. Interaction hydration starts immediately.      |
 | `data-effect-ui-state`     | Attribute                    | The script holding its serialised state. Written and read by the renderer.                    |
 | `astro-effect-ui.render`   | Span                         | Around each server render, with a `component` attribute.                                      |
 | `astro-effect-ui.activate` | Span                         | Around each island start in the browser, with the same attribute.                             |
@@ -504,7 +510,8 @@ its Model starts over. Add `transition:persist-props` to keep the island as it i
 ## Vite
 
 The integration prebundles `effect`, `effect/ui` and `effect/ui/html`, and leaves this
-package out of prebundling. Otherwise the dev server would discover them on the first
+package and the `@opsydyn/astro-foldkit` forwarder out of prebundling.
+Otherwise the dev server would discover them on the first
 island and reload the page. It also resolves `effect` once, so the renderer and your
 components share one copy. An app needs none of these settings in its own config.
 
@@ -533,5 +540,15 @@ bun run ci:astro-compat
 - **The compatibility check** packs this package and the forwarding one, then builds
   isolated Astro 5, 6 and 7 projects from [its fixture](https://github.com/opsydyn/fold-kit-experiments/tree/main/packages/astro-effect-ui/test/compat/fixture),
   which covers slots, a runtime module on each side, and the prerender flag.
+- **To exercise the built sites**, install the catalog Playwright browsers and run
+  `ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun run ci:astro-compat` from the repository root.
+  Use `chromium` alone for a smaller local run.
+- **To verify a release**, build both packages from the release commit. After the
+  renderer is published, run `bun tools/astro-compat.ts --registry-renderer` with
+  the packed forwarder pinned to that version. Once both are published, run
+  `bun tools/astro-compat.ts --registry` from the repository root. This installs
+  both manifest versions without local overrides and compares their modules,
+  declarations and dependency contracts with the build. It fails if the local
+  renderer has moved ahead of the published archive under the same version.
 - **Publishing** goes through the `effect-ui-next` train, described in the
   [migration record](https://github.com/opsydyn/fold-kit-experiments/blob/main/docs/assessments/2026-11-26-effect-ui-1.0-migration.md).

@@ -90,6 +90,7 @@ test('a component whose slots get no content still renders and hydrates', async 
   const { island } = await serverIsland({});
   const heading = island.querySelector('h2');
   expect(heading?.textContent).toBe('Welcome');
+  expect(island.innerHTML).not.toContain('data-effect-ui-deferred');
   await renderer(island)(Card, props, {}, { client: 'load' });
   expect(island.querySelector('h2')).toBe(heading);
   island.querySelector('button')?.click();
@@ -153,6 +154,8 @@ test('a slotted component that fails is restored with its slots, and stops a sta
   expect(island.hasAttribute('data-effect-ui-failed')).toBe(true);
 
   const prerendering = { result: { createAstro: () => ({ isPrerendered: true }) } };
+  const deferred = await renderToStaticMarkup(Card, props, slots, hydrating);
+  expect(deferred.html).toContain('data-effect-ui-deferred');
   const built = renderToStaticMarkup.call(prerendering, Card, props, slots, undefined);
   await expect(built).rejects.toThrow(
     'Card rendered nothing on the server and has no client directive.',

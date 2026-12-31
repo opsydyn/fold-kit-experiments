@@ -164,6 +164,7 @@ test('a component with no client directive that renders nothing stops a build, n
   breaks.init = false;
   silenced.mockRestore();
   expect(island.html).toContain('data-effect-ui-root');
+  expect(island.html).toContain('data-effect-ui-deferred');
 });
 
 const Detail = Html.component({
@@ -207,9 +208,12 @@ test('a child that fails on the server, with no client directive, stops a build 
   );
   const { renderToStaticMarkup: renderLogged } = logging;
   const served = await renderLogged(Page, {}, {}, undefined);
+  const interactive = await renderToStaticMarkup(Page, {}, {}, hydrating);
   breaks.detail = false;
   silenced.mockRestore();
   expect(served.html).toContain('Unavailable');
+  expect(interactive.html).toContain('Unavailable');
+  expect(interactive.html).not.toContain('data-effect-ui-deferred');
   expect(lines.flat()).toContain(
     '[astro-effect-ui] Page failed on the server at /Page/Detail[] and has no client directive.',
   );

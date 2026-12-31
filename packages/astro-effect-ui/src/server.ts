@@ -54,14 +54,16 @@ export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
       const rendered = await run(traced);
       const html =
         filled === undefined ? rendered.html : fillMarkup(rendered.html, filled, hydrate);
+      // A slotted component is the wrapper's immediate child. Deeper failures
+      // can leave a useful fallback and do not make the whole island eager.
+      const absent =
+        filled === undefined
+          ? rendered.model === undefined
+          : deferredUnderSlots(rendered.state['~deferred']);
       if (!hydrate) {
         // The component is absent when it failed or was deferred to the browser. A child
         // that failed leaves its fallback in the markup instead. With no client directive
         // nothing will ever render either, so the page would carry a hole.
-        const absent =
-          filled === undefined
-            ? rendered.model === undefined
-            : deferredUnderSlots(rendered.state['~deferred']);
         const failed = rendered.failures.map(({ path }) => path);
         if (absent || failed.length > 0) {
           const what = absent
@@ -76,8 +78,9 @@ export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
         return { html };
       }
       const state = HtmlServer.serializeState(rendered.state);
+      const deferred = absent ? ' data-effect-ui-deferred' : '';
       return {
-        html: `<div data-effect-ui-root>${html}</div><script type="application/json" data-effect-ui-state>${state}</script>`,
+        html: `<div data-effect-ui-root${deferred}>${html}</div><script type="application/json" data-effect-ui-state>${state}</script>`,
       };
     },
   } satisfies NamedSSRLoadedRendererValue;

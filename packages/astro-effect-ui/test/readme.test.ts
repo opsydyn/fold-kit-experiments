@@ -36,6 +36,7 @@ const named = [
   'astro:hydration-error',
   'data-effect-ui-failed',
   'data-effect-ui-root',
+  'data-effect-ui-deferred',
   'data-effect-ui-state',
   'astro-effect-ui.render',
   'astro-effect-ui.activate',

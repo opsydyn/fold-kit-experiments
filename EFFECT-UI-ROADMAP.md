@@ -1,5 +1,8 @@
 # Effect UI roadmap
 
+The [Astro renderer roadmap](ASTRO-EFFECT-UI-ROADMAP.md) tracks package delivery,
+first interaction, island lifetimes, performance and the authoring experience.
+
 Last assessed 29 December 2026. The [12 December assessment](#12-december-assessment) records the previous baselines.
 
 Effect UI ships inside Effect as `effect/ui`. The [11 December assessment](#11-december-assessment) covers the patch upgrade, what the installed package exposes and what still needs a release. The dated entries preserve earlier qualification results.

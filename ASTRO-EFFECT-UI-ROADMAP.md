@@ -1,0 +1,172 @@
+# Astro and Effect UI roadmap
+
+31 December 2026 · [Effect UI programme](EFFECT-UI-ROADMAP.md) · [Renderer guide](packages/astro-effect-ui/README.md)
+
+Keep Astro in charge of the request, layout, metadata, navigation and the decision to
+hydrate. The renderer translates props, slots, state and lifetime between the hosts.
+Each Effect UI component owns its model, commands and subscriptions. Use static HTML
+when there is no browser work.
+
+## Baseline and priorities
+
+The review started at [10084fba](https://github.com/opsydyn/fold-kit-experiments/commit/10084fbae30801d92d59283090a311b487512988).
+The workspace pins Astro 7.5.1 and Effect 4.2.2. An isolated build with
+[Astro 7.5.7](https://github.com/withastro/astro/releases/tag/astro%407.5.7) and
+[Effect 4.2.3](https://github.com/Effect-TS/effect/releases/tag/effect%404.2.3)
+passed all 44 renderer tests, yet three browser engines reproduced lost input and
+empty islands. Run both combinations before changing the workspace pins.
+
+| Phase | Priority | Outcome                                                                              |
+| ----- | -------- | ------------------------------------------------------------------------------------ |
+| 0     | P0       | A first click works, absent roots recover and the installed package can be verified. |
+| 1     | P1       | Navigation, startup and failure have predictable lifetimes.                          |
+| 2     | P1       | Likely interactions are ready in time and optional charts stay cheap to ignore.      |
+| 3     | P2       | An author can detect mistakes from a clean consumer with actionable diagnostics.     |
+
+A checked item records a verified change in the repository. Registry, CI and app
+rollout are separate gates. [PR #341](https://github.com/opsydyn/fold-kit-experiments/pull/341)
+and the [persisted label regression](https://github.com/opsydyn/fold-kit-experiments/pull/341#pullrequestreview-6578105049)
+remain with **frappe64**. Review that change separately. Keep the work below independent
+of its ID strategy.
+
+## Phase 0 · First interaction and package delivery
+
+### Activation
+
+- [x] Reproduce a first click on a counter nested inside an interaction card. With
+      either `client:interaction` or `client:load` on the counter, require 3 → 4 → 5
+      after two presses. The interaction pair must still be lazy before the first press.
+- [x] Wake waiting interaction parents, start downloads together and adopt from the
+      outside in. Give each click a single owner. Discard stale input on failed or
+      cancelled activation and preserve native links and form edits.
+- [x] Mark absent server roots, including the component inside a slot wrapper. Start
+      browser recovery without an input target. Keep an ordinary parent with a
+      child fallback lazy. Preserve the existing static build and request behavior.
+- [x] Exercise the [packed pages](packages/astro-effect-ui/test/compat/fixture/src/pages/activation.astro)
+      in Chromium, Firefox and WebKit. Include JavaScript-off checks for SSR and
+      [empty slots](https://github.com/opsydyn/fold-kit-experiments/pull/342).
+- [ ] Confirm the [browser job](.github/workflows/ci.yml) on hosted CI across Astro 5, 6 and 7.
+
+### Release and adoption
+
+The reviewed npm renderer and the local build both say `1.0.0-next.6`. The published
+code predates [#342](https://github.com/opsydyn/fold-kit-experiments/pull/342)
+and [#343](https://github.com/opsydyn/fold-kit-experiments/pull/343). The
+[forwarder](packages/astro-foldkit/package.json) pins this version. Seven apps resolve
+the [published catalog](package.json) through the lockfile. Redeploying those pins
+keeps the old code.
+
+- [x] Compare installed JS, declarations, exports, peers, versions and the exact
+      forwarding dependency against the staged build. Exercise the integration,
+      `/component` and `/runtime` through both entry points and verify one shared Effect.
+- [x] Add [registry verification](tools/astro-compat.ts) with no overrides for either
+      product. Use the old archive as a negative control. The packed test still needs
+      an override because Bun resolves a file tarball separately from an exact registry pin.
+- [x] Verify cold development startup for both entry points. Astro 5 reloaded
+      the page when Vite discovered the forwarder, losing the first click. Serve
+      both packages directly. The [browser test](packages/astro-effect-ui/test/compat/fixture/browser.mjs)
+      requires one document request and a surviving edit. Each Astro major starts
+      with a cold optimizer cache, shared by subsequent browsers in that run.
+- [ ] Designate one publisher for a new, immutable standalone renderer version.
+      Keep the existing [train](.github/scripts/effect-ui-next.mjs) from publishing
+      the same version. Retain main CI, integrity, provenance, peer and tag checks.
+      Qualify the archive before any promotion. Leave unrelated packages alone.
+- [x] Allow the new registry renderer to be checked against a packed forwarder
+      before publishing the forwarder. Both registry modes disable Bun overrides.
+- [ ] Release the forwarding package with the exact verified renderer dependency.
+      Run registry verification from the release commit. Update the catalog and lockfile,
+      then test the actual apps with frozen installs. Drop the [web workaround](apps/web/astro.config.ts)
+      only after a cold visit and first edit pass. Roll back by restoring the prior pins.
+
+### How to verify
+
+Run from the repository root. The browser check uses the Playwright version in
+the catalog. The first two commands cover the local build. The third checks the
+published renderer against the forwarding candidate. The last checks the
+published pair. Both registry checks should reject the old renderer at this baseline.
+
+```sh
+bun run --filter @opsydyn/astro-effect-ui test
+ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun run ci:astro-compat
+ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registry-renderer
+ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registry
+```
+
+## Phase 1 · Lifetimes and recovery
+
+- [ ] **Interrupt the active mount on unmount.** In a simulated DOM, delaying Layer
+      startup 180 ms and queuing A → B → C before removal initialized all three after
+      removal. Cancel pending starts, coalesce superseded props and test one finalizer
+      per acquisition under real navigation. No stale DOM writes or commands.
+- [ ] **Keep edits on persisted roots.** Navigating from A 1 to B displayed B 0
+      on the retained element. Use Effect UI’s `Root.setProps` for unchanged identity
+      and live props in the [slot wrapper](packages/astro-effect-ui/src/slots.ts).
+      Require B 1, A 1 with `transition:persist-props`, deliberate resets through
+      `onPropsChange`, retained focus and slot reconciliation. Offer a migration path
+      for consumers relying on the [documented reset](packages/astro-effect-ui/README.md#kept-islands).
+- [ ] **Preserve a useful failure view.** A failed rebuild can empty the root.
+      Verify last-good content or an accessible fallback, native edits, form reset
+      and IME composition. Measure the cost of the markup snapshot before replacing it.
+- [ ] **Separate startup from rendering.** A 5 ms server budget took 191 ms on the
+      first request with a 180 ms Layer. A fail-once Layer rejected three calls with
+      one attempt. Bound acquisition, share concurrent attempts, dispose failed runtimes,
+      log startup failures without the failed services and test bounded retry. Keep
+      session data request-scoped. Test overlapping users, abort, HMR and shutdown.
+- [ ] **Isolate host assumptions.** Cover the private prerender lookup, Astro island
+      attributes, slot representations and deferred paths in the supported matrix.
+      Verify freshness for prerendered, live and cached responses. Leave streaming
+      and slow page sections under Astro’s control until timing data justifies a change.
+
+## Phase 2 · Interaction performance
+
+The local static gallery contained 48 islands and 205,426 gzip bytes of HTML.
+Only 8,317 characters were serialized Effect state. Profile SVG and repeated markup
+alongside JS. An isolated counter showed a different cost, with 80,508 gzip bytes
+of external JS for the first interactive root. Keep [adapter size checks](packages/astro-effect-ui/etc/bundle-budget.json)
+and add page-level budgets.
+
+| Monthly figures experiment            | JS before input | Median hover to DOM readout |
+| ------------------------------------- | --------------: | --------------------------: |
+| Cold interaction, five runs           |             0 B |                    540.4 ms |
+| Parallel imports on intent, five runs |             0 B |                    384.8 ms |
+| Preload when visible, three runs      |       149,527 B |                      1.1 ms |
+| Hydrate near visibility, three runs   |       149,527 B |                      1.5 ms |
+
+These were fresh headless Chromium contexts at 100 ms latency and 5 Mbit/s,
+with no CPU throttling. The two early policies had 1.5 seconds of viewport lead.
+The parallel prototype used build-specific file names and added 295 gzip bytes of HTML.
+These measurements end at a DOM mutation. Collect real mobile paint timings separately.
+
+- [ ] **Select directives by input.** Keep static content static. Prefer
+      `client:load` for essential first-screen controls and `client:visible` with a
+      measured margin for keyboard-critical content. Reproduce a quick focus and
+      ArrowRight, which missed its first readout in one cold trial. Test resting
+      `pointerenter`, departure before adoption, pen and touch. Preserve the
+      [gallery’s hover recovery](apps/web/src/ui/inspect-chart/pointer.ts).
+- [ ] **Prototype parallel discovery from the build graph.** Use deduplicated static
+      imports with base paths, CDN and CSP coverage. Skip dynamic imports. For this
+      [gallery](apps/web/src/pages/charts.astro) aim for a cold median below 400 ms,
+      zero early external JS and at most the original 12 requests and 149,527 gzip bytes.
+      Recheck on mobile, on warm caches and after navigation before enabling it broadly.
+- [ ] **Reduce the downloaded graph.** Try server-computed geometry plus minimal
+      inspection data for fixed charts. Keep interactive editors fully functional,
+      preserve D3 parity and measure HTML growth. Read immutable props directly
+      where possible. Group components with shared state and lifetimes.
+- [ ] **Confirm the effect on users.** Compare interaction-to-paint, activation
+      errors, LCP, CLS and route bytes on the deployed candidate. Keep timing
+      experiments separate from deterministic CI assertions until variance is known.
+
+## Phase 3 · Authoring and diagnosis
+
+- [ ] Run `astro check` on positive and negative `.astro` fixtures from a clean
+      consumer. Test required props, directive options, refined values, renderer
+      hints, named slots and both package imports. A fractional `Schema.Int` passed
+      template checking and SSR. Decode unknown data once in frontmatter.
+- [ ] Diagnose missing or wrong-side runtime modules at build time. Include the
+      component and field path in development warnings. Keep service details and
+      private data out of client code and diagnostics. Test Windows and POSIX paths.
+- [ ] Add development-only timing for load, ancestor wait, startup, adoption,
+      first update and teardown. Verify production output and bundle budgets.
+- [ ] Qualify the [starter](skills/astro-foldkit/assets/counter/) against the
+      published package and align examples, slot behavior, actual replay guarantees
+      and supported Node versions with the installed consumer.

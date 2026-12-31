@@ -1,5 +1,7 @@
-// Build and import the two packed Astro packages in isolated consumer projects.
+// Build both packages first. Check the renderer from npm with the packed forwarder
+// (--registry-renderer), then the released pair (--registry). Both skip overrides.
 
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -24,7 +26,10 @@ const fixture = join(wrapper, 'test', 'compat', 'fixture');
 const rendererFixture = join(repo, 'packages', 'astro-effect-ui', 'test', 'compat', 'fixture');
 // A component library with Effect as a peer, installed as its own package.
 const library = join(repo, 'packages', 'astro-effect-ui', 'test', 'compat', 'library');
-const majors = process.argv.slice(2);
+const browser = process.env.ASTRO_COMPAT_BROWSER;
+const releasedPair = process.argv[2] === '--registry';
+const registry = releasedPair || process.argv[2] === '--registry-renderer';
+const majors = process.argv.slice(registry ? 3 : 2);
 if (majors.length === 0) majors.push('5', '6', '7');
 if (majors.some((major) => !['5', '6', '7'].includes(major)))
   throw new Error('Expected Astro major versions 5, 6, or 7.');
@@ -37,6 +42,7 @@ const run = (command: string, args: readonly string[], cwd: string) => {
     throw new Error(
       `${command} ${args.join(' ')} failed:\n${result.stdout ?? ''}${result.stderr ?? ''}`,
     );
+  return result.stdout;
 };
 
 const pack = (directory: string, work: string, name: string) => {
@@ -48,11 +54,45 @@ const pack = (directory: string, work: string, name: string) => {
   return `file:${join(work, archive)}`;
 };
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
+type Manifest = Readonly<{
+  name: string;
+  version: string;
+  exports: object;
+  peerDependencies: object;
+  dependencies?: Readonly<Record<string, string>>;
+}>;
+const manifest = (path: string): Promise<Manifest> => Bun.file(join(path, 'package.json')).json();
+
+// The staged renderer and a prior release can share a version while shipping different code.
+// Compare the executable modules, declarations and public contract, allowing release metadata
+// (private, repository, publishConfig) to differ.
+async function verifyInstall(site: string, source: string, subdirectory = '') {
+  const expected = await manifest(source);
+  const installed = join(site, 'node_modules', expected.name);
+  const actual = await manifest(installed);
+  const label = `${expected.name}@${expected.version}`;
+  for (const key of ['name', 'version', 'exports', 'peerDependencies', 'dependencies'] as const) {
+    assert.deepEqual(actual[key], expected[key], `${label} has different ${key}.`);
+  }
+  const modules = (dir: string) =>
+    readdirSync(dir)
+      .filter((file) => /\.(mjs|d\.mts)$/.test(file))
+      .sort();
+  const built = join(source, subdirectory);
+  const resolved = join(installed, subdirectory);
+  const files = modules(built);
+  assert(files.length > 0, `Build ${label} before qualification.`);
+  assert.deepEqual(modules(resolved), files, `${label} has different modules from the build.`);
+  for (const file of files) {
+    assert(
+      readFileSync(join(resolved, file)).equals(readFileSync(join(built, file))),
+      `${label} ${file} differs from the build.`,
+    );
+  }
+  return actual;
 }
 
-function qualify() {
+async function qualify() {
   const work = mkdtempSync(
     join(process.env.ASTRO_COMPAT_DIR ?? tmpdir(), 'astro-effect-ui-compat-'),
   );
@@ -61,8 +101,12 @@ function qualify() {
 
   // oxlint-disable-next-line linteffect/no-try-catch -- Keep each install isolated and reclaim its scratch space on failure.
   try {
-    const adapterArchive = pack(wrapper, work, 'astro-foldkit');
-    const rendererArchive = pack(renderer, work, 'astro-effect-ui');
+    const adapterSpec = releasedPair
+      ? (await manifest(wrapper)).version
+      : pack(wrapper, work, 'astro-foldkit');
+    const rendererSpec = registry
+      ? (await manifest(renderer)).version
+      : pack(renderer, work, 'astro-effect-ui');
     for (const major of majors) {
       const site = join(work, `astro-${major}`);
       // oxlint-disable-next-line linteffect/no-try-catch -- Report each supported consumer independently and reclaim its install.
@@ -75,11 +119,14 @@ function qualify() {
             name: 'astro-effect-ui-consumer',
             private: true,
             type: 'module',
-            overrides: { '@opsydyn/astro-effect-ui': rendererArchive },
+            // Bun resolves the forwarder's exact dependency separately from a file: tarball.
+            // Keep the local pair together. The registry check exercises normal resolution.
+            overrides: registry ? undefined : { '@opsydyn/astro-effect-ui': rendererSpec },
+            devDependencies: browser ? { playwright: catalog.playwright } : {},
             dependencies: {
               astro: major === '7' ? catalog.astro : `^${major}.0.0`,
-              '@opsydyn/astro-foldkit': adapterArchive,
-              '@opsydyn/astro-effect-ui': rendererArchive,
+              '@opsydyn/astro-foldkit': adapterSpec,
+              '@opsydyn/astro-effect-ui': rendererSpec,
               effect: catalog.effect,
               'compat-effect-ui-library': `file:${library}`,
             },
@@ -109,7 +156,16 @@ import Note from '../apps/library/island';
 <Note client:load text="From the library" />
 `,
         );
-        run('bun', ['install', '--ignore-scripts', '--prefer-offline'], site);
+        run(
+          'bun',
+          registry
+            ? ['install', '--ignore-scripts']
+            : ['install', '--ignore-scripts', '--prefer-offline'],
+          site,
+        );
+        const direct = await verifyInstall(site, renderer);
+        const forwarded = await verifyInstall(site, wrapper, 'dist');
+        assert.equal(forwarded.dependencies?.[direct.name], direct.version);
         const lock = readFileSync(join(site, 'bun.lock'), 'utf8');
         assert(!lock.includes('"foldkit":'), 'Consumer lockfile resolves a FoldKit runtime.');
         run(
@@ -128,10 +184,18 @@ import Note from '../apps/library/island';
           assert.equal(forwarded, direct);
           assert.equal(a, b);
           assert.equal(c, d);
-          import fs from 'node:fs';
-          const installed = (name) => JSON.parse(fs.readFileSync('node_modules/@opsydyn/' + name + '/package.json', 'utf8'));
-          assert.equal(installed('astro-foldkit').dependencies['@opsydyn/astro-effect-ui'], installed('astro-effect-ui').version);
-          assert.equal(forwarded().name, 'astro-effect-ui');
+          const integration = forwarded();
+          assert.equal(integration.name, 'astro-effect-ui');
+          const updates = [];
+          await integration.hooks['astro:config:setup']({
+            addRenderer() {},
+            addClientDirective() {},
+            updateConfig: (config) => updates.push(config),
+          });
+          for (const name of ['@opsydyn/astro-effect-ui', '@opsydyn/astro-foldkit']) {
+            assert.ok(updates.some(({ vite }) => vite?.optimizeDeps?.exclude?.includes(name)),
+              'The installed integration does not exclude ' + name + ' from Vite prebundling.');
+          }
         `,
           ],
           site,
@@ -183,6 +247,12 @@ void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), a
         assert(island.includes('"~static":true'), 'A prerendered island is not marked static.');
 
         const slots = readFileSync(join(site, 'dist', 'slots', 'index.html'), 'utf8');
+        for (const title of ['Empty hydrated', 'Empty static']) {
+          assert(
+            slots.includes(`<h2>${title}</h2>`),
+            `${title} card with no slot content is missing.`,
+          );
+        }
         // Astro 5 and 6 keep the white space around a slot's content.
         assert(
           /<astro-slot>\s*<p>Body from Astro<\/p>/.test(slots),
@@ -233,8 +303,14 @@ void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), a
           ),
           'The client runtime module was not bundled.',
         );
+        if (browser) process.stdout.write(run('node', ['browser.mjs'], site));
+        const source = releasedPair
+          ? 'registry'
+          : registry
+            ? 'registry renderer and packed forwarder'
+            : 'packed';
         console.log(
-          `Astro ${major}: packed imports, SSR and deferred hydration markup passed, with slots and runtime modules.`,
+          `Astro ${major}: ${source} imports, SSR and deferred hydration markup passed, with slots and runtime modules.`,
         );
       } catch (error) {
         failed = true;
@@ -249,4 +325,4 @@ void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), a
   return failed ? 1 : 0;
 }
 
-process.exitCode = qualify();
+process.exitCode = await qualify();

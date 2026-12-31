@@ -293,7 +293,14 @@ jobs:
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build a site with each supported Astro major
+      # Use the catalog Playwright version installed by the packed consumers.
+      - name: Install browsers for the renderer fixtures
+        working-directory: apps/zloz-team
+        run: bunx --no-install playwright install --with-deps chromium firefox webkit
+
+      - name: Build and exercise a site with each supported Astro major
+        env:
+          ASTRO_COMPAT_BROWSER: chromium,firefox,webkit
         run: bun run ci:astro-compat
 
   effect-three:

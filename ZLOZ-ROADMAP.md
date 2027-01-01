@@ -1,0 +1,140 @@
+# Złóż interaction roadmap
+
+Start at main `3a7864bf`. The [workbench](https://zloz.opsydyn.xyz/) and Teams consume
+Złóż 1.0.0-next.6, Astro Effect UI 1.0.0-next.8 and Effect 4.2.3.
+[Effect qualification](docs/assessments/2027-01-01-effect-ui-4.2.3.md) covers controlled
+inputs and camera comparisons. Keep the fixed-bar gallery policy separate. The editor
+needs its first island immediately.
+
+## P0 · 0 · Reproducible measurements
+
+- [x] Record the build identity, cold and warm first canvas, JS request count and
+      compressed bytes. Measure failure recovery separately from successful startup.
+- [x] Exercise the 320-node chooser and camera, then drag 100 and 1,000 nodes
+      in flat and nested groups. Verify effects as well as time. Keep timings advisory.
+- [ ] Repeat on physical mobile and trackpad hardware. Record distributions, device,
+      connection, focus, frame pacing, LCP and layout shift. Animation callbacks are
+      proxies for presentation.
+
+## P0 · 1 · Open a usable editor
+
+- [x] Start static imports with the document, preserving Astro's client:load.
+      Do not fetch optional layout engines. Verify the final graph against built assets.
+- [x] Give a stalled or offline first load a recovery action outside the failed
+      island. Keep late success, identity retry and runtime errors distinct. Never
+      reload a working diagram automatically.
+- [ ] Target cold canvas under 800 ms at 100 ms and 5 Mbit/s, warm under 400 ms
+      and initial JS below 250 KB compressed. Measure review, export and specialist
+      panels separately before splitting. Preserve immediate access to core editing.
+
+## P0 · 2 · Smooth group interaction
+
+- [x] Reduce document ownership and canonical comparison during move previews.
+      Keep all commit checks, live permissions, source revisions, geometry constraints,
+      cancellation and one Undo unit. Compare results with the full planner.
+- [ ] Bound work to changed roots, descendants and affected edges where possible.
+      Preserve parent expansion, collapsed groups, pinned focus and hit testing.
+      Profile the remaining scene construction before adding culling or lazy views.
+- [ ] Aim for median drag steps at most 17 ms for 100 nodes and 33 ms for 1,000.
+      Report tails separately. Check release and Undo latency independently.
+      Verify a packed candidate before proposing any package adoption.
+
+## P0 · 3 · Canvas first
+
+- [x] Reclaim at least 320 px for the canvas at 390 px viewport width.
+- [ ] Test
+      contextual sheets, persistent selection, focus return, Escape, reduced motion,
+      keyboard-only operation and VoiceOver. Preserve desktop shortcuts.
+
+## P1 · 4 · Find and edit
+
+- [ ] Group tools by Create, Inspect, Review and Share. Prototype searchable commands
+      and an accessible list alternative. Compare native select with Effect UI Combobox
+      before replacing it. Keep disabled reasons and selection through filtering.
+      Target under 50 ms median on a 4× slowed CPU. Qualify VirtualList on long lists only.
+
+## P1 · 5 · Collaboration
+
+- [ ] Test confirmed, pending, reconnecting, blocked and denied states with five
+      editors. Keep selection, drafts and viewport across handoffs. Verify agent attribution,
+      role changes mid-gesture, no duplicate writes and local feedback below 50 ms.
+      Authenticated Teams and real network interruptions require separate evidence.
+
+## P1 · 6 · Developer experience
+
+- [ ] Extract pure transitions for document, gesture, inspector and feed lifetimes
+      behind the existing message boundary. Extend lazy reuse and accessible-name tests.
+      Keep DevTools local and exclude sensitive payloads. Publish repeatable evidence
+      for packed consumers and update the [Effect UI roadmap](EFFECT-UI-ROADMAP.md).
+
+## Starting evidence
+
+On 1 January, six cold Chromium runs per variant against the public editor gave a
+median first canvas of 1,195 ms and 994 ms with earlier discovery, nine JS requests
+and about 336 KB encoded. The 320-node target filter made no canvas mutations.
+Group drag step medians were 33 ms on 100 flat nodes and 134/133 ms on 1,000
+flat/nested nodes. A separate profile pointed to portable-data ownership and
+canonical equality. Blocking the editor entry left “Preparing workbench…” without
+a recovery button after ten seconds. At 390 px the open sidebar left 199 px
+of canvas and collapsing it gave 326 px. These are synthetic observations.
+
+## Local P0 results · 1 January 2027
+
+Chromium 156.0.8078.4, loopback gzip, five fresh contexts with 100 ms latency and
+5 Mbit/s followed by a second visit in each context. First canvas means the
+surface exists in the DOM. The original median was 1,011 ms cold and 140 ms warm.
+The updated demo with the published core reached **883 ms cold and 134 ms warm**.
+It fetched nine JS modules totalling 327,364 gzip bytes, with zero warm JS transfer.
+Static discovery saved a round trip. Size and cold startup still miss their targets.
+
+The editor import failure reproduced before the recovery change. Blocking that
+entry now gives a reload link after five seconds. A late response removes the link
+without reloading and disabled JavaScript gets a separate explanation. At 390 × 844
+the canvas starts at 326 px. The existing toggle still expands and returns focus.
+The 320-node search changed 321 options to nine and back without a canvas mutation.
+Across 60 inputs each the default camera reached the next callback in 31.8 ms for
+pan and 49.7 ms for zoom (medians). Listener to DOM took 5.4 and 5.6 ms.
+
+### Group translation
+
+The demo normally loads the published archive. Compare it with a separate Astro
+build resolving the local core and Effect UI entry. The default build is unchanged
+by this comparison. The workspace baseline before the package change also took
+133/134 ms at 1,000 nodes. No new package has been published.
+
+| Fixture      | Steps | Published step → workspace step | Pointer to DOM | Workspace max step | Release | Undo |
+| ------------ | ----: | ------------------------------: | -------------: | -----------------: | ------: | ---: |
+| 100 flat     |    30 |                         33 → 33 |     11.7 → 3.6 |                 34 |      31 |   37 |
+| 100 nested   |    30 |                         33 → 33 |     12.1 → 1.6 |                 35 |      34 |   36 |
+| 1,000 flat   |     8 |                        134 → 33 |    107.7 → 6.7 |                 61 |      66 |   53 |
+| 1,000 nested |     8 |                        133 → 33 |      111 → 7.2 |                 61 |      67 |   86 |
+
+Times in ms. Step and pointer-to-DOM columns compare medians. A step includes the
+driver, input dispatch and next animation callback. Release includes two callbacks.
+Release and Undo are single workspace observations per drag. The serial driver can
+mask improvements at 100 nodes. Test sustained input separately. These are single
+node moves in the group surface, not multi-selection or protected-board results.
+
+After hydration, reuse the source document owned at drag start. Preview ordinary
+moves by translating the roots and descendants and sharing all unaffected geometry.
+Movement and transaction policies, parent expansion, extents and uncertain bounds
+fall back to the full planner. Release always replans against the live document.
+Do not treat previews as publication authority.
+
+### Reproduce
+
+Run with Node 24 and Playwright Chromium installed, or set `CHROME` to a compatible
+executable. Run timing probes sequentially. The browser logs identify the generated
+HTML and editor asset. Set `ZLOZ_RUNS` to adjust startup repetitions.
+
+```sh
+bun install --frozen-lockfile
+bun run --filter @opsydyn/zloz-demo build
+bun run --filter @opsydyn/foldkit-zloz build
+cd apps/zloz-demo
+node evidence/workbench-browser.mjs
+node evidence/camera-benchmark.mjs
+node evidence/group-drag-frame-browser.mjs
+node evidence/build-workspace.mjs
+ZLOZ_WORKSPACE=1 node evidence/group-drag-frame-browser.mjs
+```

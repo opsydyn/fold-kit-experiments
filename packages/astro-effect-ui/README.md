@@ -489,7 +489,10 @@ A page keeps working when one island does not.
   markup.
 - **The component fails**, while it hydrates or at any time later. Its runtime is
   closed and the island shows the server's markup again, or its fallback content
-  under `client:only`. It no longer responds. With a `fallback` in the client runtime
+  under `client:only`. An empty fallback gets an accessible alert. Text fields
+  and textareas in restored server markup keep native edits as DOM values.
+  Resetting the form restores its server defaults. Passwords and files are
+  excluded. The failed component no longer responds. With a `fallback` in the client runtime
   that view is shown in its place instead. The island gets `data-effect-ui-failed`,
   raises `effect-ui:error`, and the runtime's `onError` runs. A component that fails
   to hydrate is not retried.

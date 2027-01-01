@@ -93,6 +93,20 @@ async function checkBuild(browser, baseURL) {
   await checkHeadings(page);
   await checkOuterReset(page);
   await checkNavigation(page);
+  // A corrupt state payload fails after the user has started composing.
+  await page.goto('/recovery/');
+  const field = page.getByLabel('Name');
+  await field.evaluate((input) => {
+    document.addEventListener('astro:hydration-error', (event) => event.preventDefault());
+    document.querySelector('[data-effect-ui-state]').textContent = '{';
+    input.value = 'unfinished';
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    input.focus();
+  });
+  await page.locator('[data-effect-ui-failed]').waitFor({ state: 'attached' });
+  assert.equal(await field.inputValue(), 'unfinished');
+  await field.evaluate((input) => input.form.reset());
+  assert.equal(await field.inputValue(), 'Initial');
   assert.deepEqual(errors, []);
 }
 

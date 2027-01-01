@@ -121,11 +121,16 @@ const activate = (
       const container = root ?? island.ownerDocument.createElement('div');
       // A rebuilt island has no server state left to adopt.
       island.querySelector(':scope > script[data-effect-ui-state]')?.remove();
-      if (root === null) {
-        island.replaceChildren(container);
+      if (root === null) island.replaceChildren(container);
+      else container.replaceChildren();
+      if (
+        root === null &&
+        before.some(
+          (node) => node.nodeType === 1 || (node.nodeType === 3 && node.textContent?.trim()),
+        )
+      ) {
         restore = () => island.replaceChildren(...before);
       } else {
-        container.replaceChildren();
         restore = () => {
           const alert = island.ownerDocument.createElement('p');
           alert.setAttribute('role', 'alert');
@@ -141,9 +146,23 @@ const activate = (
           message: 'Missing Effect UI hydration markup or state.',
         });
       }
+      // Retain native text edits without serializing live values into HTML.
+      // Snapshot the original nodes only. Password and file inputs never participate.
+      const fields = () =>
+        root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          'textarea,input:not([type]),input[type=text],input[type=email],input[type=search],input[type=tel],input[type=url]',
+        );
       const markup = root.innerHTML;
+      // Avoid traversing SVG-heavy islands that have no native fields.
+      const originals = /<(?:input|textarea)\b/.test(markup) ? fields() : undefined;
       restore = () => {
         root.innerHTML = markup;
+        if (originals?.length)
+          fields().forEach((field, index) => {
+            const original = originals[index];
+            if (original && original.type === field.type && original.name === field.name)
+              field.value = original.value;
+          });
       };
       // SAFETY: Only this renderer emits the adjacent state script using HtmlServer.serializeState.
       const hydrationState = JSON.parse(state) as Renderer.State;

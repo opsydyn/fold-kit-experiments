@@ -1,7 +1,7 @@
 import { Data, Logger, Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import renderer, { makeClientRenderer } from '../src/client';
 import server, { makeServerRenderer } from '../src/server';
@@ -234,3 +234,50 @@ test('a failed reset keeps an accessible failure view', async () => {
   expect(island.querySelector('[role=alert]')?.textContent).toBe('This part could not load.');
   island.dispatchEvent(new Event('astro:unmount'));
 });
+
+test('failed adoption restores an unfinished native edit without changing the form reset value', async () => {
+  const { island } = await serverIsland(3);
+  const form = document.createElement('form');
+  island.replaceWith(form);
+  form.append(island);
+  const root = island.querySelector('[data-effect-ui-root]')!;
+  root.innerHTML =
+    '<input type="text" value="original"><textarea>default</textarea><input type="password">';
+  const input = () => form.querySelector<HTMLInputElement>('input[type=text]')!;
+  const note = () => form.querySelector('textarea')!;
+  input().value = 'draft';
+  note().value = 'unfinished';
+  form.querySelector<HTMLInputElement>('input[type=password]')!.value = 'private';
+  note().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  const logged = quiet();
+  breaks.init = true;
+  onTestFinished(() => {
+    breaks.init = false;
+    logged.mockRestore();
+  });
+  await expect(renderer(island)(Counter, { start: 3 }, {}, { client: 'load' })).rejects.toThrow();
+  expect(input().value).toBe('draft');
+  expect(note().value).toBe('unfinished');
+  expect(form.querySelector<HTMLInputElement>('input[type=password]')!.value).toBe('');
+  expect(root.innerHTML).not.toContain('draft');
+  form.reset();
+  expect(input().value).toBe('original');
+  expect(note().value).toBe('default');
+});
+
+test.each(['', '  <!-- Astro marker -->'])(
+  'a failed client-only start announces the failure with blank fallback %s',
+  async (markup) => {
+    const island = document.createElement('astro-island');
+    island.innerHTML = markup;
+    document.body.replaceChildren(island);
+    const logged = quiet();
+    breaks.init = true;
+    onTestFinished(() => {
+      breaks.init = false;
+      logged.mockRestore();
+    });
+    await expect(renderer(island)(Counter, { start: 3 }, {}, { client: 'only' })).rejects.toThrow();
+    expect(island.querySelector('[role=alert]')?.textContent).toBe('This part could not load.');
+  },
+);

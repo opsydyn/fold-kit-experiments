@@ -116,3 +116,16 @@ test('runtime diagnostics identify missing and wrong-side paths before bundling'
     'server module',
   );
 });
+
+test('the generated server entry releases the renderer on hot replacement', () => {
+  const root = mkdtempSync(join(tmpdir(), 'astro-effect-ui-'));
+  const codegen = join(root, '.astro', 'integrations', 'astro-effect-ui');
+  mkdirSync(codegen, { recursive: true });
+  writeFileSync(join(root, 'runtime.server.ts'), 'export default {};');
+  const { renderers } = setUpIn(root, effectUi({ runtime: { server: './runtime.server.ts' } }));
+  const entry = join(codegen, 'server-entry.mjs');
+  expect(renderers[0]?.serverEntrypoint).toBe(entry);
+  expect(readFileSync(entry, 'utf8')).toContain(
+    'import.meta.hot.dispose(() => renderer.dispose())',
+  );
+});

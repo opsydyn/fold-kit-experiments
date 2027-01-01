@@ -76,3 +76,21 @@ test('a refined prop fails with a safe field path before rendering', async () =>
     renderToStaticMarkup(Counter, { start: 9876.5 }, {}, undefined),
   ).rejects.toMatchObject({ message: 'Invalid props for Count at start.' });
 });
+
+test('server disposal closes the shared Layer once and a new generation starts cleanly', async () => {
+  const open = vi.fn();
+  const close = vi.fn();
+  const start = Effect.sync(() => open());
+  const resource = Effect.acquireRelease(start, () => Effect.sync(() => close()));
+  const renderer = makeServerRenderer({ layer: Layer.effectDiscard(resource) });
+  const { renderToStaticMarkup } = renderer;
+  const serve = (name: string) => renderToStaticMarkup(Page, { name }, {});
+  await Promise.all([serve('first'), serve('second')]);
+  expect(open).toHaveBeenCalledTimes(1);
+  await Promise.all([renderer.dispose(), renderer.dispose()]);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect((await serve('fresh')).html).toContain('<p>fresh</p>');
+  expect(open).toHaveBeenCalledTimes(2);
+  await renderer.dispose();
+  expect(close).toHaveBeenCalledTimes(2);
+});

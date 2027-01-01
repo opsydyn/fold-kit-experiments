@@ -12,7 +12,9 @@ import {
 } from './zloz-release-train.mjs';
 
 const astroOnly = process.env.PUBLISH_SET === 'astro-ui-next';
-const version = astroOnly ? '1.0.0-next.7' : '1.0.0-next.6';
+const version = astroOnly ? '1.0.0-next.8' : '1.0.0-next.6';
+// Allow retries of this pair without letting the old full train rewind Astro tags.
+const allowedAstroTags = astroOnly ? ['1.0.0-next.7', version] : [undefined, version];
 const renderer = '@opsydyn/astro-effect-ui';
 // Run 46079781017 published the renderer before npm's tag listing converged.
 const firstPublication = {
@@ -288,15 +290,9 @@ async function publish(sourceSha, directory) {
     const metadata = await lookup();
     const tags = await registryRequest(tagsUrl(name));
     if (name === renderer || name === '@opsydyn/astro-foldkit') {
-      assert(
-        [undefined, '1.0.0-next.6', version].includes(tags?.next),
-        'Unexpected Astro next tag',
-      );
+      assert(allowedAstroTags.includes(tags?.next), 'Unexpected Astro next tag');
       if (name === renderer && followsTrain(tags?.latest))
-        assert(
-          [undefined, '1.0.0-next.6', version].includes(tags?.latest),
-          'Unexpected renderer latest',
-        );
+        assert(allowedAstroTags.includes(tags?.latest), 'Unexpected renderer latest');
     }
     const resumedRenderer =
       name === renderer &&

@@ -50,14 +50,16 @@ of its ID strategy.
 
 ### Release and adoption
 
-On 1 January 2027 [main CI](https://github.com/opsydyn/fold-kit-experiments/actions/runs/53152539453)
-passed for `6737d9bc`. All five automatic deployments skipped the held merge.
-The [Astro publisher](https://github.com/opsydyn/fold-kit-experiments/actions/runs/53153501657)
+On 1 January 2027 [#347](https://github.com/opsydyn/fold-kit-experiments/pull/347)
+landed the gallery improvements and recovery fixes. After [main CI](https://github.com/opsydyn/fold-kit-experiments/actions/runs/53183314269)
+passed on `cead3c1b`, the [Astro publisher](https://github.com/opsydyn/fold-kit-experiments/actions/runs/53184313482)
 verified the packed pair, registry renderer and registry pair on Astro 5–7 with
-Chromium, Firefox and WebKit. Both packages are on `next` at `1.0.0-next.7`.
+Chromium, Firefox and WebKit. Both npm tarballs matched the SHA-512 hashes
+from the local rehearsal. Both packages have `1.0.0-next.8` on `next`.
 The renderer also owns `latest`. The stable forwarder remains at `2.0.0` and
-pins `1.0.0-next.6`. Seven apps now use the new renderer tarball. Revert the
-catalog and lockfile change together with the Web Vite change for rollback.
+pins `1.0.0-next.6`. Seven apps and the starter use the new renderer.
+For rollback restore the catalog, renderer manifest, exact forwarding dependency,
+starter and lockfile to next.7 together. The gallery supports both versions.
 
 - [x] Compare installed JS, declarations, exports, peers, versions and the exact
       forwarding dependency against the staged build. Exercise the integration,
@@ -239,6 +241,44 @@ The [integration check](apps/web/test/integration/gallery-budget.ts) caps the
 cold graph per fixed chart at 120,000 gzip bytes and 12 scripts excluding
 the shared shell, and the page at 215,000 gzip bytes. It compares the hints to
 static imports in the built JS. Timing stays outside CI.
+
+### Investigating the 582 ms hover
+
+The original fourth hover had text at 327 ms. The remaining 255 ms elapsed
+between the live-region mutation and the second animation-frame callback.
+The original recording lacks a trace, so the cause and actual presentation
+time are unknown. Measure those stages separately before changing hydration.
+
+Cold Monthly figures probes used the network settings above. Each row used
+fresh Chromium contexts, verified January's value and sibling dimming, and
+checked the script request ceiling. Timing results exclude tracing runs.
+
+| Renderer | Trials | CPU         | Readout median / p95 | Second frame median / p95 / max |
+| -------- | -----: | ----------- | -------------------- | ------------------------------- |
+| next.7   |    100 | normal      | 322 / 333 ms         | 350 / 366 / 367 ms              |
+| next.8   |    100 | normal      | 320 / 327 ms         | 350 / 352 / 367 ms              |
+| next.8   |     30 | 4× slowdown | 339 / 342 ms         | 370.5 / 373 / 374 ms            |
+
+At normal CPU on next.8 the median last JS response was 304 ms, adoption
+319 ms and readout 320 ms. A separate 30-run Chromium trace series found a
+Paint event within 1 ms of each mutation. A trace Paint event records browser
+work and cannot confirm when a specific pixel appeared on a physical display.
+The spike did not recur. Keep monitoring outliers without changing the
+loading policy on the strength of this single observation.
+
+From `apps/web` after a production build, run the following probes separately.
+
+```sh
+GALLERY_INPUT=hover GALLERY_TRIALS=100 GALLERY_SAMPLES=1 node tools/gallery-browser.mjs
+GALLERY_INPUT=hover GALLERY_TRIALS=30 GALLERY_CPU_RATE=4 node tools/gallery-browser.mjs
+GALLERY_INPUT=hover GALLERY_TRIALS=30 GALLERY_TRACE=1 node tools/gallery-browser.mjs
+```
+
+The probe prints JSON automatically above 400 ms. For a recurrence compare
+network completion, adoption, readout, both callback times, frame timestamp
+spacing and overlapping long tasks. Trace mode adds timeline rows with event
+name, start relative to input and duration in milliseconds. Keep trace runs
+separate because instrumentation can affect timing.
 
 ## Phase 3 · Authoring and diagnosis
 

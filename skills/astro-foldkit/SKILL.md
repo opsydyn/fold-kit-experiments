@@ -31,7 +31,7 @@ The previous runtime and its APIs remain in the published 0.x releases.
 | Requires a browser to initialize | `client:only="astro-effect-ui"` |
 
 See [integration and migration details](references/integration.md). The
-[counter fixture](assets/counter/) pins the published `1.0.0-next.7` renderer.
+[counter fixture](assets/counter/) pins the published `1.0.0-next.8` renderer.
 Its Astro 7.5.1 dependency requires Node 22.23.4 or later. Copy the fixture
 outside the workspace and run `bun install`, `bun run check`, `bun run test`
 and `bun run build`.

@@ -17228,5 +17228,53 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 4,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 53202334643,
+    "attempt": 1,
+    "commit": "9d4353473e2778f298bb7bc1889177cf028c0706",
+    "startedAt": "2027-01-01T21:28:23Z",
+    "reportSha256": "425a086cc93a2810af027068025916efb27d7f60c34899f2cc553f3a74a00f43",
+    "entries": [
+      {
+        "id": "44a763272d6ed6ddca2ae2cf",
+        "file": "src/layouts/gallery-preload.ts",
+        "fn": "bindGallery",
+        "genre": "FnValue",
+        "line": 3,
+        "outcome": "caught"
+      },
+      {
+        "id": "aaa7efe4425559bbc95bab53",
+        "file": "src/layouts/gallery-preload.ts",
+        "fn": "bindGallery.stop",
+        "genre": "FnValue",
+        "line": 10,
+        "outcome": "caught"
+      },
+      {
+        "id": "e882a4e9395577db162f922d",
+        "file": "src/layouts/gallery-preload.ts",
+        "fn": "bindGallery.warm",
+        "genre": "FnValue",
+        "line": 14,
+        "outcome": "caught"
+      },
+      {
+        "id": "0ddd248520c27176f6c3a106",
+        "file": "src/layouts/gallery-preload.ts",
+        "fn": "bindGallery.intent",
+        "genre": "FnValue",
+        "line": 32,
+        "outcome": "caught"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

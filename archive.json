@@ -17132,5 +17132,37 @@
     "idEpoch": 1,
     "toolVersion": "0.2.0",
     "typescriptVersion": "6.0.2"
+  },
+  {
+    "workspace": "apps/web",
+    "selected": 2,
+    "budgetSkipped": 0,
+    "failed": false,
+    "run": 53163024595,
+    "attempt": 1,
+    "commit": "540a460c52e45e6926b9e95335d3f2ab8f6fb7aa",
+    "startedAt": "2027-01-01T16:03:54Z",
+    "reportSha256": "fd05ec8f5b7a247524944930ba87f19befe36a81562be45a877548280da718f8",
+    "entries": [
+      {
+        "id": "df017ab256c2a6c040f37f0e",
+        "file": "src/ui/inspect-chart/fixed-bars.ts",
+        "fn": "init",
+        "genre": "FnValue",
+        "line": 18,
+        "outcome": "untested"
+      },
+      {
+        "id": "04cb1cf943d5210a8930fbc0",
+        "file": "src/ui/inspect-chart/fixed-bars.ts",
+        "fn": "update",
+        "genre": "FnValue",
+        "line": 19,
+        "outcome": "untested"
+      }
+    ],
+    "idEpoch": 1,
+    "toolVersion": "0.2.0",
+    "typescriptVersion": "6.0.2"
   }
 ]

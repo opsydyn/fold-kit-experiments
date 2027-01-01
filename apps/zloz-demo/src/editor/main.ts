@@ -14,7 +14,7 @@ const Model = UiSchema.TaggedEnum({
   Failed: {},
 });
 export const Lifecycle = UiSchema.TaggedEnum({
-  SucceededIdentity: { namespace: Schema.String },
+  SucceededIdentity: { namespace: Schema.String, compact: Schema.Boolean },
   FailedIdentity: {},
   ClickedRetryIdentity: {},
 });
@@ -22,9 +22,13 @@ const Message = Schema.Union([Lifecycle, WorkbenchMessage]);
 type Message = typeof Message.Type;
 
 export const allocateIdentity = Command.make('AllocateIdentity', { args: {} }, () =>
-  Effect.try(() => globalThis.crypto.randomUUID()).pipe(
+  Effect.try(() => ({
+    namespace: globalThis.crypto.randomUUID(),
+    // Read once at startup. Rotating the device must not override the user's choice.
+    compact: globalThis.matchMedia?.('(max-width: 760px)').matches ?? false,
+  })).pipe(
     Effect.match({
-      onSuccess: (namespace) => Lifecycle.SucceededIdentity({ namespace }),
+      onSuccess: (initial) => Lifecycle.SucceededIdentity(initial),
       onFailure: () => Lifecycle.FailedIdentity(),
     }),
   ),
@@ -83,9 +87,11 @@ export default Html.component({ name: 'ZlozArchitecture', model: Model, message:
     const model = $.model;
     if (message._tag === 'SucceededIdentity') {
       if (model._tag !== 'Preparing') return $.set(model);
-      return $.set(Model.Ready({ workbench: initModel(message.namespace).model })).run(
-        LoadThemePreference.make({}),
-      );
+      return $.set(
+        Model.Ready({
+          workbench: { ...initModel(message.namespace).model, sidebarCollapsed: message.compact },
+        }),
+      ).run(LoadThemePreference.make({}));
     }
     if (message._tag === 'FailedIdentity') {
       return $.set(model._tag === 'Preparing' ? Model.Failed() : model);

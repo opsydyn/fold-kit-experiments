@@ -112,15 +112,19 @@ Manual dispatch remains available.
       Require B 1, A 1 with `transition:persist-props`, deliberate resets through
       `onPropsChange`, retained focus and slot reconciliation. Offer a migration path
       for consumers relying on the [documented reset](packages/astro-effect-ui/README.md#kept-islands).
-- [ ] **Preserve a useful failure view.** A failed rebuild can empty the root.
-      Verify last-good content or an accessible fallback, native edits, form reset
-      and IME composition. The packed form fixture covers reset and interrupted
-      composition on a healthy island. Failed remounts now show an alert. Recovery of edits after failure remains open. Measure the cost of the markup snapshot before replacing it.
-- [ ] **Separate startup from rendering.** A 5 ms server budget took 191 ms on the
-      first request with a 180 ms Layer. A fail-once Layer rejected three calls with
-      one attempt. Bound acquisition, share concurrent attempts, dispose failed runtimes,
-      log startup failures without the failed services and test bounded retry. Keep
-      session data request-scoped. Test overlapping users, abort, HMR and shutdown.
+- [x] **Preserve a useful failure view.** Empty client-only fallbacks and failed
+      remounts get an alert. Restore matching native text controls from their DOM
+      values, leaving form defaults intact and excluding passwords and files.
+      The [packed recovery test](packages/astro-effect-ui/test/compat/fixture/browser.mjs)
+      corrupts the state during simulated composition and verifies an outer reset.
+      This preserves the unfinished value. A native IME session cannot transfer to
+      a replacement node. Measure snapshot costs before replacing the markup backup.
+- [x] **Separate startup from rendering.** A shared server Layer has its own
+      deadline. Concurrent callers share startup, an aborted caller leaves its
+      peer running and a failed acquisition can retry on a later request.
+      [Lifetime tests](packages/astro-effect-ui/test/startup.test.ts) cover separate
+      request props, shutdown and restart. The generated server entry registers a
+      hot disposal callback. Keep request data outside the shared Layer.
 - [ ] **Isolate host assumptions.** Cover the private prerender lookup, Astro island
       attributes, slot representations and deferred paths in the supported matrix.
       Verify freshness for prerendered, live and cached responses. Leave streaming
@@ -158,7 +162,7 @@ These measurements end at a DOM mutation. Collect real mobile paint timings sepa
       [gallery](apps/web/src/pages/charts.astro) aim for a cold median below 400 ms,
       zero early external JS and at most the original 12 requests and 149,527 gzip bytes.
       Recheck on mobile, on warm caches and after navigation before enabling it broadly.
-- [ ] **Reduce the downloaded graph.** Try server-computed geometry plus minimal
+- [x] **Reduce the downloaded graph for fixed bars.** Try server-computed geometry plus minimal
       inspection data for fixed charts. Keep interactive editors fully functional,
       preserve D3 parity and measure HTML growth. Read immutable props directly
       where possible. Group components with shared state and lifetimes.
@@ -188,8 +192,53 @@ resolved URLs. Insert modulepreload links for that set on focus only.
 
 Both variants requested two theme modules before input. The keyboard probe
 includes theme JS and measures a different endpoint from the hover probe above.
-Keep parallel discovery experimental. It missed the target even before accounting
-for mobile CPU, CSP, CDN paths and navigation. No deployment was used.
+The prototype alone missed the target. No deployment was used.
+
+### Fixed bar gallery · 1 January 2027
+
+Monthly figures, Revenue growth and Endpoint latency use the existing Viz compiler
+on the server. Their SVG, summary and data table fill an Astro slot. Only a name
+and ordered readouts cross as props. Effect UI owns the active index and reuses
+the keyboard and pointer handlers. The [preparation guard](apps/web/src/ui/inspect-chart/prepare-bars.ts)
+limits this path to one titled bar series first, at most twelve bars and optional
+guides. Charts with changing geometry keep the original renderer.
+
+The [build integration](apps/web/tools/gallery-intent.ts) follows static chunk
+imports from both Astro entries and emits relative paths in gallery markup.
+The first mouse hover, press or focus requests those chunks in parallel.
+The two existing theme scripts remain the only early JS. There is no extra inline
+script or dynamic code evaluation. Keep this scoped to the fixed gallery until
+real devices, navigation, CDN and CSP policies are verified.
+
+The original focus probe on `6e2f3c60` measured 684 ms, or 567 ms with injected
+parallel hints. With fixed geometry it measured 395 ms, then 330 ms with the
+built hints. Total JS fell from 25 requests and 175,830 gzip bytes to 12 and
+116,228 bytes. Gallery HTML grew from 211,017 to 211,534 gzip bytes.
+
+The [repeatable browser probe](apps/web/tools/gallery-browser.mjs) starts at
+the captured input event and stops on the live region mutation. It also records
+the second animation frame after mutation as a paint proxy. Five fresh Chromium
+contexts per input, 100 ms latency, 5 Mbit/s and no CPU throttling.
+
+| Input                | Median readout | Median second frame |
+| -------------------- | -------------: | ------------------: |
+| Focus and ArrowRight |         325 ms |              341 ms |
+| Mouse hover          |         323 ms |              353 ms |
+| Tap at 390 × 844     |         323 ms |              333 ms |
+
+All 15 cold readouts took 332 ms or less. One hover second frame took 582 ms.
+A repeated key and a warm reload also retained the expected readout.
+Run from `apps/web` with a Playwright Chromium install or set `CHROME` to its executable.
+
+```sh
+bun run build
+node tools/gallery-browser.mjs
+```
+
+The [integration check](apps/web/test/integration/gallery-budget.ts) caps the
+cold graph per fixed chart at 120,000 gzip bytes and 12 scripts excluding
+the shared shell, and the page at 215,000 gzip bytes. It compares the hints to
+static imports in the built JS. Timing stays outside CI.
 
 ## Phase 3 · Authoring and diagnosis
 

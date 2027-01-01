@@ -1,4 +1,6 @@
 ---
+import FixedBars from '../ui/inspect-chart/fixed-bars';
+import { prepareBars } from '../ui/inspect-chart/prepare-bars';
 import AreaApp from '../apps/area/app';
 import BoxPlotApp from '../apps/box-plot/app';
 import CandlestickApp from '../apps/candlestick/app';
@@ -16,8 +18,8 @@ import RadialTreeApp from '../apps/radial-tree/app';
 import WaterfallApp from '../apps/waterfall/app';
 import LogScatterApp from '../apps/log-scatter/app';
 import CurveComparisonApp from '../apps/curve-comparison/app';
-import DivergingBarApp from '../apps/diverging-bar/app';
-import ThresholdBarApp from '../apps/threshold-bar/app';
+import { spec as DivergingBarSpec } from '../apps/diverging-bar/spec';
+import { spec as ThresholdBarSpec } from '../apps/threshold-bar/spec';
 import EasingCurvesApp from '../apps/easing-curves/app';
 import ColorSpacesApp from '../apps/color-spaces/app';
 import DensityContourApp from '../apps/density-contour/app';
@@ -34,7 +36,7 @@ import WindRoseApp from '../apps/wind-rose/app';
 import AnimatedBarApp from '../apps/animated-bar/app';
 import TileGridMapApp from '../apps/tile-grid-map/app';
 import ChoroplethApp from '../apps/choropleth/app';
-import BarApp from '../apps/bar/app';
+import { spec as BarSpec } from '../apps/bar/spec';
 import BubbleApp from '../apps/bubble/app';
 import DonutApp from '../apps/donut/app';
 import ForceGraphApp from '../apps/force-graph/app';
@@ -51,6 +53,10 @@ import ScatterApp from '../apps/scatter/app';
 import * as gridStyles from '../apps/charts/charts.css';
 import Layout from '../layouts/Layout.astro';
 import * as layoutStyles from '../layouts/layout.css';
+
+const DivergingBar = prepareBars(DivergingBarSpec);
+const ThresholdBar = prepareBars(ThresholdBarSpec);
+const Bar = prepareBars(BarSpec);
 
 // The gallery's data is fixed, so the page is built once and served as a file.
 export const prerender = true;
@@ -136,14 +142,16 @@ const idOf = (href: string): string => `exploration${href.replaceAll('/', '-')}`
     ))}
   </div>
   <h2 class={gridStyles.sectionHeading}>Chart gallery</h2>
-  <div class={gridStyles.grid}>
+  <div class={gridStyles.grid} data-bar-imports="pending">
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Budget breakdown</p>
       <DonutApp client:interaction={{ hover: true }} />
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Monthly figures</p>
-      <BarApp client:interaction={{ hover: true }} />
+      <FixedBars client:interaction={{ hover: true }} {...Bar.props}>
+        <Bar.Graphic />
+      </FixedBars>
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Monthly trend</p>
@@ -263,11 +271,15 @@ const idOf = (href: string): string => `exploration${href.replaceAll('/', '-')}`
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Monthly revenue growth</p>
-      <DivergingBarApp client:interaction={{ hover: true }} />
+      <FixedBars client:interaction={{ hover: true }} {...DivergingBar.props}>
+        <DivergingBar.Graphic />
+      </FixedBars>
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>API response times</p>
-      <ThresholdBarApp client:interaction={{ hover: true }} />
+      <FixedBars client:interaction={{ hover: true }} {...ThresholdBar.props}>
+        <ThresholdBar.Graphic />
+      </FixedBars>
     </div>
     <div class={gridStyles.cell}>
       <p class={gridStyles.cellLabel}>Easing functions</p>

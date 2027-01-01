@@ -101,6 +101,34 @@ const linkClass = (href: string) =>
 <script>
   import { themeAtom, applyTheme } from '../stores/theme';
 
+  // Load shared chunks in the same round trip as Astro's two entry modules.
+  const gallery = document.querySelector('[data-bar-imports]');
+  const files = gallery?.getAttribute('data-bar-imports');
+  if (gallery && files && files !== 'pending') {
+    const listeners = new AbortController();
+    const warm = (event: Event) => {
+      if (!(event.target instanceof Element)) return;
+      const island = event.target.closest('[data-active-bar]')?.closest('astro-island[ssr]');
+      const entry = island?.getAttribute('component-url');
+      if (
+        !entry ||
+        (event instanceof PointerEvent &&
+          event.type === 'pointerover' &&
+          event.pointerType !== 'mouse')
+      )
+        return;
+      listeners.abort();
+      for (const file of files.split(' ')) {
+        const hint = document.createElement('link');
+        hint.rel = 'modulepreload';
+        hint.href = new URL(file, new URL(entry, document.baseURI)).href;
+        document.head.append(hint);
+      }
+    };
+    for (const type of ['focusin', 'pointerdown', 'pointerover'])
+      gallery.addEventListener(type, warm, { capture: true, signal: listeners.signal });
+  }
+
   // Sync store → DOM on every change
   themeAtom.subscribe(applyTheme);
 

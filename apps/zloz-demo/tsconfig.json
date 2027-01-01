@@ -6,5 +6,5 @@
     "exactOptionalPropertyTypes": true
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "node_modules", "test"]
+  "exclude": ["dist", "evidence/dist", "node_modules", "test"]
 }

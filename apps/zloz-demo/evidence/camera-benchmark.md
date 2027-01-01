@@ -8,13 +8,13 @@ build, the default card renderer, and the same 1280 × 1100 viewport.
 ## Reproduce
 
 From the repository root, build the workbench and run the driver from
-`apps/web`, which provides the installed Playwright dependency.
+`apps/zloz-demo`, which provides the installed Playwright dependency.
 
 ```sh
-bun run --filter @opsydyn/flow-sample build
-cd apps/web
-bun - < ../flow-sample/evidence/camera-benchmark.mjs
-FLOW_BENCHMARK_REVERSE=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
+bun run --filter @opsydyn/zloz-demo build
+cd apps/zloz-demo
+node evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_REVERSE=1 node evidence/camera-benchmark.mjs
 ```
 
 Set `FLOW_BENCHMARK_SCREENSHOT` to an absolute PNG path to capture the large
@@ -66,11 +66,11 @@ A/B run is needed to attribute savings to culling.
 
 ## Viewport culling comparison
 
-Run the two-mode comparison from `apps/web` after building the workbench.
+Run the two-mode comparison from `apps/zloz-demo` after building the workbench.
 
 ```sh
-FLOW_BENCHMARK_COMPARE_CULLING=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
-FLOW_BENCHMARK_COMPARE_CULLING=1 FLOW_BENCHMARK_REVERSE=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_COMPARE_CULLING=1 node evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_COMPARE_CULLING=1 FLOW_BENCHMARK_REVERSE=1 node evidence/camera-benchmark.mjs
 ```
 
 This comparison uses default diagnostics in both modes and searches for the
@@ -95,11 +95,11 @@ workflow. [Zoomed canvas and full minimap](viewport-culling.png)
 
 ## Sustained input profile
 
-Run the burst profile from `apps/web` after building the workbench.
+Run the burst profile from `apps/zloz-demo` after building the workbench.
 
 ```sh
-FLOW_BENCHMARK_BURST=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
-FLOW_BENCHMARK_BURST=1 FLOW_BENCHMARK_REVERSE=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_BURST=1 node evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_BURST=1 FLOW_BENCHMARK_REVERSE=1 node evidence/camera-benchmark.mjs
 ```
 
 The driver offers 180 Chromium input packets at 120 Hz in each burst. It
@@ -155,12 +155,12 @@ through workspace package maps where available.
 [Chrome DevTools Profiler protocol](https://chromedevtools.github.io/devtools-protocol/tot/Profiler/)
 
 ```sh
-FLOW_BENCHMARK_SOURCEMAPS=1 bun run --filter @opsydyn/flow-sample build
-cd apps/web
+FLOW_BENCHMARK_SOURCEMAPS=1 bun run --filter @opsydyn/zloz-demo build
+cd apps/zloz-demo
 for trial in 1 2 3; do
-  FLOW_BENCHMARK_CPU_PROFILE="/tmp/flow-wheel-$trial.cpuprofile" bun - < ../flow-sample/evidence/camera-benchmark.mjs
+  FLOW_BENCHMARK_CPU_PROFILE="/tmp/flow-wheel-$trial.cpuprofile" node evidence/camera-benchmark.mjs
 done
-bun ../flow-sample/evidence/camera-cpu-summary.mjs /tmp/flow-wheel-{1,2,3}.cpuprofile
+bun evidence/camera-cpu-summary.mjs /tmp/flow-wheel-{1,2,3}.cpuprofile
 ```
 
 The three profiles used headless Chromium 151.0.7922.34 on the Apple M4 Pro.
@@ -200,8 +200,8 @@ Use the same 180-packet wheel burst with culling off in both cases. The
 comparison uses default cards and diagnostics and verifies the final zoom.
 
 ```sh
-FLOW_BENCHMARK_COMPARE_RETAINED=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
-FLOW_BENCHMARK_COMPARE_RETAINED=1 FLOW_BENCHMARK_REVERSE=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_COMPARE_RETAINED=1 node evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_COMPARE_RETAINED=1 FLOW_BENCHMARK_REVERSE=1 node evidence/camera-benchmark.mjs
 ```
 
 The retained layer uses a FoldKit lazy slot to reuse the built-in node
@@ -234,13 +234,13 @@ edits Publish, moves it outside the viewport, verifies focus keeps it
 mounted, then blurs it and confirms Fit view remounts the edited node
 with its port available.
 
-Run the following from `apps/web` after building the workbench. Repeat
+Run the following from `apps/zloz-demo` after building the workbench. Repeat
 with `FLOW_BENCHMARK_REVERSE=1` to swap the case order.
 
 ```sh
-FLOW_BENCHMARK_COMPARE_CULLED_RETAINED=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
-FLOW_BENCHMARK_COMPARE_CULLED_RETAINED=1 FLOW_BENCHMARK_BURST=1 bun - < ../flow-sample/evidence/camera-benchmark.mjs
-bun - < ../flow-sample/evidence/retained-node-views-browser.mjs
+FLOW_BENCHMARK_COMPARE_CULLED_RETAINED=1 node evidence/camera-benchmark.mjs
+FLOW_BENCHMARK_COMPARE_CULLED_RETAINED=1 FLOW_BENCHMARK_BURST=1 node evidence/camera-benchmark.mjs
+node evidence/retained-node-views-browser.mjs
 ```
 
 Paired runs on headless Chromium 151.0.7922.34 and Apple M4 Pro used the

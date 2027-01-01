@@ -10,7 +10,7 @@ component's model, messages and scope. Only public, serializable props and state
 belong in the HTML sent to a browser.
 
 Use the standalone package `@opsydyn/astro-effect-ui`. The Astro FoldKit
-1.x package forwards the same integration and component adapter.
+1.x and 2.x packages forward the same integration and component adapter.
 The previous runtime and its APIs remain in the published 0.x releases.
 
 ## Mount a component
@@ -31,8 +31,10 @@ The previous runtime and its APIs remain in the published 0.x releases.
 | Requires a browser to initialize | `client:only="astro-effect-ui"` |
 
 See [integration and migration details](references/integration.md). The
-[counter fixture](assets/counter/) uses the private `1.0.0-next.6` renderer.
-Install the local standalone renderer archive when rehearsing that version.
+[counter fixture](assets/counter/) pins the published `1.0.0-next.7` renderer.
+Its Astro 7.5.1 dependency requires Node 22.23.4 or later. Copy the fixture
+outside the workspace and run `bun install`, `bun run check`, `bun run test`
+and `bun run build`.
 
 Verify the built page with JavaScript disabled and enabled. For an Astro
 navigation flow, check that retained islands keep their state and replaced

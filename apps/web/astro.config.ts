@@ -40,7 +40,6 @@ export default defineConfig({
         '@ag-ui/client',
         '@ag-ui/core',
         '@ag-ui/core/schemas',
-        '@opsydyn/astro-effect-ui/component',
         '@opsydyn/foldkit-zloz',
         '@opsydyn/foldkit-zloz/effect-ui',
         '@opsydyn/foldkit-zloz-elk',

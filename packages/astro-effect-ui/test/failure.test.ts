@@ -3,7 +3,7 @@ import { UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { expect, test, vi } from 'vitest';
 
-import renderer from '../src/client';
+import renderer, { makeClientRenderer } from '../src/client';
 import server, { makeServerRenderer } from '../src/server';
 
 class Broken extends Data.TaggedError('Broken')<{ readonly where: string }> {}
@@ -110,7 +110,8 @@ test('a client-only component that fails leaves the fallback in place', async ()
   expect(island.hasAttribute('data-effect-ui-failed')).toBe(true);
 });
 
-test('a kept island is rebuilt when its props change, and only then', async () => {
+test('reset mode rebuilds a kept island only when its props change', async () => {
+  const renderer = makeClientRenderer({ propsChange: 'reset' });
   const { island, text } = await serverIsland(3);
   const first = renderer(island)(Counter, { start: 3 }, {}, { client: 'load' });
   await first;
@@ -164,6 +165,7 @@ test('a component with no client directive that renders nothing stops a build, n
   breaks.init = false;
   silenced.mockRestore();
   expect(island.html).toContain('data-effect-ui-root');
+  expect(island.html).toContain('data-effect-ui-deferred');
 });
 
 const Detail = Html.component({
@@ -207,10 +209,28 @@ test('a child that fails on the server, with no client directive, stops a build 
   );
   const { renderToStaticMarkup: renderLogged } = logging;
   const served = await renderLogged(Page, {}, {}, undefined);
+  const interactive = await renderToStaticMarkup(Page, {}, {}, hydrating);
   breaks.detail = false;
   silenced.mockRestore();
   expect(served.html).toContain('Unavailable');
+  expect(interactive.html).toContain('Unavailable');
+  expect(interactive.html).not.toContain('data-effect-ui-deferred');
   expect(lines.flat()).toContain(
     '[astro-effect-ui] Page failed on the server at /Page/Detail[] and has no client directive.',
   );
+});
+
+test('a failed reset keeps an accessible failure view', async () => {
+  const { island } = await serverIsland(3);
+  const mount = makeClientRenderer({ propsChange: 'reset' })(island);
+  await mount(Counter, { start: 3 }, {}, { client: 'load' });
+  breaks.init = true;
+  const logged = quiet();
+  island.setAttribute('props', 'next');
+  const updated = mount(Counter, { start: 10 }, {}, { client: 'load' });
+  await expect(updated).rejects.toThrow('The Counter island failed.');
+  breaks.init = false;
+  logged.mockRestore();
+  expect(island.querySelector('[role=alert]')?.textContent).toBe('This part could not load.');
+  island.dispatchEvent(new Event('astro:unmount'));
 });

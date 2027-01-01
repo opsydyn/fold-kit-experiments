@@ -66,7 +66,6 @@ type Options = Readonly<{
  */
 export function withSlots(
   component: Component.Any,
-  props: IslandProps,
   slots: Slots,
   { fill, fallback }: Options = {},
 ): IslandComponent {
@@ -82,6 +81,7 @@ export function withSlots(
   const declare = component as unknown as Declare;
   const island = Html.component({
     name: 'AstroIsland',
+    props: component.definition.props,
     model: Schema.Null,
     message: Schema.Never,
   }).make({
@@ -89,7 +89,7 @@ export function withSlots(
     update: ($) => $.model,
     view: (h) =>
       declare(h, {
-        props,
+        props: h.props,
         slots: Object.fromEntries(
           Object.keys(slots).map((name) => {
             const element = name === DEFAULT ? h.el(SLOT) : h.el(SLOT).attr('name', name);

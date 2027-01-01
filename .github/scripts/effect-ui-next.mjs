@@ -11,7 +11,8 @@ import {
   waitForPublication,
 } from './zloz-release-train.mjs';
 
-const version = '1.0.0-next.6';
+const astroOnly = process.env.PUBLISH_SET === 'astro-ui-next';
+const version = astroOnly ? '1.0.0-next.7' : '1.0.0-next.6';
 const renderer = '@opsydyn/astro-effect-ui';
 // Run 46079781017 published the renderer before npm's tag listing converged.
 const firstPublication = {
@@ -34,7 +35,8 @@ const components = [
   'foldkit-zloz-force',
   'foldkit-zloz-mermaid',
 ];
-const names = new Set(components.map((component) => `@opsydyn/${component}`));
+const selected = astroOnly ? ['astro-effect-ui', 'astro-foldkit'] : components;
+const names = new Set(selected.map((component) => `@opsydyn/${component}`));
 const repository = 'https://github.com/opsydyn/fold-kit-experiments';
 const registry = 'https://registry.npmjs.org';
 const packageUrl = (name) => `${registry}/${encodeURIComponent(name)}`;
@@ -80,7 +82,7 @@ async function installConsumer(directory, candidates, catalog, local) {
   const dependencies = {
     astro: catalog.astro,
     effect: catalog.effect,
-    three: catalog.three,
+    three: astroOnly ? undefined : catalog.three,
   };
   for (const { manifest, archive } of candidates) {
     dependencies[manifest.name] = local ? `file:${archive}` : version;
@@ -115,7 +117,7 @@ async function installConsumer(directory, candidates, catalog, local) {
      import forwarded from '@opsydyn/astro-foldkit';
      assert.equal(astro, forwarded);
      for (const name of ${JSON.stringify([...names])}) assert(Object.keys(await import(name)).length > 0, name);
-     await assert.rejects(import('@opsydyn/foldkit-zloz/foldkit'), {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'});`,
+     if (!${astroOnly}) await assert.rejects(import('@opsydyn/foldkit-zloz/foldkit'), {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'});`,
     ],
     directory,
   );
@@ -135,7 +137,7 @@ async function prepare(sourceSha, directory) {
   // Effect UI ships inside `effect`: an exact release, and no separate UI package.
   assert.match(catalog.effect, /^4\.2\.\d+$/);
   assert.equal(catalog['@effect/ui'], undefined);
-  for (const component of components) {
+  for (const component of selected) {
     const path = join(source, 'packages', component, 'package.json');
     const manifest = readJson(path);
     assert.equal(manifest.name, `@opsydyn/${component}`);
@@ -151,7 +153,7 @@ async function prepare(sourceSha, directory) {
   command('bun', ['install', '--frozen-lockfile', '--ignore-scripts'], source);
   const candidates = [];
   const seen = new Set();
-  for (const component of components) {
+  for (const component of selected) {
     command('bun', ['run', '--filter', `@opsydyn/${component}`, 'build'], source);
     const folder = join(source, 'packages', component);
     const packRoot = component === 'astro-effect-ui' ? join(folder, 'dist') : folder;
@@ -272,7 +274,7 @@ async function publish(sourceSha, directory) {
   assert.match(controlSha, /^[a-f0-9]{40}$/);
   assert.deepEqual(
     candidates.map(({ component }) => component),
-    components,
+    selected,
   );
   const seen = new Set();
   const existing = new Map();
@@ -285,6 +287,17 @@ async function publish(sourceSha, directory) {
     const lookup = () => registryRequest(releaseUrl(name));
     const metadata = await lookup();
     const tags = await registryRequest(tagsUrl(name));
+    if (name === renderer || name === '@opsydyn/astro-foldkit') {
+      assert(
+        [undefined, '1.0.0-next.6', version].includes(tags?.next),
+        'Unexpected Astro next tag',
+      );
+      if (name === renderer && followsTrain(tags?.latest))
+        assert(
+          [undefined, '1.0.0-next.6', version].includes(tags?.latest),
+          'Unexpected renderer latest',
+        );
+    }
     const resumedRenderer =
       name === renderer &&
       sourceSha === firstPublication.product &&
@@ -305,6 +318,9 @@ async function publish(sourceSha, directory) {
     const { name } = item.manifest;
     const previous = existing.get(name);
     const lookup = () => registryRequest(releaseUrl(name));
+    if (astroOnly && mode === 'publish-forwarder' && name === renderer) {
+      assert(previous.metadata, 'Renderer must already be published and verified');
+    }
     const tag = publishTag(name, previous);
     if (previous.metadata === null) {
       command('npm', [
@@ -321,9 +337,14 @@ async function publish(sourceSha, directory) {
     }
     const receipt = await verifyRegistry(item, lookup, previous.publishedSha);
     const tags = await verifyTags(name, previous);
+    if (astroOnly) {
+      assert.equal(tags.next, version);
+      if (ownsLatest(name, previous)) assert.equal(tags.latest, version);
+    }
     receipts.push({ ...receipt, productSourceSha: sourceSha, tag, tags });
     writeJson(join(directory, 'archives', 'published.json'), receipts);
     console.log(`Registry verified ${name}@${version} under ${tag}`);
+    if (astroOnly && mode === 'publish-renderer') return;
   }
   await installConsumer(join(directory, 'registry-consumer'), candidates, catalog, false);
 }
@@ -331,7 +352,13 @@ async function publish(sourceSha, directory) {
 const [mode, sourceSha, rawDirectory] = process.argv.slice(2);
 assert.match(sourceSha ?? '', /^[a-f0-9]{40}$/);
 assert(rawDirectory, 'Release staging directory is required');
-assert(['prepare', 'publish'].includes(mode), 'Choose prepare or publish');
+assert(
+  (astroOnly
+    ? ['prepare', 'publish-renderer', 'publish-forwarder']
+    : ['prepare', 'publish']
+  ).includes(mode),
+);
+if (astroOnly && mode !== 'prepare') assert.equal(sourceSha, process.env.GITHUB_SHA);
 const directory = resolve(rawDirectory);
 if (mode === 'prepare') await prepare(sourceSha, directory);
 else await publish(sourceSha, directory);

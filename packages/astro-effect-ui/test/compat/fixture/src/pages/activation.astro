@@ -1,0 +1,20 @@
+---
+import Card from '../apps/card/island';
+import Counter from '../apps/counter/island';
+import { Deferred, DeferredCard } from '../apps/deferred/island';
+---
+
+<div id="interaction">
+  <Card client:interaction title="Lazy child">
+    <Counter client:interaction start={3} />
+  </Card>
+</div>
+<div id="load">
+  <Card client:interaction title="Eager child">
+    <Counter client:load start={3} />
+  </Card>
+</div>
+<Deferred client:interaction />
+<DeferredCard client:interaction>
+  <span>Slot restored</span>
+</DeferredCard>

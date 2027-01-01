@@ -30,7 +30,7 @@ installs the old name keeps working.
 ## Install
 
 ```sh
-npm install @opsydyn/astro-effect-ui@next effect@4.2.2
+npm install @opsydyn/astro-effect-ui@next effect@4.2.3
 ```
 
 `astro` and `effect` are peer dependencies. Effect UI is part of `effect`, as `effect/ui`.
@@ -117,8 +117,9 @@ decides when, or whether, it gets a browser runtime.
 
 ### `client:interaction`
 
-This directive comes with the integration. An island stays as the server rendered it,
-with none of its code loaded, until someone uses it.
+This directive comes with the integration. By default a usable server view waits
+for input. If the root could only render placeholders, the browser starts it at
+once. A failed child with a working parent view keeps the parent's usual policy.
 
 ```astro
 <Chart client:interaction />
@@ -139,7 +140,13 @@ What starts hydration, inside the island:
 | `keydown`                  | Always                                        |
 | `pointerover` from a mouse | Only with `hover: true`                       |
 
-- **Input made while the island loads is kept.** A click is held and replayed. A mouse
+- **Arrow keys** replay only on a focused `data-effect-ui-arrows` element that
+  still has focus after adoption. Modifiers and composition are left alone.
+- **Nested controls wake their parents.** An interaction island inside another
+  fetches its modules alongside its parent and waits for the parent to hydrate
+  before adopting its own markup. A click on a nested Effect UI `client:load`
+  control can also start the enclosing interaction island.
+- **Clicks made while the island loads are held and replayed.** A mouse
   resting on the island is replayed as `mouseenter`, once for each element under it,
   outermost first. Keys pressed in that moment are not replayed.
 - **Links and native controls are left alone.** A click on a link, a label, a checkbox
@@ -302,18 +309,20 @@ check it against `Services`.
 
 #### `ServerRuntime<Services = never>`
 
-| Field    | Type                             | Meaning                                                                                                               |
-| -------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `layer`  | `Layer.Layer<Services, unknown>` | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, on the first render. |
-| `budget` | `Duration.Input`                 | How long a render waits for Layers and queries. Effect UI's default is 500 ms.                                        |
+| Field           | Type                             | Meaning                                                                                                                                        |
+| --------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`         | `Layer.Layer<Services, unknown>` | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, on the first render.                          |
+| `startupBudget` | `Duration.Input`                 | Shared Layer acquisition deadline. Defaults to `budget`, then 500 ms. Concurrent renders share startup. A later request retries after failure. |
+| `budget`        | `Duration.Input`                 | How long a render waits for Layers and queries. Effect UI's default is 500 ms.                                                                 |
 
 #### `ClientRuntime<Services = never>`
 
-| Field      | Type                                                               | Meaning                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `layer`    | `Layer.Layer<Services, unknown>`                                   | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, when the first island on a page starts. |
-| `fallback` | `IslandFallback`                                                   | The view shown in place of an island that failed. Without it the island keeps its earlier markup.                                        |
-| `onError`  | `(failure: IslandFailure) => Effect.Effect<void, never, Services>` | Runs in the page's runtime when an island fails, as well as the `effect-ui:error` event.                                                 |
+| Field         | Type                                                               | Meaning                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`       | `Layer.Layer<Services, unknown>`                                   | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, when the first island on a page starts. |
+| `propsChange` | `'preserve' \| 'reset'`                                            | Preserve the Model on a live props change (default) or remount.                                                                          |
+| `fallback`    | `IslandFallback`                                                   | The view shown in place of an island that failed. Without it the island keeps its earlier markup.                                        |
+| `onError`     | `(failure: IslandFailure) => Effect.Effect<void, never, Services>` | Runs in the page's runtime when an island fails, as well as the `effect-ui:error` event.                                                 |
 
 #### `IslandFailure`
 
@@ -355,7 +364,7 @@ titles and metadata in Astro.
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | The directive fires                                                         | Adopts the server's markup and state, or builds the component under `client:only`. |
 | Astro unmounts the island (`astro:unmount`, as on a client-side navigation) | Closes the component's runtime: its scope, subscriptions and resources.            |
-| A kept island's `props` change                                              | Rebuilds the component. See [Kept islands](#kept-islands).                         |
+| A kept island's `props` change                                              | Updates the live component. See [Kept islands](#kept-islands).                     |
 | The component fails                                                         | See [When something fails](#when-something-fails).                                 |
 
 ### Events, attributes and spans
@@ -366,6 +375,7 @@ titles and metadata in Astro.
 | `astro:hydration-error`    | Event                        | Raised by Astro 7 when hydration rejects, and by `client:interaction` on every Astro version. |
 | `data-effect-ui-failed`    | Attribute on a failed island | For a style or a test to find. Removed if the island is rebuilt.                              |
 | `data-effect-ui-root`      | Attribute                    | The element holding a hydrating component's markup. Written and read by the renderer.         |
+| `data-effect-ui-deferred`  | Attribute on the root        | The server left the component for the browser. Interaction hydration starts immediately.      |
 | `data-effect-ui-state`     | Attribute                    | The script holding its serialised state. Written and read by the renderer.                    |
 | `astro-effect-ui.render`   | Span                         | Around each server render, with a `component` attribute.                                      |
 | `astro-effect-ui.activate` | Span                         | Around each island start in the browser, with the same attribute.                             |
@@ -497,14 +507,22 @@ document.addEventListener('effect-ui:error', (event) => report(event.detail.erro
 
 ## Kept islands
 
-A root's props are fixed once it starts. When an island kept across a navigation with
-`transition:persist` is given different props, the component is rebuilt with them and
-its Model starts over. Add `transition:persist-props` to keep the island as it is.
+With `transition:persist`, a mounted component receives new props through
+`Root.setProps`. Its Model and focus survive. Use `onPropsChange` for selective
+resets. Add `transition:persist-props` to keep the original props as well.
+To restore the earlier remount behaviour set `propsChange: 'reset'` in the
+client runtime. Removing the island interrupts pending startup. If a remount
+fails without a fallback, the renderer shows an alert.
+
+Keep request data in Astro frontmatter. Pass public fields through the component
+schema. Shared server Layers outlive individual requests. A request abort
+interrupts its render. Development validation reports the failing field path.
 
 ## Vite
 
 The integration prebundles `effect`, `effect/ui` and `effect/ui/html`, and leaves this
-package out of prebundling. Otherwise the dev server would discover them on the first
+package and the `@opsydyn/astro-foldkit` forwarder out of prebundling.
+Otherwise the dev server would discover them on the first
 island and reload the page. It also resolves `effect` once, so the renderer and your
 components share one copy. An app needs none of these settings in its own config.
 
@@ -533,5 +551,15 @@ bun run ci:astro-compat
 - **The compatibility check** packs this package and the forwarding one, then builds
   isolated Astro 5, 6 and 7 projects from [its fixture](https://github.com/opsydyn/fold-kit-experiments/tree/main/packages/astro-effect-ui/test/compat/fixture),
   which covers slots, a runtime module on each side, and the prerender flag.
+- **To exercise the built sites**, install the catalog Playwright browsers and run
+  `ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun run ci:astro-compat` from the repository root.
+  Use `chromium` alone for a smaller local run.
+- **To verify a release**, build both packages from the release commit. After the
+  renderer is published, run `bun tools/astro-compat.ts --registry-renderer` with
+  the packed forwarder pinned to that version. Once both are published, run
+  `bun tools/astro-compat.ts --registry` from the repository root. This installs
+  both manifest versions without local overrides and compares their modules,
+  declarations and dependency contracts with the build. It fails if the local
+  renderer has moved ahead of the published archive under the same version.
 - **Publishing** goes through the `effect-ui-next` train, described in the
   [migration record](https://github.com/opsydyn/fold-kit-experiments/blob/main/docs/assessments/2026-11-26-effect-ui-1.0-migration.md).

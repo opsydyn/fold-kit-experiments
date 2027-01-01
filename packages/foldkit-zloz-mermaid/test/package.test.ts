@@ -184,7 +184,7 @@ console.log('mermaid-consumer-ok');
         '--ignore-scripts',
         '--no-audit',
         '--no-fund',
-        'effect@4.2.2',
+        'effect@4.2.3',
       ],
       { ...options, cwd: directory },
     );

@@ -1,0 +1,15 @@
+---
+import Card from '../apps/card/island';
+import Counter from '../apps/counter/island';
+---
+
+<html lang="en">
+  <head>
+    <title>Cold Vite visit</title>
+  </head>
+  <body>
+    <Card client:interaction title="First visit">
+      <Counter client:interaction start={3} />
+    </Card>
+  </body>
+</html>

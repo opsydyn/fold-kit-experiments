@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import type { AstroIntegration } from 'astro';
@@ -34,7 +34,9 @@ function entryWith(side: Side, runtime: string): string {
   return `import { ${factory} } from ${specifier(entrypoint(side))};
 import runtime from ${specifier(runtime)};
 
-export default ${factory}(runtime);
+const renderer = ${factory}(runtime);
+${side === 'server' ? 'if (import.meta.hot) import.meta.hot.dispose(() => renderer.dispose());' : ''}
+export default renderer;
 `;
 }
 
@@ -59,14 +61,14 @@ const directiveTypes = `declare namespace Astro {
 /**
  * Effect and its UI entries are prebundled up front, so the dev server does not find them on
  * the first island and reload the page, and are resolved once, so the renderer and the
- * app's components share one copy. This package's own `/component`, which every island's
- * module imports, would be found just as late. It is not prebundled at all: the renderer
- * already loads that file as it is.
+ * app's components share one copy. Vite can discover either package's `/component`
+ * entry on the first interaction. Serve both ESM entry points directly to avoid
+ * reloading the page and losing that input.
  */
 const vite = {
   optimizeDeps: {
     include: ['effect', 'effect/ui', 'effect/ui/html'],
-    exclude: ['@opsydyn/astro-effect-ui'],
+    exclude: ['@opsydyn/astro-effect-ui', '@opsydyn/astro-foldkit'],
   },
   resolve: { dedupe: ['effect'] },
 };
@@ -102,8 +104,22 @@ export default function effectUi({
         const entryFor = (side: Side): string => {
           const module = runtime[side];
           if (module === undefined) return entrypoint(side);
+          const normalized = module.replaceAll('\\', '/');
+          const opposite = side === 'client' ? 'server' : 'client';
+          if (normalized.split('/').at(-1)?.split('.').includes(opposite)) {
+            throw new Error(`[astro-effect-ui] runtime.${side} cannot use a ${opposite} module.`);
+          }
+          const source = new URL(normalized, config.root);
+          if (
+            source.protocol !== 'file:' ||
+            !statSync(source, { throwIfNoEntry: false })?.isFile()
+          ) {
+            throw new Error(
+              `[astro-effect-ui] runtime.${side} must point to an existing file relative to the Astro project root.`,
+            );
+          }
           const file = new URL(`${side}-entry.mjs`, createCodegenDir());
-          writeFileSync(file, entryWith(side, fileURLToPath(new URL(module, config.root))));
+          writeFileSync(file, entryWith(side, fileURLToPath(source)));
           return fileURLToPath(file);
         };
         addRenderer({

@@ -41,7 +41,7 @@ Your components are written with it, so your project chooses the copy and there 
 | `astro`  | `>=5.0.0 <8` | Each release is built and checked against Astro 5, 6 and 7.              |
 | `effect` | `~4.2.0`     | Effect UI is unstable within `effect`, so the peer is held to one minor. |
 
-Node 22 or later.
+Use Node 22.23.4 or later for the tested Astro 7.5.1 starter.
 
 ## Quick start
 

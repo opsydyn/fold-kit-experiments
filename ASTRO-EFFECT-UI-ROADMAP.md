@@ -46,16 +46,18 @@ of its ID strategy.
 - [x] Exercise the [packed pages](packages/astro-effect-ui/test/compat/fixture/src/pages/activation.astro)
       in Chromium, Firefox and WebKit. Include JavaScript-off checks for SSR and
       [empty slots](https://github.com/opsydyn/fold-kit-experiments/pull/342).
-- [ ] Confirm the [browser job](.github/workflows/ci.yml) on hosted CI across Astro 5, 6 and 7.
+- [x] Confirm the [browser job](.github/workflows/ci.yml) on hosted CI across Astro 5, 6 and 7.
 
 ### Release and adoption
 
-The reviewed npm renderer and the local build both say `1.0.0-next.6`. The published
-code predates [#342](https://github.com/opsydyn/fold-kit-experiments/pull/342)
-and [#343](https://github.com/opsydyn/fold-kit-experiments/pull/343). The
-[forwarder](packages/astro-foldkit/package.json) pins this version. Seven apps resolve
-the [published catalog](package.json) through the lockfile. Redeploying those pins
-keeps the old code.
+On 1 January 2027 [main CI](https://github.com/opsydyn/fold-kit-experiments/actions/runs/53152539453)
+passed for `6737d9bc`. All five automatic deployments skipped the held merge.
+The [Astro publisher](https://github.com/opsydyn/fold-kit-experiments/actions/runs/53153501657)
+verified the packed pair, registry renderer and registry pair on Astro 5–7 with
+Chromium, Firefox and WebKit. Both packages are on `next` at `1.0.0-next.7`.
+The renderer also owns `latest`. The stable forwarder remains at `2.0.0` and
+pins `1.0.0-next.6`. Seven apps now use the new renderer tarball. Revert the
+catalog and lockfile change together with the Web Vite change for rollback.
 
 - [x] Compare installed JS, declarations, exports, peers, versions and the exact
       forwarding dependency against the staged build. Exercise the integration,
@@ -74,7 +76,7 @@ keeps the old code.
       Qualify the archive before any promotion. Leave unrelated packages alone.
 - [x] Allow the new registry renderer to be checked against a packed forwarder
       before publishing the forwarder. Both registry modes disable Bun overrides.
-- [ ] Release the forwarding package with the exact verified renderer dependency.
+- [x] Release the forwarding package with the exact verified renderer dependency.
       Run registry verification from the release commit. Update the catalog and lockfile,
       then test the actual apps with frozen installs. Drop the [web workaround](apps/web/astro.config.ts)
       only after a cold visit and first edit pass. Roll back by restoring the prior pins.
@@ -93,11 +95,10 @@ ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registr
 ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registry
 ```
 
-Use `astro-ui-next` on the verified main SHA for the two archives at
-`1.0.0-next.7`. Check the packed pair, then the registry renderer with the
-packed forwarder, then both registry packages. The stable forwarder stays
-on its current latest tag. Use `[hold deploy]` in the main merge message to
-skip automatic deployments for this commit. Manual dispatch remains available.
+The `astro-ui-next` workflow is reserved for this immutable pair. A future
+release needs a new version and reviewed tag preconditions. Use `[hold deploy]`
+in a main merge message to skip automatic deployments for that commit.
+Manual dispatch remains available.
 
 ## Phase 1 · Lifetimes and recovery
 
@@ -165,7 +166,41 @@ These measurements end at a DOM mutation. Collect real mobile paint timings sepa
       errors, LCP, CLS and route bytes on the deployed candidate. Keep timing
       experiments separate from deterministic CI assertions until variance is known.
 
+### Candidate gallery rehearsal · 1 January 2027
+
+Built Web with the packed `1.0.0-next.7` renderer and without the explicit
+Vite include. The Cloudflare asset tree contained 48 islands and 211,017
+gzip bytes of gallery HTML. A cold profile edit survived adoption with one
+document request and no browser errors.
+
+To reproduce the local keyboard probe, serve the built assets with gzip.
+Use five fresh Chromium contexts per variant, 100 ms latency, 5 Mbit/s and
+no CPU throttling. On `/charts/`, focus Monthly figures and immediately send
+ArrowRight. Measure from focus initiation until the polite live region has
+text. For the prototype, visit the component and renderer modules from the
+island's URLs, follow static import statements recursively and deduplicate
+resolved URLs. Insert modulepreload links for that set on focus only.
+
+| Keyboard probe            | Runs with readout | Median | Total JS requests |   JS gzip |
+| ------------------------- | ----------------: | -----: | ----------------: | --------: |
+| Existing loader           |               5/5 | 698 ms |                25 | 175,830 B |
+| Parallel module discovery |               5/5 | 569 ms |                25 | 175,830 B |
+
+Both variants requested two theme modules before input. The keyboard probe
+includes theme JS and measures a different endpoint from the hover probe above.
+Keep parallel discovery experimental. It missed the target even before accounting
+for mobile CPU, CSP, CDN paths and navigation. No deployment was used.
+
 ## Phase 3 · Authoring and diagnosis
+
+The isolated starter passed frozen install, check, tests and build on Node
+24.15.0. All three browsers displayed Count 3 without JS and Count 4 after
+one click with JS enabled. The registry Web profile retained its first edit
+after a cold start with the explicit optimizer include removed.
+
+The packed suite runs positive and negative template checks. Runtime tests
+reject fractional integers, exercise failed startup and concurrent request
+cancellation, and check that diagnostics omit the rejected value.
 
 - [ ] Run `astro check` on positive and negative `.astro` fixtures from a clean
       consumer. Test required props, directive options, refined values, renderer
@@ -176,6 +211,6 @@ These measurements end at a DOM mutation. Collect real mobile paint timings sepa
       private data out of client code and diagnostics. Test Windows and POSIX paths.
 - [ ] Add development-only timing for load, ancestor wait, startup, adoption,
       first update and teardown. Verify production output and bundle budgets.
-- [ ] Qualify the [starter](skills/astro-foldkit/assets/counter/) against the
+- [x] Qualify the [starter](skills/astro-foldkit/assets/counter/) against the
       published package and align examples, slot behavior, actual replay guarantees
       and supported Node versions with the installed consumer.

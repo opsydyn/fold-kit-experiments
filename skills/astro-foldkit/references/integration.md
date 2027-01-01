@@ -19,7 +19,12 @@ work that needs the browser. Use `client:only="astro-effect-ui"` when there is n
 useful server rendering path.
 
 Use `client:interaction` for a component that can wait for the first keyboard
-or pointer interaction. The integration replays that interaction after adoption.
+or pointer interaction. Press, focus or typing starts adoption. Eligible clicks
+replay once. Links, labels and checkable inputs keep native behaviour. Do not
+depend on arbitrary key replay. For chart navigation, put `data-effect-ui-arrows`
+on the focusable surface. Only plain arrows outside composition replay, and
+only while that surface keeps focus. Hover activation requires `hover: true`
+and a mouse. Use `client:visible` with a margin for complex keyboard controls.
 Use `client:load` when the widget drives the page or starts a live subscription.
 
 ## Migrate existing imports
@@ -29,8 +34,14 @@ Use `client:load` when the widget drives the page or starts a live subscription.
 - Move `definePage`, request-derived Flags and `resolvePageDocument` to the
   Astro route. Resolve the page title, authorization and props before rendering.
 - Use Astro navigation and the island's scope for activation and cleanup.
-- Compose shared content in Astro or the component tree. The renderer currently
-  accepts no Astro slots.
+- Declare `slots: ['default', 'footer']` on the component and render
+  `h.slots.default` and `h.slots.footer`. Pass named Astro content with
+  `slot="footer"`. Undeclared names fail. Astro owns the client-only fallback.
+- Use `transition:persist` for live prop updates with retained state and
+  `transition:persist-props` to retain the old props too. Choose
+  `propsChange: 'reset'` in the client runtime for a remount.
+- Set `startupBudget` for shared server Layer acquisition and `budget` for
+  rendering. Keep user-specific state out of the shared Layer.
 
 For existing FoldKit 0.x applications, pin the last compatible Astro integration
 and migrate the application before adopting the new package.

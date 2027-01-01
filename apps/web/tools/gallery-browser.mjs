@@ -1,4 +1,4 @@
-// From apps/web after build. Serve only generated assets over loopback.
+// Default to built assets on loopback. GALLERY_LIVE=1 probes the deployed gallery.
 // This observes the shipped page without adding preload hints or dispatching synthetic inputs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,8 +29,11 @@ const server = createServer((req, res) => {
     .end(compressed);
 });
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const url = 'http://127.0.0.1:' + server.address().port + '/charts/';
+const live = process.env.GALLERY_LIVE === '1';
+if (!live) await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const url = live
+  ? 'https://opsydyn-web.opsydyn.workers.dev/charts/'
+  : 'http://127.0.0.1:' + server.address().port + '/charts/';
 const selector = '[aria-label^="Monthly figures:"]';
 // GALLERY_INPUT=hover GALLERY_TRIALS=25 selects a cold series. GALLERY_TRACE=1
 // enables the Chromium timeline and JSON per trial. Trace overhead can change timing.
@@ -39,6 +42,11 @@ const cpuRate = Number(process.env.GALLERY_CPU_RATE ?? 1);
 assert(Number.isFinite(cpuRate) && cpuRate >= 1);
 const repeats = Number(process.env.GALLERY_TRIALS ?? 5);
 assert(Number.isSafeInteger(repeats) && repeats > 0);
+// Test immediate input separately from a controlled pause after scrolling.
+// Save-Data is also the cold, interaction-only comparison on the same build.
+const lead = Number(process.env.GALLERY_LEAD_MS ?? 0);
+assert(Number.isSafeInteger(lead) && lead >= 0);
+const saveData = process.env.GALLERY_SAVE_DATA === '1';
 const modes = process.env.GALLERY_INPUT ? [process.env.GALLERY_INPUT] : ['key', 'hover', 'tap'];
 async function trial(mode) {
   assert(['key', 'hover', 'tap'].includes(mode));
@@ -49,25 +57,40 @@ async function trial(mode) {
   const session = await page.context().newCDPSession(page);
   if (cpuRate > 1) await session.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
   await session.send('Network.enable');
-  await session.send('Network.emulateNetworkConditions', {
-    offline: false,
-    latency: 100,
-    downloadThroughput: 625000,
-    uploadThroughput: 625000,
-  });
+  if (process.env.GALLERY_NATIVE !== '1')
+    await session.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 100,
+      downloadThroughput: 625000,
+      uploadThroughput: 625000,
+    });
   const scripts = [];
   const errors = [];
   page.on('request', (r) => {
     if (r.resourceType() === 'script') scripts.push(new URL(r.url()).pathname);
   });
   page.on('pageerror', (e) => errors.push(e.message));
+  if (saveData)
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true } }),
+    );
   await page.goto(url);
   const chart = page.locator(selector);
   const bars = chart.locator('.plot-bar rect');
   assert.equal(await bars.count(), 6);
   await bars.first().scrollIntoViewIfNeeded();
+  if (lead) await page.waitForTimeout(lead);
   const early = scripts.length;
-  assert(early <= 2, scripts.join(' '));
+  const hints = await page
+    .locator('link[rel="modulepreload"]')
+    .evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+  if (saveData) assert.equal(hints.length, 0);
+  assert(scripts.filter((file) => !hints.includes(file)).length <= 2, scripts.join(' '));
+  assert(
+    await chart.evaluate((el) => el.closest('astro-island').hasAttribute('ssr')),
+    'Preload must not hydrate',
+  );
+
   const records = [];
   if (trace) {
     session.on('Tracing.dataCollected', ({ value }) => records.push(...value));
@@ -124,6 +147,17 @@ async function trial(mode) {
       .getEntriesByType('resource')
       .filter((entry) => entry.name.endsWith('.js') && overlap(entry));
     return {
+      scripts: performance
+        .getEntriesByType('resource')
+        .filter((r) => r.name.endsWith('.js'))
+        .map((r) => ({
+          file: new URL(r.name).pathname.split('/').pop(),
+          start: relative(r.startTime),
+          headers: relative(r.responseStart),
+          end: relative(r.responseEnd),
+          bytes: r.encodedBodySize,
+          protocol: r.nextHopProtocol,
+        })),
       networkEnd: resources.length
         ? relative(Math.max(...resources.map((entry) => entry.responseEnd)))
         : null,
@@ -194,7 +228,7 @@ async function trial(mode) {
   }
   assert.deepEqual(errors, []);
   await page.close();
-  return time;
+  return { ...time, early, lead, saveData };
 }
 async function measure() {
   for (const mode of modes) {
@@ -228,5 +262,5 @@ async function measure() {
 }
 await measure().finally(async () => {
   await browser.close();
-  server.close();
+  if (!live) server.close();
 });

@@ -280,6 +280,49 @@ spacing and overlapping long tasks. Trace mode adds timeline rows with event
 name, start relative to input and duration in milliseconds. Keep trace runs
 separate because instrumentation can affect timing.
 
+### Production delivery experiment · 1 January 2027
+
+On Web at `e69c3f34`, all ten fixed-bar modules started together on input.
+The largest module was an immutable Cloudflare cache hit. Html and the client
+accounted for about 116 KB of the 121 KB encoded graph. In four throttled
+hover traces the last JS response arrived 533–825 ms after input. More
+parallel hints at the same instant cannot recover that time.
+
+The candidate uses a 480 px vertical margin around the three fixed charts.
+It requests their shared modules once and leaves activation to Astro.
+This changes the original zero-early-chart-JS goal. At 1280 × 720 the first
+chart starts around y=760 and can trigger the entire download on page load,
+even for someone who never interacts. At 390 × 844 it starts around y=2164.
+Save-Data and browsers without IntersectionObserver keep intent-only loading.
+
+Median time from input to the second animation frame in ms, five fresh
+Chromium contexts per cell. The candidate ran in a private browser against
+the deployed assets. The network varied between series. These are synthetic
+measurements and the frame callback is a proxy for presentation.
+
+| Delivery and network                           | Keyboard | Hover | Tap |
+| ---------------------------------------------- | -------: | ----: | --: |
+| Deployed, 100 ms and 5 Mbit/s                  |      441 |   749 | 548 |
+| Candidate, same limits, immediate              |      451 |   335 | 413 |
+| Candidate, same limits, 500 ms after scrolling |       44 |   216 |  65 |
+| Candidate, native connection, immediate        |      169 |    99 | 433 |
+
+With the extra 500 ms, 14 of 15 samples were below 400 ms. Immediate
+throttled input cleared it in only 8 of 15. Keep the target open. Report
+the lead time and connection separately. Check LCP and bytes before
+extending this policy to other charts.
+
+From `apps/web`, run these against the currently deployed version.
+Omit `GALLERY_LIVE` for the local build. JSON samples include resource
+timings relative to input, with negative starts for earlier requests.
+
+```sh
+GALLERY_LIVE=1 GALLERY_SAMPLES=1 node tools/gallery-browser.mjs
+GALLERY_LIVE=1 GALLERY_LEAD_MS=500 node tools/gallery-browser.mjs
+GALLERY_LIVE=1 GALLERY_NATIVE=1 node tools/gallery-browser.mjs
+GALLERY_LIVE=1 GALLERY_SAVE_DATA=1 node tools/gallery-browser.mjs
+```
+
 ## Phase 3 · Authoring and diagnosis
 
 The isolated starter passed frozen install, check, tests and build on Node

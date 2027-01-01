@@ -10,11 +10,12 @@ when there is no browser work.
 ## Baseline and priorities
 
 The review started at [10084fba](https://github.com/opsydyn/fold-kit-experiments/commit/10084fbae30801d92d59283090a311b487512988).
-The workspace pins Astro 7.5.1 and Effect 4.2.2. An isolated build with
+The original baseline used Astro 7.5.1 and Effect 4.2.2. An isolated build with
 [Astro 7.5.7](https://github.com/withastro/astro/releases/tag/astro%407.5.7) and
 [Effect 4.2.3](https://github.com/Effect-TS/effect/releases/tag/effect%404.2.3)
 passed all 44 renderer tests, yet three browser engines reproduced lost input and
-empty islands. Run both combinations before changing the workspace pins.
+empty islands. The [January assessment](docs/assessments/2027-01-01-effect-ui-4.2.3.md)
+covers the move to Effect 4.2.3 with Astro held at 7.5.1.
 
 | Phase | Priority | Outcome                                                                              |
 | ----- | -------- | ------------------------------------------------------------------------------------ |
@@ -106,7 +107,8 @@ ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registr
       for consumers relying on the [documented reset](packages/astro-effect-ui/README.md#kept-islands).
 - [ ] **Preserve a useful failure view.** A failed rebuild can empty the root.
       Verify last-good content or an accessible fallback, native edits, form reset
-      and IME composition. Measure the cost of the markup snapshot before replacing it.
+      and IME composition. The packed form fixture covers reset and interrupted
+      composition on a healthy island. Recovery after failure remains open. Measure the cost of the markup snapshot before replacing it.
 - [ ] **Separate startup from rendering.** A 5 ms server budget took 191 ms on the
       first request with a 180 ms Layer. A fail-once Layer rejected three calls with
       one attempt. Bound acquisition, share concurrent attempts, dispose failed runtimes,

@@ -3,13 +3,15 @@
 The [Astro renderer roadmap](ASTRO-EFFECT-UI-ROADMAP.md) tracks package delivery,
 first interaction, island lifetimes, performance and the authoring experience.
 
-Last assessed 29 December 2026. The [12 December assessment](#12-december-assessment) records the previous baselines.
+Last assessed 1 January 2027. The [12 December assessment](#12-december-assessment) records the previous baselines.
 
 Effect UI ships inside Effect as `effect/ui`. The [11 December assessment](#11-december-assessment) covers the patch upgrade, what the installed package exposes and what still needs a release. The dated entries preserve earlier qualification results.
 
 Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz and Three packages. Use the [product roadmap](docs/roadmap.md) for product sequencing and the [migration assessment](docs/assessments/2026-11-26-effect-ui-1.0-migration.md) for cutover and publishing evidence.
 
 ## Release baseline
+
+- **1 January local qualification.** [Effect 4.2.3 assessment](docs/assessments/2027-01-01-effect-ui-4.2.3.md) covers the controlled input fix, Astro island lifetime, CSV imports, measured lists and Złóż responsiveness. Keep Astro at 7.5.1 and the public UI peers at `~4.2.0`.
 
 - **29 December local qualification.** [Effect 4.2.2](https://github.com/Effect-TS/effect/releases/tag/effect%404.2.2) and the five direct companions are pinned together. [Release PR #11662](https://github.com/Effect-TS/effect/pull/11662) shipped this patch. All ten published app archives remain at `1.0.0-next.6`. The renderer peer stays at `~4.2.0`.
 

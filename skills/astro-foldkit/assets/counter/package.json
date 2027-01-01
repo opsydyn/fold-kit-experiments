@@ -9,7 +9,7 @@
     "build": "astro build"
   },
   "dependencies": {
-    "@opsydyn/astro-effect-ui": "1.0.0-next.7",
+    "@opsydyn/astro-effect-ui": "1.0.0-next.8",
     "astro": "7.5.1",
     "effect": "4.2.3"
   },

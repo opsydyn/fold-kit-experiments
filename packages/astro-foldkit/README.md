@@ -29,7 +29,7 @@ one exact version, so both import paths run the same code.
 
 | `@opsydyn/astro-foldkit` | Renders   | Renderer it depends on                        |
 | ------------------------ | --------- | --------------------------------------------- |
-| `1.0.0-next.7` (next)    | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.7`       |
+| `1.0.0-next.8` (next)    | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.8`       |
 | `2.0.0`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.6`       |
 | `1.2.3`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.4`       |
 | `1.2.2`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.3`       |

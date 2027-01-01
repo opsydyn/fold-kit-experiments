@@ -8,7 +8,7 @@ import {
 } from './edit-data';
 import { isGraph, ZlozError } from './graph';
 import { graphChanges } from './graph-change-policy';
-import { captureGroupDocumentV3 } from './group-document-v3';
+import { captureGroupDocumentV3, hasTranslationBudget } from './group-document-v3';
 import {
   applyGroupEditorTransactionV3,
   captureGroupEditorSourceV3,
@@ -249,6 +249,53 @@ function editedGraph(graph: ZlozGraph, operation: ZlozGroupOperationV3): GroupGr
     }
   }
 }
+/** @internal Draw an unconstrained translation of an owned document. This is
+ * geometry only. It cannot be applied as a transaction. A constrained edit,
+ * custom policy, or uncertain input goes through the full planner instead. */
+export function previewTranslation(
+  editor: ZlozGroupEditorStateV3,
+  source: ZlozGroupEditorSourceV3,
+  nodeIds: readonly string[],
+  delta: Point,
+  policy: ZlozGroupEditorPolicyV3,
+): ZlozGraph | undefined {
+  if (
+    policy.canMoveNode ||
+    policy.canCommitGroupDocumentV3 ||
+    !hasTranslationBudget(editor.document, 0)
+  )
+    return undefined;
+  const fresh = reviewGroupEditorTransactionV3(editor, { source, document: editor.document });
+  if (fresh.type !== 'unchanged') return undefined;
+  // oxlint-disable-next-line linteffect/no-try-catch -- Delegate malformed edits to the planner for its normal blocked result.
+  try {
+    const operation = ownEditorEdit<ZlozGroupOperationV3>(
+      { operation: 'move', nodeIds, delta },
+      validOperation,
+      'v3 group operation',
+    );
+    const original = editor.document.graph;
+    const { graph, expand } = editedGraph(original, operation);
+    if (!hasTranslationBudget(editor.document, expand.length)) return undefined;
+    for (const [index, node] of graph.nodes.entries()) {
+      if (node === original.nodes[index]) continue;
+      if (
+        node.expandParent ||
+        node.extent ||
+        !Number.isFinite(node.position.x) ||
+        !Number.isFinite(node.position.y)
+      )
+        return undefined;
+      Object.freeze(node.position);
+      Object.freeze(node);
+    }
+    Object.freeze(graph.nodes);
+    return Object.freeze(graph);
+  } catch (error) {
+    if (error instanceof ZlozError) return undefined;
+    throw error;
+  }
+}
 /** @internal Shared authored geometry constraints for v3 planners and layout. */
 export function assertGroupGeometryConstraintsV3(source: ZlozGraph, target: ZlozGraph): void {
   const changes = graphChanges(source, target),
@@ -321,9 +368,11 @@ function build(
       source = captureGroupEditorSourceV3(editor);
     const edited = editedGraph(source.document.graph, operation);
     // Reject cycles/invalid parents before walking any newly authored ancestor chain.
-    let graph = captureGroupDocumentV3({ ...source.document, graph: edited.graph }).graph;
+    const candidate = captureGroupDocumentV3({ ...source.document, graph: edited.graph });
+    let graph = candidate.graph;
     for (const id of edited.expand) graph = expandParents(graph, id);
-    const document = captureGroupDocumentV3({ ...source.document, graph });
+    const document =
+      graph === candidate.graph ? candidate : captureGroupDocumentV3({ ...source.document, graph });
     assertGroupGeometryConstraintsV3(source.document.graph, document.graph);
     const changes = graphChanges(source.document.graph, document.graph);
     return Object.freeze({

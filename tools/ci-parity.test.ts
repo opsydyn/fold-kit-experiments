@@ -844,3 +844,21 @@ describe('the train prepare workflow', () => {
     expect(paths).toContain('.github/scripts/effect-ui-next.mjs');
   });
 });
+
+test('held main commits skip direct deployments and the post-CI staging candidate', async () => {
+  type Deployment = { jobs: Record<string, { if?: string; needs?: string }> };
+  for (const file of ['deploy-cf', 'deploy-tech-radar', 'deploy-zloz', 'pages']) {
+    const { jobs } = await yaml<Deployment>(`.github/workflows/${file}.yml`);
+    const job = file === 'pages' ? jobs.build : jobs.deploy;
+    expect(job.if).toContain(
+      "github.event_name != 'push' || !contains(github.event.head_commit.message, '[hold deploy]')",
+    );
+    if (file === 'pages') expect(jobs.deploy.needs).toBe('build');
+  }
+  const { jobs } = await yaml<Deployment>('.github/workflows/deploy-teams-staging.yml');
+  expect(jobs.candidate.if).toContain("github.event_name == 'workflow_dispatch' ||");
+  expect(jobs.candidate.if).toContain(
+    "!contains(github.event.workflow_run.head_commit.message, '[hold deploy]')",
+  );
+  expect(jobs.deploy.needs).toBe('candidate');
+});

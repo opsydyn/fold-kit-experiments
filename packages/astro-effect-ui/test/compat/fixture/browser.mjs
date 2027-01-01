@@ -10,6 +10,27 @@ async function checkHeadings(page) {
   }
 }
 
+async function checkOuterReset(page) {
+  await page.goto('/form/');
+  await page.locator('form astro-island:not([ssr])').waitFor({ state: 'attached' });
+  const field = page.getByRole('textbox', { name: 'Name' });
+  for (const name of ['Ada', 'Grace']) {
+    await field.fill(name);
+    await page.getByText(name, { exact: true }).waitFor();
+    // A click can blur the input and mask a missed reset. Keep focus in the field.
+    await field.evaluate(async (input, composing) => {
+      if (composing) {
+        input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        input.value = 'unfinished';
+      }
+      input.form.reset();
+      await new Promise(requestAnimationFrame);
+    }, name === 'Grace');
+    assert.equal(await field.inputValue(), name);
+    assert.equal(await page.locator('form span').textContent(), name);
+  }
+}
+
 async function checkBuild(browser, baseURL) {
   const staticPage = await browser.newPage({ baseURL, javaScriptEnabled: false });
   staticPage.setDefaultTimeout(5_000);
@@ -45,6 +66,7 @@ async function checkBuild(browser, baseURL) {
   await page.goto('/slots/');
   await page.locator('astro-island[ssr]').first().waitFor({ state: 'detached' });
   await checkHeadings(page);
+  await checkOuterReset(page);
   assert.deepEqual(errors, []);
 }
 
@@ -63,6 +85,7 @@ async function checkDev(browser, baseURL) {
   await page.waitForLoadState('networkidle');
   assert.deepEqual(documents, [`${baseURL}/dev/`], 'Vite reloaded on the first interaction.');
   assert.equal(await page.getByRole('button').innerText(), 'Count: 4');
+  await checkOuterReset(page);
 }
 
 async function run(port, check) {

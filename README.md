@@ -179,7 +179,7 @@ The demo's `/greeting` route renders on request and `/greeting-static`
 prerenders at build time. The chart routes hydrate Effect UI components
 through the standalone Astro renderer.
 
-The workspace targets Effect `4.2.2`, which includes Effect UI as `effect/ui`, and
+The workspace targets Effect `4.2.3`, which includes Effect UI as `effect/ui`, and
 Astro `7.5.1`. See [Dependencies](#dependencies) for the shared catalog.
 
 ## Reference Workflows

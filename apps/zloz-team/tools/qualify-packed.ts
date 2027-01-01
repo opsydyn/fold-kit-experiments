@@ -37,15 +37,15 @@ async function qualifyPacked() {
     '@alchemy.run/domain@2.0.0-beta.88',
     '@distilled.cloud/cloudflare@1.0.0-rc.23',
     'alchemy@2.0.0-beta.88',
-    'effect@4.2.2',
-    '@effect/platform-browser@4.2.2',
-    '@effect/sql-d1@4.2.2',
-    '@effect/platform-bun@4.2.2',
-    '@effect/platform-node@4.2.2',
+    'effect@4.2.3',
+    '@effect/platform-browser@4.2.3',
+    '@effect/sql-d1@4.2.3',
+    '@effect/platform-bun@4.2.3',
+    '@effect/platform-node@4.2.3',
   ]);
   await run([process.execPath, 'install', '--frozen-lockfile', '--ignore-scripts']);
   const installedEffect = Schema.decodeUnknownSync(
-    Schema.fromJsonString(Schema.Struct({ version: Schema.Literal('4.2.2') })),
+    Schema.fromJsonString(Schema.Struct({ version: Schema.Literal('4.2.3') })),
   )(await readFile(`${directory}/node_modules/effect/package.json`, 'utf8'));
   console.log(`Native consumer Effect ${installedEffect.version}`);
   await copyFile(

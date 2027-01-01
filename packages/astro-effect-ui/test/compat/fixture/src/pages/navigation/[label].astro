@@ -1,0 +1,40 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import Counter from '../../persist';
+export function getStaticPaths() {
+  return ['A', 'B', 'end'].map((label) => ({ params: { label } }));
+}
+const label = Astro.params.label!;
+---
+
+<html lang="en">
+  <head>
+    <title>{label}</title>
+    <ClientRouter />
+  </head>
+  <body>
+    <a href="/navigation/B/">Next</a>
+    <a href="/navigation/end/">Leave</a>
+    {label !== 'end' && (
+      <>
+        <section id="live">
+          <Counter client:load transition:persist="live" label={label} reset={false}>
+            <span>Slot</span>
+          </Counter>
+        </section>
+        <section id="fixed">
+          <Counter
+            client:load
+            transition:persist="fixed"
+            transition:persist-props
+            label={label}
+            reset={false}
+          />
+        </section>
+        <section id="reset">
+          <Counter client:load transition:persist="reset" label={label} reset={true} />
+        </section>
+      </>
+    )}
+  </body>
+</html>

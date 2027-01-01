@@ -140,6 +140,8 @@ What starts hydration, inside the island:
 | `keydown`                  | Always                                        |
 | `pointerover` from a mouse | Only with `hover: true`                       |
 
+- **Arrow keys** replay only on a focused `data-effect-ui-arrows` element that
+  still has focus after adoption. Modifiers and composition are left alone.
 - **Nested controls wake their parents.** An interaction island inside another
   fetches its modules alongside its parent and waits for the parent to hydrate
   before adopting its own markup. A click on a nested Effect UI `client:load`
@@ -307,18 +309,20 @@ check it against `Services`.
 
 #### `ServerRuntime<Services = never>`
 
-| Field    | Type                             | Meaning                                                                                                               |
-| -------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `layer`  | `Layer.Layer<Services, unknown>` | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, on the first render. |
-| `budget` | `Duration.Input`                 | How long a render waits for Layers and queries. Effect UI's default is 500 ms.                                        |
+| Field           | Type                             | Meaning                                                                                                                                        |
+| --------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`         | `Layer.Layer<Services, unknown>` | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, on the first render.                          |
+| `startupBudget` | `Duration.Input`                 | Shared Layer acquisition deadline. Defaults to `budget`, then 500 ms. Concurrent renders share startup. A later request retries after failure. |
+| `budget`        | `Duration.Input`                 | How long a render waits for Layers and queries. Effect UI's default is 500 ms.                                                                 |
 
 #### `ClientRuntime<Services = never>`
 
-| Field      | Type                                                               | Meaning                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `layer`    | `Layer.Layer<Services, unknown>`                                   | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, when the first island on a page starts. |
-| `fallback` | `IslandFallback`                                                   | The view shown in place of an island that failed. Without it the island keeps its earlier markup.                                        |
-| `onError`  | `(failure: IslandFailure) => Effect.Effect<void, never, Services>` | Runs in the page's runtime when an island fails, as well as the `effect-ui:error` event.                                                 |
+| Field         | Type                                                               | Meaning                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`       | `Layer.Layer<Services, unknown>`                                   | Provides the services. Required as soon as `Services` names one, optional otherwise. Built once, when the first island on a page starts. |
+| `propsChange` | `'preserve' \| 'reset'`                                            | Preserve the Model on a live props change (default) or remount.                                                                          |
+| `fallback`    | `IslandFallback`                                                   | The view shown in place of an island that failed. Without it the island keeps its earlier markup.                                        |
+| `onError`     | `(failure: IslandFailure) => Effect.Effect<void, never, Services>` | Runs in the page's runtime when an island fails, as well as the `effect-ui:error` event.                                                 |
 
 #### `IslandFailure`
 
@@ -360,7 +364,7 @@ titles and metadata in Astro.
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | The directive fires                                                         | Adopts the server's markup and state, or builds the component under `client:only`. |
 | Astro unmounts the island (`astro:unmount`, as on a client-side navigation) | Closes the component's runtime: its scope, subscriptions and resources.            |
-| A kept island's `props` change                                              | Rebuilds the component. See [Kept islands](#kept-islands).                         |
+| A kept island's `props` change                                              | Updates the live component. See [Kept islands](#kept-islands).                     |
 | The component fails                                                         | See [When something fails](#when-something-fails).                                 |
 
 ### Events, attributes and spans
@@ -503,9 +507,16 @@ document.addEventListener('effect-ui:error', (event) => report(event.detail.erro
 
 ## Kept islands
 
-A root's props are fixed once it starts. When an island kept across a navigation with
-`transition:persist` is given different props, the component is rebuilt with them and
-its Model starts over. Add `transition:persist-props` to keep the island as it is.
+With `transition:persist`, a mounted component receives new props through
+`Root.setProps`. Its Model and focus survive. Use `onPropsChange` for selective
+resets. Add `transition:persist-props` to keep the original props as well.
+To restore the earlier remount behaviour set `propsChange: 'reset'` in the
+client runtime. Removing the island interrupts pending startup. If a remount
+fails without a fallback, the renderer shows an alert.
+
+Keep request data in Astro frontmatter. Pass public fields through the component
+schema. Shared server Layers outlive individual requests. A request abort
+interrupts its render. Development validation reports the failing field path.
 
 ## Vite
 

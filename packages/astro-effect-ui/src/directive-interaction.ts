@@ -46,7 +46,7 @@ const interaction: ClientDirective = (load, options, island) => {
   if (armed.has(island) || !island.hasAttribute('ssr')) return;
   const listeners = new window.AbortController();
   const capture = { capture: true, signal: listeners.signal };
-  const clicks = new Map<Element, Array<() => void>>();
+  const pending = new Map<Element, Array<() => void>>();
   let started = false;
   let attempts = 0;
   let loading: ReturnType<typeof load> | undefined;
@@ -106,11 +106,20 @@ const interaction: ClientDirective = (load, options, island) => {
   };
   const hold = (event: Event, owner: Element, queue: Array<() => void>) => {
     const target = targetInsideRoot(event);
-    // Links and native control edits retain their browser behavior during adoption.
+    if (target?.closest('astro-island') !== owner) return;
+    const key = event instanceof window.KeyboardEvent;
+    // Arrows belong only to a focused surface that opted in. Leave native controls alone.
     if (
-      !(event instanceof window.MouseEvent) ||
-      target?.closest('astro-island') !== owner ||
-      target.closest('a[href], label, input[type=checkbox], input[type=radio]')
+      key
+        ? !event.key.startsWith('Arrow') ||
+          event.isComposing ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          !target.matches('[data-effect-ui-arrows]:focus')
+        : !(event instanceof window.MouseEvent) ||
+          target.closest('a[href], label, input[type=checkbox], input[type=radio]')
     )
       return;
     event.preventDefault();
@@ -120,16 +129,18 @@ const interaction: ClientDirective = (load, options, island) => {
         island.isConnected &&
         root.contains(target) &&
         target.closest('astro-island') === owner &&
-        !target.closest(':disabled')
+        (key ? target.matches(':focus') : !target.closest(':disabled'))
       ) {
-        target.dispatchEvent(new window.MouseEvent('click', event));
+        target.dispatchEvent(
+          key ? new window.KeyboardEvent('keydown', event) : new window.MouseEvent('click', event),
+        );
       }
     });
   };
   /** The code did not arrive: wait for another interaction, up to the limit. */
   const retryLater = () => {
     loading = undefined;
-    clicks.clear();
+    pending.clear();
     started = false;
     if (attempts >= ATTEMPTS) stop();
   };
@@ -158,7 +169,7 @@ const interaction: ClientDirective = (load, options, island) => {
     if (island.hasAttribute('ssr')) return retryLater();
     stop();
     replayHover();
-    for (const [owner, queue] of clicks) {
+    for (const [owner, queue] of pending) {
       const replay = () => {
         for (const click of queue) click();
       };
@@ -186,7 +197,7 @@ const interaction: ClientDirective = (load, options, island) => {
       waiting = watch(parent, (ready) => {
         started = false;
         if (ready && !gone()) begin();
-        else clicks.clear();
+        else pending.clear();
       });
       const ancestor = parent.closest(interactionIsland);
       if (ancestor) armed.get(ancestor)?.();
@@ -199,8 +210,8 @@ const interaction: ClientDirective = (load, options, island) => {
   const start = (event: Event) => {
     const owner = targetInsideRoot(event)?.closest('astro-island');
     if (!owner) return;
-    // An interaction child buffers its own clicks. A native load child
-    // waits for us, so we hold its clicks until both hosts are ready.
+    // An interaction child buffers its own pending. A native load child
+    // waits for us, so we hold its pending until both hosts are ready.
     if (
       owner !== island &&
       !(
@@ -211,9 +222,9 @@ const interaction: ClientDirective = (load, options, island) => {
     )
       return;
     begin();
-    const queue = clicks.get(owner) ?? [];
-    clicks.set(owner, queue);
-    if (event.type === 'click') hold(event, owner, queue);
+    const queue = pending.get(owner) ?? [];
+    pending.set(owner, queue);
+    if (event.type === 'click' || event.type === 'keydown') hold(event, owner, queue);
   };
   const preloadCode = () => {
     cancelPreload();

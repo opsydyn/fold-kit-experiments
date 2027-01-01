@@ -65,6 +65,7 @@ export const inspectChart = (spec: PlotSpec) => {
           class: styles.chart,
           role: 'group',
           tabindex: '0',
+          'data-effect-ui-arrows': '',
           'aria-roledescription': 'interactive chart',
           'aria-label': `${name}: arrow keys read its values`,
         })

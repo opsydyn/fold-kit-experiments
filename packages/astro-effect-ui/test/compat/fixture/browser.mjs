@@ -31,6 +31,31 @@ async function checkOuterReset(page) {
   }
 }
 
+async function checkNavigation(page) {
+  await page.addInitScript(() => {
+    window.counts = { acquired: 0, released: 0 };
+    window.addEventListener('counter-acquired', () => window.counts.acquired++);
+    window.addEventListener('counter-released', () => window.counts.released++);
+  });
+  await page.goto('/navigation/A/');
+  await page.waitForFunction(() => window.counts.acquired === 3);
+  for (const id of ['live', 'fixed', 'reset']) {
+    const section = page.locator('#' + id);
+    await section.getByRole('button', { name: 'A 0' }).click();
+    await section.getByRole('button', { name: 'A 1' }).waitFor();
+  }
+  const slot = await page.locator('#live span').elementHandle();
+  await page.getByText('Next', { exact: true }).click();
+  await page.locator('#live').getByRole('button', { name: 'B 1' }).waitFor();
+  await page.locator('#fixed').getByRole('button', { name: 'A 1' }).waitFor();
+  await page.locator('#reset').getByRole('button', { name: 'B 0' }).waitFor();
+  assert.equal(await slot.evaluate((node) => node.isConnected), true);
+  assert.deepEqual(await page.evaluate(() => window.counts), { acquired: 3, released: 0 });
+  await page.getByText('Leave', { exact: true }).click();
+  await page.waitForFunction(() => window.counts.released === 3);
+  assert.deepEqual(await page.evaluate(() => window.counts), { acquired: 3, released: 3 });
+}
+
 async function checkBuild(browser, baseURL) {
   const staticPage = await browser.newPage({ baseURL, javaScriptEnabled: false });
   staticPage.setDefaultTimeout(5_000);
@@ -67,6 +92,7 @@ async function checkBuild(browser, baseURL) {
   await page.locator('astro-island[ssr]').first().waitFor({ state: 'detached' });
   await checkHeadings(page);
   await checkOuterReset(page);
+  await checkNavigation(page);
   assert.deepEqual(errors, []);
 }
 

@@ -92,6 +92,49 @@ async function verifyInstall(site: string, source: string, subdirectory = '') {
   return actual;
 }
 
+function checkTemplates(site: string) {
+  writeFileSync(
+    join(site, 'tsconfig.json'),
+    JSON.stringify({
+      extends: 'astro/tsconfigs/strict',
+      include: ['.astro/types.d.ts', 'src/env.d.ts', 'src/contract-*.astro'],
+    }),
+  );
+  const imports = `---
+import Counter from './apps/counter/island';
+import Card from './apps/card/island';
+---`;
+  const check = ['node_modules/.bin/astro', 'check'];
+  writeFileSync(
+    join(site, 'src/contract-valid.astro'),
+    `${imports}
+<Counter client:interaction={{ hover: true, preload: 'visible' }} start={1} />
+<Counter client:only="astro-effect-ui" start={2} />
+<Card title="Example"><span slot="footer">Footer</span></Card>`,
+  );
+  run('bun', check, site);
+  const invalid = {
+    missing: '<Counter />',
+    wrong: '<Card title={42} />',
+    directive: '<Counter start={1} client:interaction={{ preload: "never" }} />',
+  };
+  for (const [name, example] of Object.entries(invalid)) {
+    writeFileSync(join(site, `src/contract-${name}.astro`), `${imports}\n${example}`);
+  }
+  const result = spawnSync('bun', check, {
+    cwd: site,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' },
+  });
+  const diagnostics = result.stdout + result.stderr;
+  assert.equal(result.status, 1, diagnostics);
+  for (const name of Object.keys(invalid)) {
+    const file = `contract-${name}.astro`;
+    assert(diagnostics.includes(file), diagnostics);
+    rmSync(join(site, 'src', file));
+  }
+}
+
 async function qualify() {
   const work = mkdtempSync(
     join(process.env.ASTRO_COMPAT_DIR ?? tmpdir(), 'astro-effect-ui-compat-'),
@@ -122,7 +165,11 @@ async function qualify() {
             // Bun resolves the forwarder's exact dependency separately from a file: tarball.
             // Keep the local pair together. The registry check exercises normal resolution.
             overrides: registry ? undefined : { '@opsydyn/astro-effect-ui': rendererSpec },
-            devDependencies: browser ? { playwright: catalog.playwright } : {},
+            devDependencies: {
+              '@astrojs/check': catalog['@astrojs/check'],
+              typescript: catalog.typescript,
+              playwright: browser ? catalog.playwright : undefined,
+            },
             dependencies: {
               astro: major === '7' ? catalog.astro : `^${major}.0.0`,
               '@opsydyn/astro-foldkit': adapterSpec,
@@ -232,6 +279,7 @@ void [compatible(options), direct({ runtime: { client: './src/client.ts' } }), a
           ],
           site,
         );
+        checkTemplates(site);
         // Run Astro with the workspace's Bun. Node still checks the published ESM
         // imports and declarations independently of the site build.
         run('bun', ['node_modules/.bin/astro', 'build'], site);

@@ -470,3 +470,55 @@ test('an island put back in the document is not armed twice, nor once it has hyd
   await settled();
   expect(loads()).toBe(1);
 });
+
+test('the focused opt-in surface receives a quick arrow once after adoption', async () => {
+  const { island, load, listen, log, settled } = setUp(
+    '<section tabindex="0" data-effect-ui-arrows></section>',
+  );
+  interaction(
+    load(() => listen('section', 'keydown')),
+    options(''),
+    island,
+  );
+  const target = island.querySelector('section');
+  target?.focus();
+  const key = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+  target?.dispatchEvent(key);
+  expect(key.defaultPrevented).toBe(true);
+  await settled();
+  expect(log).toEqual(['hydrated', 'keydown section']);
+});
+
+test('do not replay an arrow after focus leaves or capture modified keys', async () => {
+  const { island, load, listen, log, settled } = setUp(
+    '<section tabindex="0" data-effect-ui-arrows></section>',
+  );
+  interaction(
+    load(() => listen('section', 'keydown')),
+    options(''),
+    island,
+  );
+  const target = island.querySelector('section');
+  target?.focus();
+  for (const extra of [
+    { ctrlKey: true },
+    { isComposing: true },
+    { metaKey: true },
+    { altKey: true },
+  ]) {
+    const key = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+      ...extra,
+    });
+    target?.dispatchEvent(key);
+    expect(key.defaultPrevented).toBe(false);
+  }
+  target?.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+  );
+  target?.blur();
+  await settled();
+  expect(log).toEqual(['hydrated']);
+});

@@ -68,7 +68,7 @@ keeps the old code.
       both packages directly. The [browser test](packages/astro-effect-ui/test/compat/fixture/browser.mjs)
       requires one document request and a surviving edit. Each Astro major starts
       with a cold optimizer cache, shared by subsequent browsers in that run.
-- [ ] Designate one publisher for a new, immutable standalone renderer version.
+- [x] Designate one publisher for a new, immutable standalone renderer version.
       Keep the existing [train](.github/scripts/effect-ui-next.mjs) from publishing
       the same version. Retain main CI, integrity, provenance, peer and tag checks.
       Qualify the archive before any promotion. Leave unrelated packages alone.
@@ -93,13 +93,19 @@ ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registr
 ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registry
 ```
 
+Use `astro-ui-next` on the verified main SHA for the two archives at
+`1.0.0-next.7`. Check the packed pair, then the registry renderer with the
+packed forwarder, then both registry packages. The stable forwarder stays
+on its current latest tag. Use `[hold deploy]` in the main merge message to
+skip automatic deployments for this commit. Manual dispatch remains available.
+
 ## Phase 1 · Lifetimes and recovery
 
-- [ ] **Interrupt the active mount on unmount.** In a simulated DOM, delaying Layer
+- [x] **Interrupt the active mount on unmount.** In a simulated DOM, delaying Layer
       startup 180 ms and queuing A → B → C before removal initialized all three after
       removal. Cancel pending starts, coalesce superseded props and test one finalizer
       per acquisition under real navigation. No stale DOM writes or commands.
-- [ ] **Keep edits on persisted roots.** Navigating from A 1 to B displayed B 0
+- [x] **Keep edits on persisted roots.** Navigating from A 1 to B displayed B 0
       on the retained element. Use Effect UI’s `Root.setProps` for unchanged identity
       and live props in the [slot wrapper](packages/astro-effect-ui/src/slots.ts).
       Require B 1, A 1 with `transition:persist-props`, deliberate resets through
@@ -108,7 +114,7 @@ ASTRO_COMPAT_BROWSER=chromium,firefox,webkit bun tools/astro-compat.ts --registr
 - [ ] **Preserve a useful failure view.** A failed rebuild can empty the root.
       Verify last-good content or an accessible fallback, native edits, form reset
       and IME composition. The packed form fixture covers reset and interrupted
-      composition on a healthy island. Recovery after failure remains open. Measure the cost of the markup snapshot before replacing it.
+      composition on a healthy island. Failed remounts now show an alert. Recovery of edits after failure remains open. Measure the cost of the markup snapshot before replacing it.
 - [ ] **Separate startup from rendering.** A 5 ms server budget took 191 ms on the
       first request with a 180 ms Layer. A fail-once Layer rejected three calls with
       one attempt. Bound acquisition, share concurrent attempts, dispose failed runtimes,
@@ -125,7 +131,8 @@ The local static gallery contained 48 islands and 205,426 gzip bytes of HTML.
 Only 8,317 characters were serialized Effect state. Profile SVG and repeated markup
 alongside JS. An isolated counter showed a different cost, with 80,508 gzip bytes
 of external JS for the first interactive root. Keep [adapter size checks](packages/astro-effect-ui/etc/bundle-budget.json)
-and add page-level budgets.
+and add page-level budgets. Focused arrow replay increased the directive to
+1,580 gzip bytes. Cap it at 1,600 bytes and retain the 2,500 byte client limit.
 
 | Monthly figures experiment            | JS before input | Median hover to DOM readout |
 | ------------------------------------- | --------------: | --------------------------: |

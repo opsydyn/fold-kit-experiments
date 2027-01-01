@@ -1,34 +1,14 @@
 import { plotChart } from '@opsydyn/foldkit-viz/effect-ui/plot';
-import { chartCommandOf } from '@opsydyn/foldkit-viz/interaction/keyboard';
 import { compilePlot, plotTable } from '@opsydyn/foldkit-viz/plot';
 import type { PlotSpec } from '@opsydyn/foldkit-viz/plot';
-import { Effect } from 'effect';
-import { Component, Mount } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 
 import { init, Message, Model, update } from './core';
 import { emphasise, inspectablesOf, readoutOf, refKey } from './marks';
-import { attachInspect, CLEARED_EVENT, EmptyFact, POINTED_EVENT, PointedFact } from './pointer';
+import { surface } from './surface';
 
 import * as styles from './inspect-chart.css';
-
-/** The chart's own element, so the pointer's facts reach `update` as typed events. */
-export const InspectChartElement = Html.customElement({
-  tag: 'effect-inspect-chart',
-  events: { [POINTED_EVENT]: PointedFact, [CLEARED_EVENT]: EmptyFact },
-});
-
-/** Listens for the pointer on the chart for as long as it is on the page. */
-export const ForwardInspectPointer = Mount.make(
-  'ForwardInspectChartPointer',
-  { args: {} },
-  (element: HTMLElement) => {
-    const listen = Effect.sync(() => attachInspect(element));
-    return Effect.acquireRelease(listen, (detach) => Effect.sync(detach)).pipe(
-      Effect.map(() => Component.noop),
-    );
-  },
-);
+export { ForwardInspectPointer, InspectChartElement } from './surface';
 
 /**
  * A chart from a plot spec whose titled marks can be inspected: hover or tap a
@@ -60,36 +40,13 @@ export const inspectChart = (spec: PlotSpec) => {
         active?.ring === undefined
           ? { summary: true, table }
           : { summary: true, table, overlay: { ring: active.ring } };
-      return InspectChartElement(h)
-        .attrs({
-          class: styles.chart,
-          role: 'group',
-          tabindex: '0',
-          'data-effect-ui-arrows': '',
-          'aria-roledescription': 'interactive chart',
-          'aria-label': `${name}: arrow keys read its values`,
-        })
-        .on(
-          'keydown',
-          ({ key, ctrl, alt, meta, composing }) => {
-            const command = composing
-              ? undefined
-              : chartCommandOf(key, { ctrlKey: ctrl, altKey: alt, metaKey: meta });
-            return command === undefined ? undefined : Message.PressedChartKey({ command });
-          },
-          { preventDefault: true },
-        )
-        .on('blur', Message.ClearedMark())
-        .onMount(ForwardInspectPointer({}))
-        .on(POINTED_EVENT, (ref) => Message.PointedMark({ index: indexOf.get(refKey(ref)) ?? -1 }))
-        .on(CLEARED_EVENT, Message.ClearedMark())
-        .children(
-          plotChart(h, drawn, options),
-          h.p
-            .class(styles.readout)
-            .attrs({ 'aria-live': 'polite' })
-            .children(model.active === null ? '' : (readouts[model.active] ?? '')),
-        );
+      return surface(h, name, (ref) => indexOf.get(refKey(ref)) ?? -1).children(
+        plotChart(h, drawn, options),
+        h.p
+          .class(styles.readout)
+          .attrs({ 'aria-live': 'polite' })
+          .children(model.active === null ? '' : (readouts[model.active] ?? '')),
+      );
     },
   });
 };

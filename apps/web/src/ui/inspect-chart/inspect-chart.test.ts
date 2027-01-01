@@ -6,10 +6,12 @@ import { HtmlScene } from 'effect/ui/html/testing';
 import { Locator } from 'effect/ui/testing';
 import { describe, expect, it } from 'vitest';
 
+import { dependencies } from '../../../tools/gallery-intent';
 import { ForwardInspectPointer, InspectChartElement, inspectChart } from './component';
 import { init, Message, update } from './core';
 import { DIMMED, emphasise, inspectablesOf, readoutOf } from './marks';
 import { attachInspect, CLEARED_EVENT, POINTED_EVENT, refAt } from './pointer';
+import { prepareBars } from './prepare-bars';
 
 const bars: PlotSpec = {
   width: 300,
@@ -198,5 +200,31 @@ describe('pointer forwarding', () => {
     detach();
     over(rects[0]);
     expect(events).toHaveLength(5);
+  });
+});
+
+describe('fixed gallery charts', () => {
+  it('passes only the accessible label and ordered readouts to the inspector', () => {
+    const spec = { ...bars, marks: bars.marks.slice(1) };
+    expect(prepareBars(spec).props).toEqual({
+      name: 'Monthly figures',
+      readouts: ['Jan: 42', 'Feb: 68', 'Mar: 55'],
+    });
+    expect(() => prepareBars(bars)).toThrow();
+    expect(() => prepareBars(dots)).toThrow();
+  });
+  it('walks shared static chunks only once, even with a back edge', () => {
+    const chunks = new Map([
+      ['ui/chart.js', ['shared/html.js', 'ui/input.js']],
+      ['ui/client.js', ['shared/html.js']],
+      ['shared/html.js', ['ui/client.js']],
+      ['ui/input.js', []],
+      ['ui/lazy.js', []],
+    ]);
+    const paths = dependencies(['ui/chart.js', 'ui/client.js'], chunks);
+    expect(paths).toEqual(['../shared/html.js', 'input.js']);
+    expect(paths.map((path) => new URL(path, 'https://cdn.example/base/ui/chart.js').href)).toEqual(
+      ['https://cdn.example/base/shared/html.js', 'https://cdn.example/base/ui/input.js'],
+    );
   });
 });

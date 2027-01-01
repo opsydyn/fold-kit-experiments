@@ -9,6 +9,7 @@ import { defineConfig } from 'astro/config';
 import { Schema } from 'effect';
 
 import manifest from '../../package.json';
+import { galleryIntent } from './tools/gallery-intent';
 
 const root = dirname(fileURLToPath(new URL('../../package.json', import.meta.url)));
 const workspacePaths = globSync(
@@ -28,7 +29,7 @@ const isDevCommand = process.argv.includes('dev');
 export default defineConfig({
   output: 'server',
   devToolbar: { enabled: false },
-  integrations: [effectUi()],
+  integrations: [effectUi(), galleryIntent()],
 
   vite: {
     define: { __FIELD_GUIDE_WORKSPACES__: JSON.stringify(inventory) },

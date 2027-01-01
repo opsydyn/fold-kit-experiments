@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+import { checkGalleryBudget } from './gallery-budget';
+
 const execFileAsync = promisify(execFile);
 const maxBuffer = 20 * 1024 * 1024;
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -146,6 +148,7 @@ describe('Astro page rendering smoke', () => {
     expect(await fileExists(path.join(assets, 'index.html'))).toBe(false);
     expect(await fileExists(path.join(assets, 'greeting-static', 'index.html'))).toBe(true);
 
+    checkGalleryBudget(assets);
     const staticHtml = await readFile(path.join(assets, 'greeting-static', 'index.html'), 'utf8');
     expectEffectUiPage(staticHtml, '{"name":"static astronaut","locale":"en"}');
     expect(staticHtml).toContain('<html lang="en" dir="ltr">');

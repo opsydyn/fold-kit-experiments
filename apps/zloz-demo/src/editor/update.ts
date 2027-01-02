@@ -1,6 +1,5 @@
 import type { ZlozPngReviewRequest } from '@opsydyn/foldkit-zloz';
 import type { ZlozSvgReviewRequest } from '@opsydyn/foldkit-zloz';
-import type { ZlozPlacementInput } from '@opsydyn/foldkit-zloz';
 import type { ZlozDddRelationshipRequest } from '@opsydyn/foldkit-zloz';
 import {
   applyLayout,
@@ -64,6 +63,7 @@ import {
   applyWorkbenchC4Conversion,
 } from './c4-mapping-review';
 import { downloadC4Receipt, c4ReceiptDownloadFeedback } from './c4-receipts';
+import { canvasHandlers } from './canvas-update';
 import {
   ArrangeFlow,
   ExportZlozEditions,
@@ -74,7 +74,6 @@ import {
   ExportMermaidBundle,
   ImportZloz,
   LoadZloz,
-  SaveThemePreference,
   SaveZloz,
 } from './command';
 import { loadDddAuditExample, updateWorkbenchDddAudit } from './ddd-audit';
@@ -121,7 +120,6 @@ import {
   packetReviewActive,
   updatePacketReader,
 } from './packet-reader';
-import { updateWorkbenchPlacement } from './palette';
 import { updatePatchWorkbench, isPatchWorkbenchMessage } from './patch-review';
 import { insertWorkbenchPattern } from './pattern-insertion';
 import {
@@ -139,7 +137,6 @@ import { presetPosition } from './port-presets';
 import { updateReceiptReview, receiptAllowsMessage, isReceiptMessage } from './receipt-review';
 import { editWorkbenchRelationship } from './relationship-controls';
 import { updateWorkbenchPacket } from './review-packet';
-import { searchDiagram } from './search';
 import { updateWorkbenchSvgReview } from './svg-review';
 import type { Return } from './transition';
 import { editWorkbenchWorkshop } from './workshop';
@@ -294,6 +291,8 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
     epoch === model.modelEpoch &&
     revision === model.editor.revision;
   const outcome: Return<Model, Message> = Message.match(message, {
+    ...canvasHandlers(model),
+    ObservedModelInput: ({ message }) => update(model, Message.ObservedZlozInput({ message })),
     ObservedPngReviewInput: ({ request }) =>
       updateWorkbenchPngReview(
         model,
@@ -340,12 +339,6 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
         type: 'SvgDownloadSettled',
         outcome: 'failed',
       }),
-    ObservedPlacementInput: ({ input }) => ({
-      model: updateWorkbenchPlacement(
-        model,
-        /* SAFETY: the package placement host emits only typed placement input facts. */ input as ZlozPlacementInput,
-      ),
-    }),
     ClickedCustomPalette: () => ({ model: { ...model, customPalette: !model.customPalette } }),
     ClickedScrubberHistory: () => {
       const decision = mergeEditions(model.editions, scrubberEditions());
@@ -376,17 +369,6 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
     ClickedPlaybackNext: () => ({ model: controlHistoryPlayback(model, { type: 'NextClicked' }) }),
     SelectedPlaybackInterval: ({ intervalMs }) => ({
       model: controlHistoryPlayback(model, { type: 'IntervalChanged', intervalMs }),
-    }),
-    ChangedPlaybackReducedMotion: ({ reducedMotion }) => ({
-      model: controlHistoryPlayback(
-        { ...model, playbackReducedMotion: reducedMotion },
-        { type: 'ReducedMotionChanged', reducedMotion },
-      ),
-    }),
-    ChangedPlaybackVisibility: ({ visible }) => ({
-      model: visible
-        ? { ...model, playbackVisible: true }
-        : pauseHistoryPlayback({ ...model, playbackVisible: false }),
     }),
     ClickedPatternInsertionProtection: () => ({
       model: { ...model, protectPatternInsertion: !model.protectPatternInsertion },
@@ -468,7 +450,6 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
       // SAFETY: ImportZlozModel validates this document through the canonical model codec before dispatch.
       return { model: openModelDocument(ready, raw as ZlozModelDocument) };
     },
-    ObservedModelInput: ({ message }) => update(model, Message.ObservedZlozInput({ message })),
     ChangedForkName: ({ name }) => ({ model: { ...model, forkName: name } }),
     ClickedEditionForkProtection: () => ({
       model: { ...model, protectEditionFork: !model.protectEditionFork },
@@ -803,27 +784,9 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
         notice: 'Could not download editions. They remain available in this session.',
       },
     }),
-    ObservedZlozInput: ({ message: input }) => {
-      // SAFETY: The canvas and toolbar emit the package's typed EditorEvent contract.
-      const event = input as EditorEvent;
-      return {
-        model: {
-          ...model,
-          editor: updateEditor(model.editor, event, workbenchPolicy(model)),
-        },
-      };
-    },
     ChangedPortChooserSearch: ({ field, query }) => ({
       model: { ...model, portChooserQueries: { ...model.portChooserQueries, [field]: query } },
     }),
-    ChangedDiagramSearch: ({ query }) => ({ model: { ...model, searchQuery: query } }),
-    SelectedSearchScope: ({ scope }) => ({ model: { ...model, searchScope: scope } }),
-    SubmittedDiagramSearch: ({ query, scope, modelId, epoch }) => {
-      if (model.modelIdentity.id !== modelId || model.modelEpoch !== epoch) return { model };
-      const result = searchDiagram(model.editor, query, scope)[0];
-      if (!result) return { model };
-      return { model: { ...model, editor: updateEditor(model.editor, result.event) } };
-    },
     SelectedC4PlacementMember: (request) => ({
       model: updateC4Placement(model, { ...request, type: 'MemberSelected' }),
     }),
@@ -1404,20 +1367,6 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
     ClickedWorldAnnotation: () => ({
       model: { ...model, showWorldAnnotation: !model.showWorldAnnotation },
     }),
-    LoadedThemePreference: ({ themePreference }) => ({
-      model: model.themePreference === null ? { ...model, themePreference } : model,
-    }),
-    ChangedSystemColorScheme: ({ colorScheme }) => ({
-      model: { ...model, systemColorScheme: colorScheme },
-    }),
-    SelectedThemePreference: ({ themePreference }) => ({
-      model: { ...model, themePreference },
-      commands: [SaveThemePreference.make({ themePreference })],
-    }),
-    CompletedColorSchemeSave: () => ({ model }),
-    FailedColorSchemeSave: () => ({
-      model: { ...model, notice: 'Theme changed for this visit. Your browser could not save it.' },
-    }),
     ClickedRetainNodeViews: () => ({
       model: { ...model, retainNodeViews: !model.retainNodeViews },
     }),
@@ -1437,24 +1386,6 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
         diagnostics: { ...model.diagnostics, [diagnostic]: !model.diagnostics[diagnostic] },
       },
     }),
-    ClickedAdd: () => {
-      let sequence = model.sequence + 1;
-      while (model.editor.graph.nodes.some((node) => node.id === `step-${sequence}`)) sequence++;
-      const editor = updateEditor(model.editor, {
-        type: 'NodeAdded',
-        node: {
-          id: `step-${sequence}`,
-          label: `Step ${sequence}`,
-          position: { x: 70, y: 230 },
-          size: { width: 180, height: 90 },
-          ports: [
-            { id: 'in', kind: 'input', side: 'left', offset: 0.5 },
-            { id: 'out', kind: 'output', side: 'right', offset: 0.5 },
-          ],
-        },
-      });
-      return { model: { ...model, editor, sequence } };
-    },
     ClickedArrange: ({ engine }) => {
       if (engine === 'force' && !supportsForceLayout(model.editor.graph)) return { model };
       const sequence = model.sequence + 1;
@@ -1508,9 +1439,6 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
         sidebarCollapsed: false,
         mermaidPreviewOpen: section === 'export' || model.mermaidPreviewOpen,
       },
-    }),
-    ClickedWorkbenchSidebar: () => ({
-      model: { ...model, sidebarCollapsed: !model.sidebarCollapsed },
     }),
     ClickedMermaidPreview: (): Return<Model, Message> => {
       const opening = !model.mermaidPreviewOpen || model.sidebarSection !== 'export';
@@ -1639,6 +1567,8 @@ function updateModel(model: Model, message: Message): Return<Model, Message> {
       },
     }),
   });
+  // A scoped canvas event already reconciled the delegated transition.
+  if (message._tag === 'ObservedModelInput') return outcome;
   const result = {
     ...outcome,
     model: reconcileMappingReview(model, reconcileHistoryPlayback(model, outcome.model)),

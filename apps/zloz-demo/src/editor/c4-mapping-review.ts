@@ -14,6 +14,7 @@ import { reviewReaderForScope } from '@opsydyn/foldkit-zloz-mermaid';
 import { workbenchC4ConversionPolicy } from './editor-policy';
 import type { Model } from './model';
 import { modelSessionBusy, workbenchDocument } from './model-sessions';
+import { reviewSourceChanged, c4EditorProtectionChanged } from './review-source';
 
 export type C4MappingReviewScope = Readonly<{
   modelId: string;
@@ -516,17 +517,8 @@ export function updateC4PlanAcknowledgement(
 export function reconcileC4MappingReview(previous: Model, model: Model): Model {
   const invalid = model.c4MappingReview !== null && !matches(model.c4MappingReview, scope(model));
   const next = invalid ? { ...model, c4MappingReview: null } : model;
-  const beforeSource = editor(previous),
-    afterSource = editor(next);
   const sourceChanged =
-    previous.modelNamespace !== next.modelNamespace ||
-    previous.modelEpoch !== next.modelEpoch ||
-    previous.modelIdentity !== next.modelIdentity ||
-    previous.editions !== next.editions ||
-    previous.historyReview?.editionId !== next.historyReview?.editionId ||
-    beforeSource.graph !== afterSource.graph ||
-    beforeSource.viewport !== afterSource.viewport ||
-    beforeSource.revision !== afterSource.revision;
+    previous.modelNamespace !== next.modelNamespace || reviewSourceChanged(previous, next);
   const choicesChanged =
     previous.c4MappingReview?.choices !== next.c4MappingReview?.choices ||
     previous.c4MappingReview?.memberships !== next.c4MappingReview?.memberships;
@@ -538,10 +530,7 @@ export function reconcileC4MappingReview(previous: Model, model: Model): Model {
     previous.semanticRelationships !== next.semanticRelationships ||
     previous.customStormingRelationships !== next.customStormingRelationships ||
     previous.workshopConventions !== next.workshopConventions ||
-    previous.editor.readOnly !== next.editor.readOnly ||
-    previous.editor.historyLimit !== next.editor.historyLimit ||
-    previous.editor.connection !== next.editor.connection ||
-    previous.editor.fitViewTransition !== next.editor.fitViewTransition;
+    c4EditorProtectionChanged(previous, next);
   const visibilityChanged =
     (previous.sidebarSection === 'c4mapping' && !previous.sidebarCollapsed) !==
     (next.sidebarSection === 'c4mapping' && !next.sidebarCollapsed);

@@ -2,24 +2,43 @@ import { Effect, Queue, Schema, Stream } from 'effect';
 import { Command, Subscription, UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 
-import { LoadThemePreference } from './command';
+import { updateCanvas } from './canvas-update';
 import { Message as WorkbenchMessage } from './message';
 import { init as initModel, type Model as WorkbenchModel } from './model';
-import { update as updateWorkbench } from './update';
-import { view as viewWorkbench } from './view';
+import { renderWorkbench } from './render-workbench';
+import { LoadThemePreference } from './theme-command';
+
+type Tools = typeof import('./tools');
+const ToolState = UiSchema.TaggedEnum({
+  Idle: {},
+  Unavailable: {},
+  Loading: { intent: WorkbenchMessage, revision: Schema.Number },
+  Available: { tools: Schema.Unknown },
+});
 
 const Model = UiSchema.TaggedEnum({
   Preparing: {},
-  Ready: { workbench: Schema.Unknown },
+  Ready: { workbench: Schema.Unknown, toolState: ToolState },
   Failed: {},
 });
 export const Lifecycle = UiSchema.TaggedEnum({
   SucceededIdentity: { namespace: Schema.String, compact: Schema.Boolean },
   FailedIdentity: {},
+  SucceededTools: { tools: Schema.Unknown },
+  FailedTools: {},
   ClickedRetryIdentity: {},
 });
 const Message = Schema.Union([Lifecycle, WorkbenchMessage]);
 type Message = typeof Message.Type;
+
+export const loadTools = Command.make('LoadWorkbenchTools', { args: {} }, () =>
+  Effect.tryPromise(() => import('./tools')).pipe(
+    Effect.match({
+      onSuccess: (tools) => Lifecycle.SucceededTools({ tools }),
+      onFailure: () => Lifecycle.FailedTools(),
+    }),
+  ),
+);
 
 export const allocateIdentity = Command.make('AllocateIdentity', { args: {} }, () =>
   Effect.try(() => ({
@@ -89,6 +108,7 @@ export default Html.component({ name: 'ZlozArchitecture', model: Model, message:
       if (model._tag !== 'Preparing') return $.set(model);
       return $.set(
         Model.Ready({
+          toolState: ToolState.Idle(),
           workbench: { ...initModel(message.namespace).model, sidebarCollapsed: message.compact },
         }),
       ).run(LoadThemePreference.make({}));
@@ -101,12 +121,59 @@ export default Html.component({ name: 'ZlozArchitecture', model: Model, message:
       return $.set(Model.Preparing()).run(allocateIdentity.make({}));
     }
     const current = readWorkbench(model);
-    if (!current) return $.set(model);
-    const next = updateWorkbench(current, message);
-    return $.set(next.model === current ? model : Model.Ready({ workbench: next.model })).run(
-      ...(next.interrupts ?? []),
-      ...(next.commands ?? []),
-    );
+    if (!current || model._tag !== 'Ready') return $.set(model);
+    let state = model.toolState;
+    if (message._tag === 'FailedTools') {
+      if (state._tag !== 'Loading') return $.set(model);
+      return $.set(Model.Ready({ toolState: ToolState.Unavailable(), workbench: current }));
+    }
+    if (message._tag === 'SucceededTools') {
+      if (state._tag !== 'Loading') return $.set(model);
+      const pending = state;
+      state = ToolState.Available({ tools: message.tools });
+      if (current.editor.revision !== pending.revision || current.editor.gesture.type !== 'idle')
+        return $.set(
+          Model.Ready({
+            toolState: state,
+            workbench: {
+              ...current,
+              notice: 'Diagram changed while loading tools. Please repeat the action.',
+            },
+          }),
+        );
+      message = pending.intent;
+    }
+    // SAFETY: the scoped command supplies the tools module only after a successful import.
+    const next =
+      state._tag === 'Available'
+        ? (state.tools as Tools).update(current, message)
+        : updateCanvas(current, message);
+    if (!next) {
+      if (state._tag === 'Loading') {
+        if (
+          state.intent._tag === 'SelectedWorkbenchSection' &&
+          message._tag === 'SelectedWorkbenchSection'
+        )
+          return $.set(
+            Model.Ready({
+              workbench: current,
+              toolState: ToolState.Loading({ intent: message, revision: current.editor.revision }),
+            }),
+          );
+        return $.set(model);
+      }
+      return $.set(
+        Model.Ready({
+          toolState: ToolState.Loading({ intent: message, revision: current.editor.revision }),
+          workbench: current,
+        }),
+      ).run(loadTools.make({}));
+    }
+    return $.set(
+      next.model === current && state === model.toolState
+        ? model
+        : Model.Ready({ workbench: next.model, toolState: state }),
+    ).run(...(next.interrupts ?? []), ...(next.commands ?? []));
   },
   subscriptions: ($) => {
     const workbench = readWorkbench($.model);
@@ -147,9 +214,26 @@ export default Html.component({ name: 'ZlozArchitecture', model: Model, message:
             .on('click', Lifecycle.ClickedRetryIdentity())
             .children('Try again'),
         ),
-      Ready: ({ workbench }) => {
+      Ready: ({ workbench, toolState }) => {
         // SAFETY: only the initializer and typed workbench reducer construct Ready.
-        return viewWorkbench(workbench as WorkbenchModel, h, (message): Message => message);
+        const current = workbench as WorkbenchModel;
+        const displayed = ToolState.match(toolState, {
+          Idle: () => current,
+          Available: () => current,
+          Loading: () => ({ ...current, notice: 'Loading tools…' }),
+          Unavailable: () => ({
+            ...current,
+            notice:
+              'Tools unavailable. Check your connection and try the action again. Your diagram is preserved.',
+          }),
+        });
+        // SAFETY: only loadTools can supply the available module.
+        return renderWorkbench(
+          displayed,
+          h,
+          (message): Message => message,
+          toolState._tag === 'Available' ? (toolState.tools as Tools) : null,
+        );
       },
     }),
 });

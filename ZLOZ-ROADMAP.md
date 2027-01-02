@@ -23,9 +23,10 @@ needs its first island immediately.
 - [x] Give a stalled or offline first load a recovery action outside the failed
       island. Keep late success, identity retry and runtime errors distinct. Never
       reload a working diagram automatically.
-- [ ] Target cold canvas under 800 ms at 100 ms and 5 Mbit/s, warm under 400 ms
-      and initial JS below 250 KB compressed. Measure review, export and specialist
-      panels separately before splitting. Preserve immediate access to core editing.
+- [x] Target local cold canvas under 800 ms at 100 ms and 5 Mbit/s, warm under 400 ms
+      and initial JS below 250 KB gzip. Preserve immediate access to core editing.
+- [ ] Repeat against deployed assets and measure first use of each specialist panel
+      on slow connections before splitting the shared tools chunk further.
 
 ## P0 · 2 · Smooth group interaction
 
@@ -37,7 +38,7 @@ needs its first island immediately.
       Profile the remaining scene construction before adding culling or lazy views.
 - [ ] Aim for median drag steps at most 17 ms for 100 nodes and 33 ms for 1,000.
       Report tails separately. Check release and Undo latency independently.
-      Verify a packed candidate before proposing any package adoption.
+- [x] Verify a packed candidate before proposing any package adoption.
 
 ## P0 · 3 · Canvas first
 
@@ -83,9 +84,31 @@ of canvas and collapsing it gave 326 px. These are synthetic observations.
 Chromium 156.0.8078.4, loopback gzip, five fresh contexts with 100 ms latency and
 5 Mbit/s followed by a second visit in each context. First canvas means the
 surface exists in the DOM. The original median was 1,011 ms cold and 140 ms warm.
-The updated demo with the published core reached **883 ms cold and 134 ms warm**.
+Preloading alone with the published core reached **883 ms cold and 134 ms warm**.
 It fetched nine JS modules totalling 327,364 gzip bytes, with zero warm JS transfer.
-Static discovery saved a round trip. Size and cold startup still miss their targets.
+Static discovery saved a round trip.
+
+### Canvas and specialist tools
+
+The full nine-page build with the published core now reaches **753 ms cold**
+(770, 753, 757, 750, 747) and **131 ms warm** (131, 129, 137, 132, 130).
+Build HTML fingerprint `57ca01adba64ae24` requested eight modules, **246,851
+gzip bytes** and zero warm JS transfer. The browser probe enforces fewer than
+250,000 encoded bytes and at most eight distinct modules. Timings stay advisory.
+
+The first split alone measured 272,464 bytes. The published library puts many
+exports into a few files. Giving the secondary routes a separate Vite module
+identity lets the bundler remove group and history code unused on the landing
+page. This trades some cross-route cache reuse for a smaller editor. The probe
+also opens Connections, History and Groups and checks hydrated surfaces.
+
+Canvas input, Add, Undo, placement, search, theme and sidebar collapse share
+transitions with the full editor. The first other action loads **55,992 gzip
+bytes** once, shared by review, export and specialist controls. The scoped
+command owns the import. Only the mounted client keeps its result. The browser
+probe checks that Add works before and during loading, stale intent cannot
+overwrite a changed diagram, and a failed download can be retried without losing
+edits. It also switches among History, SVG, PNG, packet and domain reviews.
 
 The editor import failure reproduced before the recovery change. Blocking that
 entry now gives a reload link after five seconds. A late response removes the link
@@ -121,6 +144,32 @@ Movement and transaction policies, parent expansion, extents and uncertain bound
 fall back to the full planner. Release always replans against the live document.
 Do not treat previews as publication authority.
 
+### Packed core qualification
+
+The local `@opsydyn/foldkit-zloz@0.13.0` archive passed package checks and
+the separate npm consumer tests for Node, Bun and TypeScript. The native
+fixture checks restored document ownership, shared edges, zoomed group and
+child translation, live veto, preview parity and Undo.
+
+The browser consumer copies only the native fixture into a temporary project,
+installs the archive with npm, compares the lockfile integrity to the supplied
+bytes and builds with Astro 7.5.1, adapter next.8 and Effect 4.2.3. Tested integrity
+`sha512-waCdXk5A02voEDzkwQYxDx8dL8qG/aiTTu/rgEqNRyEcA3mUuRp45zQ1I9coRzfwo2jGylYJq6zV9zaDXC6wpg==`.
+No catalogue or publication change.
+
+| Fixture      | Sustained published → packed | Packed max | Serial step | Pointer to DOM | Release | Undo |
+| ------------ | ---------------------------: | ---------: | ----------: | -------------: | ------: | ---: |
+| 100 flat     |                      17 → 17 |         19 |          33 |            2.9 |      31 |   35 |
+| 100 nested   |                      17 → 17 |         19 |          33 |            3.2 |      33 |   37 |
+| 1,000 flat   |                      50 → 17 |         20 |          33 |            7.0 |      68 |   86 |
+| 1,000 nested |                      51 → 17 |         19 |          33 |            6.9 |      65 |   54 |
+
+Times in ms. Sustained measures median intervals between visible position
+mutations under 30 consecutive pointer moves without the serial probe’s
+extra callback. All 30 updates arrived in every scenario. DOM timing does
+not establish physical display cadence. The 100-node serial step remains
+above 17 ms. Release and Undo need more samples before setting budgets.
+
 ### Reproduce
 
 Run with Node 24 and Playwright Chromium installed, or set `CHROME` to a compatible
@@ -130,11 +179,13 @@ HTML and editor asset. Set `ZLOZ_RUNS` to adjust startup repetitions.
 ```sh
 bun install --frozen-lockfile
 bun run --filter @opsydyn/zloz-demo build
-bun run --filter @opsydyn/foldkit-zloz build
+bun run --filter @opsydyn/foldkit-zloz test:package
+bun run --filter @opsydyn/foldkit-zloz pack:check
 cd apps/zloz-demo
 node evidence/workbench-browser.mjs
 node evidence/camera-benchmark.mjs
 node evidence/group-drag-frame-browser.mjs
+node evidence/packed-group-browser.mjs ../../packages/foldkit-zloz/dist/pack/*.tgz
 node evidence/build-workspace.mjs
 ZLOZ_WORKSPACE=1 node evidence/group-drag-frame-browser.mjs
 ```

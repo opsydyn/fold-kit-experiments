@@ -42,6 +42,35 @@ export function editorPreload(): AstroIntegration {
             plugins: [
               {
                 name: 'zloz-editor-static-imports',
+                // The published core bundles many exports into a few files. Give
+                // separate demo routes their own tree-shaking boundary, including
+                // relative chunks of the package and shared palette/theme modules.
+                apply: 'build',
+                enforce: 'pre',
+                async resolveId(source, importer, options) {
+                  const suffix = '?secondary-workbench';
+                  if (!importer || options.ssr || source.endsWith('.css')) return null;
+                  const secondary = importer.endsWith(suffix);
+                  if (
+                    !secondary &&
+                    !/\/src\/(?:group-workbench|history-workbench|connections|qualification)\//.test(
+                      importer,
+                    )
+                  )
+                    return null;
+                  if (
+                    !source.startsWith('@opsydyn/foldkit-zloz') &&
+                    !(secondary && source.startsWith('.')) &&
+                    !['../architecture-palette', '../editor/theme'].includes(source)
+                  )
+                    return null;
+                  const resolved = await this.resolve(source, importer.split('?')[0], {
+                    ...options,
+                    skipSelf: true,
+                  });
+                  if (!resolved || resolved.external || resolved.id.includes('?')) return null;
+                  return { ...resolved, id: resolved.id + suffix };
+                },
                 generateBundle(_, bundle) {
                   for (const part of Object.values(bundle))
                     if (part.type === 'chunk') graph.set(part.fileName, part.imports);

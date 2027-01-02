@@ -49,11 +49,97 @@ async function startup(browser, origin) {
     console.log(JSON.stringify({ cache, ...report }));
     assert.equal(new Set(report.files).size, report.js);
     assert.deepEqual(report.hinted.sort(), report.files.sort());
-    assert(report.js <= 9 && report.bytes <= 335000, 'initial JS exceeded the baseline budget');
+    assert(report.js <= 8 && report.bytes < 250000, 'initial JS exceeded the editor budget');
   }
   assert.deepEqual(errors, []);
   await page.close();
 }
+async function tools(browser, origin) {
+  const page = await browser.newPage();
+  const gate = Promise.withResolvers();
+  const requests = [];
+  await page.route('**/tools.*.js', async (route) => {
+    requests.push(route.request().url());
+    await gate.promise;
+    await route.continue();
+  });
+  await page.goto(origin);
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const nodes = page.locator('[data-flow-node]');
+  await expect(nodes.first()).toBeVisible();
+  const count = await nodes.count();
+  await button('Add node').click();
+  await expect(nodes).toHaveCount(count + 1);
+  assert.equal(requests.length, 0);
+  await button('History').click();
+  await expect(page.getByText('Loading tools…')).toBeVisible();
+  await button('Add node').click();
+  await expect(nodes).toHaveCount(count + 2);
+  gate.resolve();
+  await expect(page.getByText(/Diagram changed while loading/)).toBeVisible();
+  await expect(button('Diagram')).toHaveAttribute('aria-pressed', 'true');
+  for (const name of [
+    'History',
+    'SVG export',
+    'PNG export',
+    'Review packets',
+    'Domain review',
+    'Diagram',
+  ]) {
+    await button(name).click();
+    await expect(button(name)).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(nodes).toHaveCount(count + 2);
+  assert.equal(requests.length, 1);
+  console.log(
+    JSON.stringify(
+      await page.evaluate(() => {
+        const extra = performance
+          .getEntriesByType('resource')
+          .filter(
+            (r) =>
+              r.name.endsWith('.js') &&
+              !document.querySelector(
+                'link[rel=modulepreload][href="' + new URL(r.name).pathname + '"]',
+              ),
+          );
+        return {
+          tools: extra.map((r) => new URL(r.name).pathname),
+          bytes: extra.reduce((sum, r) => sum + r.encodedBodySize, 0),
+        };
+      }),
+    ),
+  );
+  await page.close();
+
+  const blocked = await browser.newPage();
+  await blocked.route('**/tools.*.js', (route) => route.abort());
+  await blocked.goto(origin);
+  await blocked.getByRole('button', { name: 'History', exact: true }).click();
+  await expect(blocked.getByText(/Tools unavailable/)).toBeVisible();
+  await blocked.getByRole('button', { name: 'Add node', exact: true }).click();
+  await expect(blocked.locator('[data-flow-node]')).toHaveCount(count + 1);
+  await blocked.unroute('**/tools.*.js');
+  const history = blocked.getByRole('button', { name: 'History', exact: true });
+  await history.click();
+  await expect(history).toHaveAttribute('aria-pressed', 'true');
+  await expect(blocked.getByText(/Tools unavailable/)).toHaveCount(0);
+  await expect(blocked.locator('[data-flow-node]')).toHaveCount(count + 1);
+  await blocked.close();
+}
+
+async function secondaryRoutes(browser, origin) {
+  for (const path of ['connections', 'history', 'groups']) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(origin + '/' + path + '/');
+    await expect(page.locator('astro-island:not([ssr]) [data-flow-surface]').first()).toBeVisible();
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+}
+
 async function filter(browser, origin) {
   const page = await browser.newPage();
   await page.goto(origin);
@@ -177,6 +263,8 @@ async function recovery(browser, origin) {
 await withWorkbench(async (browser, origin) => {
   console.log(JSON.stringify({ chromium: browser.version(), runs }));
   for (let i = 0; i < runs; i++) await startup(browser, origin);
+  await tools(browser, origin);
+  await secondaryRoutes(browser, origin);
   await filter(browser, origin);
   await mobile(browser, origin);
   await recovery(browser, origin);

@@ -4,7 +4,6 @@ import { Schema } from 'effect';
 import type { View } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
 
-import { alchemyReviewCanvas } from './alchemy-review';
 import { Message } from './message';
 import { ThemePreference, type Model, type WorkbenchSection } from './model';
 import {
@@ -13,8 +12,6 @@ import {
   nativeViewportControls,
 } from './native-navigation';
 import { architectureNativePanel } from './native-panel';
-import { packetReviewActive, packetReviewCanvas } from './packet-reader';
-import { receiptReviewCanvas } from './receipt-review';
 
 export type WorkbenchControls<M> = Readonly<
   Record<Exclude<WorkbenchSection, 'navigation'>, readonly View.Content<M>[]>
@@ -158,9 +155,11 @@ export function workbenchLayout<M>(
   theme: typeof ThemePreference.Type,
   notice: View.Content<M>,
   send: (message: Message) => M,
+  tools: typeof import('./tools') | null,
 ) {
   const alchemy = model.alchemyReview.review;
-  const packet = packetReviewActive(model) ? model.packetPreview : null;
+  const reviewingPacket = tools?.packetReviewActive(model);
+  const packet = reviewingPacket ? model.packetPreview : null;
   const receipt = model.receiptReview;
   const fitView = viewportControlActions(alchemy?.editor ?? packet?.editor ?? model.editor).fitView;
   const canvasId = alchemy
@@ -189,7 +188,7 @@ export function workbenchLayout<M>(
       section !== 'alchemy' &&
       section !== 'diagnostics') ||
     (receipt !== null && section !== 'mapping' && section !== 'diagnostics') ||
-    (packetReviewActive(model) && section !== 'review' && section !== 'diagnostics')
+    (reviewingPacket && section !== 'review' && section !== 'diagnostics')
       ? []
       : [section],
   );
@@ -285,16 +284,16 @@ export function workbenchLayout<M>(
         .style({ position: 'relative' })
         .children(
           model.alchemyReview.review
-            ? alchemyReviewCanvas(model, h, send)
-            : packetReviewActive(model)
-              ? packetReviewCanvas(model, h, send)
+            ? tools?.alchemyReviewCanvas(model, h, send)
+            : tools?.packetReviewActive(model)
+              ? tools.packetReviewCanvas(model, h, send)
               : model.receiptReview
-                ? receiptReviewCanvas(model, h, send)
+                ? tools?.receiptReviewCanvas(model, h, send)
                 : parts.canvas,
           ...(model.historyReview &&
           !model.receiptReview &&
           !model.alchemyReview.review &&
-          !packetReviewActive(model)
+          !reviewingPacket
             ? [
                 h.div
                   .attr('role', 'status')

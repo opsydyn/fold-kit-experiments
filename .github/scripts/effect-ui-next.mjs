@@ -12,9 +12,13 @@ import {
 } from './zloz-release-train.mjs';
 
 const astroOnly = process.env.PUBLISH_SET === 'astro-ui-next';
-const version = astroOnly ? '1.0.0-next.8' : '1.0.0-next.6';
+const zlozOnly = process.env.PUBLISH_SET === 'zloz-ui-next';
+const version = zlozOnly ? '1.0.0-next.7' : astroOnly ? '1.0.0-next.8' : '1.0.0-next.6';
 // Allow retries of this pair without letting the old full train rewind Astro tags.
 const allowedAstroTags = astroOnly ? ['1.0.0-next.7', version] : [undefined, version];
+// The Zloz-only train keeps the published simulation dependency used by next.6.
+const viz = '@opsydyn/foldkit-viz';
+const vizVersion = '1.0.0-next.6';
 const renderer = '@opsydyn/astro-effect-ui';
 // Run 46079781017 published the renderer before npm's tag listing converged.
 const firstPublication = {
@@ -37,7 +41,11 @@ const components = [
   'foldkit-zloz-force',
   'foldkit-zloz-mermaid',
 ];
-const selected = astroOnly ? ['astro-effect-ui', 'astro-foldkit'] : components;
+const selected = zlozOnly
+  ? ['foldkit-zloz', 'foldkit-zloz-elk', 'foldkit-zloz-force', 'foldkit-zloz-mermaid']
+  : astroOnly
+    ? ['astro-effect-ui', 'astro-foldkit']
+    : components;
 const names = new Set(selected.map((component) => `@opsydyn/${component}`));
 const repository = 'https://github.com/opsydyn/fold-kit-experiments';
 const registry = 'https://registry.npmjs.org';
@@ -67,6 +75,9 @@ function verifyCandidate(manifest, component, seen) {
       }
     }
   }
+  if (zlozOnly && component === 'foldkit-zloz-force') {
+    assert.equal(manifest.dependencies[viz], vizVersion);
+  }
   if (component === 'astro-effect-ui') {
     // The app writes its components with Effect UI, so it chooses the copy: the
     // renderer declares a peer and pins nothing (docs/adr/0131). Effect UI is part of
@@ -82,9 +93,9 @@ function verifyCandidate(manifest, component, seen) {
 async function installConsumer(directory, candidates, catalog, local) {
   mkdirSync(directory, { recursive: true });
   const dependencies = {
-    astro: catalog.astro,
+    astro: zlozOnly ? undefined : catalog.astro,
     effect: catalog.effect,
-    three: astroOnly ? undefined : catalog.three,
+    three: astroOnly || zlozOnly ? undefined : catalog.three,
   };
   for (const { manifest, archive } of candidates) {
     dependencies[manifest.name] = local ? `file:${archive}` : version;
@@ -115,9 +126,11 @@ async function installConsumer(directory, candidates, catalog, local) {
       '--input-type=module',
       '-e',
       `import assert from 'node:assert/strict';
-     import astro from '@opsydyn/astro-effect-ui';
-     import forwarded from '@opsydyn/astro-foldkit';
-     assert.equal(astro, forwarded);
+     if (!${zlozOnly}) {
+       const astro = await import('@opsydyn/astro-effect-ui');
+       const forwarded = await import('@opsydyn/astro-foldkit');
+       assert.equal(astro.default, forwarded.default);
+     }
      for (const name of ${JSON.stringify([...names])}) assert(Object.keys(await import(name)).length > 0, name);
      if (!${astroOnly}) await assert.rejects(import('@opsydyn/foldkit-zloz/foldkit'), {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'});`,
     ],
@@ -144,6 +157,10 @@ async function prepare(sourceSha, directory) {
     const manifest = readJson(path);
     assert.equal(manifest.name, `@opsydyn/${component}`);
     manifest.version = version;
+    if (zlozOnly && component === 'foldkit-zloz-force') {
+      assert.equal(manifest.dependencies[viz], 'workspace:*');
+      manifest.dependencies[viz] = vizVersion;
+    }
     for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
       for (const name of Object.keys(manifest[field] ?? {})) {
         if (names.has(name)) manifest[field][name] = version;
@@ -289,6 +306,10 @@ async function publish(sourceSha, directory) {
     const lookup = () => registryRequest(releaseUrl(name));
     const metadata = await lookup();
     const tags = await registryRequest(tagsUrl(name));
+    if (zlozOnly) {
+      assert(['1.0.0-next.6', version].includes(tags?.next), 'Unexpected Zloz next tag');
+      assert.equal(tags.latest, '0.13.0', 'Unexpected Zloz stable tag');
+    }
     if (name === renderer || name === '@opsydyn/astro-foldkit') {
       assert(allowedAstroTags.includes(tags?.next), 'Unexpected Astro next tag');
       if (name === renderer && followsTrain(tags?.latest))
@@ -354,7 +375,7 @@ assert(
     : ['prepare', 'publish']
   ).includes(mode),
 );
-if (astroOnly && mode !== 'prepare') assert.equal(sourceSha, process.env.GITHUB_SHA);
+if ((astroOnly || zlozOnly) && mode !== 'prepare') assert.equal(sourceSha, process.env.GITHUB_SHA);
 const directory = resolve(rawDirectory);
 if (mode === 'prepare') await prepare(sourceSha, directory);
 else await publish(sourceSha, directory);

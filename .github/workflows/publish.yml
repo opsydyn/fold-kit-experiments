@@ -10,6 +10,7 @@ on:
         options:
           - effect-ui-next
           - astro-ui-next
+          - zloz-ui-next
           - astro-foldkit
           - foldkit-viz
           # effect-three's four are released together: publish effect-three first, then
@@ -29,7 +30,7 @@ permissions:
 
 jobs:
   publish:
-    if: inputs.package != 'effect-ui-next' && inputs.package != 'astro-ui-next'
+    if: inputs.package != 'effect-ui-next' && inputs.package != 'astro-ui-next' && inputs.package != 'zloz-ui-next'
     runs-on: ubuntu-latest
     env:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -93,7 +94,7 @@ jobs:
           exit 1
 
   effect-ui-next:
-    if: inputs.package == 'effect-ui-next' || inputs.package == 'astro-ui-next'
+    if: inputs.package == 'effect-ui-next' || inputs.package == 'zloz-ui-next' || inputs.package == 'astro-ui-next'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
@@ -124,7 +125,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$PRODUCT_SHA" =~ ^[a-f0-9]{40}$ ]]
-          if [[ "$PUBLISH_SET" == astro-ui-next ]]; then
+          if [[ "$PUBLISH_SET" == astro-ui-next || "$PUBLISH_SET" == zloz-ui-next ]]; then
             [[ "$GITHUB_REF" == refs/heads/main && "$PRODUCT_SHA" == "$GITHUB_SHA" ]]
           fi
           git merge-base --is-ancestor "$PRODUCT_SHA" origin/main
@@ -183,7 +184,7 @@ jobs:
           ASTRO_COMPAT_BROWSER: chromium,firefox,webkit
         run: bun tools/astro-compat.ts --registry
       - name: Publish and verify the next train in dependency order
-        if: inputs.package == 'effect-ui-next'
+        if: inputs.package == 'effect-ui-next' || inputs.package == 'zloz-ui-next'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |

@@ -138,3 +138,17 @@ release. Existing 0.4.0 tags identify previous source: release-please must issue
 the next linked version rather than reusing those tags. CLI and Alchemy remain
 private. Verify all four registry versions, exact core peer pins, provenance and
 a registry-installed consumer before recording publication complete.
+
+## Effect UI prerelease channel
+
+For the four linked packages on the npm `next` channel, dispatch `publish.yml`
+on main with `package=zloz-ui-next` and the full current main SHA as `ref`.
+The workflow waits for that commit's push CI, packs and installs the four
+candidates, then checks the registry bytes and provenance in dependency order.
+For `1.0.0-next.7`, keep the force adapter's Viz dependency at the published
+`1.0.0-next.6`. Each adapter pins the new core exactly. The stable `latest`
+tags remain at `0.13.0`. A retry must use the same source and archives.
+
+After registry verification update the four published catalogue URLs, the
+Alchemy peer and the Bun lockfile together. Qualify the consuming apps before
+deploying. Keep stable releases on the separate linked release workflow.

@@ -269,7 +269,14 @@ function captureOwned(value: JsonValue): ZlozGroupDocumentV3 {
  * rebuild an equal value, and the editor does that several times for every plan it
  * reviews. `checkedGroupDocumentV3` returns the same value instead.
  */
-const published = new WeakMap<object, PortableDataLimits>();
+const published = new WeakMap<object, PortableDataLimits & { characters: number }>();
+
+/** @internal Only positions change in a translation. Each pair of finite JSON
+ * numbers fits in 64 characters. Near the limit use the full document codec. */
+export function hasTranslationBudget(document: ZlozGroupDocumentV3, count: number): boolean {
+  const entry = published.get(document);
+  return entry !== undefined && entry.characters + count * 64 <= portableDataLimits.maxCharacters;
+}
 function captureBounded(
   input: unknown,
   limits: PortableDataLimits,
@@ -292,7 +299,7 @@ function captureBounded(
     fail('limit-exceeded', '', 'Group document exceeds its canonical text character budget.');
   // Match the existing codec convention: publish native JSON number canonicalization, not an in-memory value that reopens differently.
   const document = captureOwned(ownPortableData(JSON.parse(encoded), limits, 'Group document'));
-  published.set(document, limits);
+  published.set(document, { ...limits, characters: encoded.length });
   return document;
 }
 /** Own/validate untrusted construction data without executing getters/toJSON. No legacy behavior is widened. */

@@ -50,7 +50,7 @@
     "@astrojs/check": "catalog:",
     "@happy-dom/global-registrator": "^21.0.4",
     "@opsydyn/testing": "workspace:*",
-    "@playwright/test": "1.62.1",
+    "@playwright/test": "catalog:",
     "@storybook/addon-a11y": "^10.4.6",
     "@storybook/html": "^10.4.6",
     "@storybook/html-vite": "^10.4.6",

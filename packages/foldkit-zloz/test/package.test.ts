@@ -53,12 +53,29 @@ async function checkNativeGroupPackage(
     entry,
     `import { Html, HtmlServer } from 'effect/ui/html';
 import { Effect, Schema } from 'effect';
-import { resolveAuditComparisonControls, resolveDddAuditControls, parseModelDocument, createArchitectureNode, parseGraph, projectAggregate, startGroupHeaderMeasurement, captureGroupDocumentV3, createGroupWorkbenchV3, updateGroupWorkbenchV3, groupLayoutRequestV3, applyGroupWorkbenchLayoutV3, groupWorkbenchRoutesV3, createContextMapPattern, resolveContextMapRelationship, dddRelationshipPolicy, resolveDddRelationshipControls, createEventStormingPattern, resolveEventStormingRelationshipControls, eventStormingRelationshipPolicy, createEventStormingWorkshopPattern, resolveEventStormingWorkshopControls, captureModellingPatch, createEditor, resolveModellingPatchReview, createArchitecturePattern, createPlacement, resolvePlacementControls, captureEdition, compareEditions, resolveHistoryChangeNavigator, resolveHistoryComparisonControls, createEditionPlayback, resolveEditionPlaybackControls, resolveEditionScrubber, createSvgReview, resolveGroupSvgReviewV3, createPngReview, resolveGroupPngReviewV3, type ZlozGroupWorkbenchEventV3 } from '@opsydyn/foldkit-zloz';
+import { resolveAuditComparisonControls, resolveDddAuditControls, parseModelDocument, createArchitectureNode, parseGraph, projectAggregate, startGroupHeaderMeasurement, captureGroupDocumentV3, createGroupWorkbenchV3, updateGroupWorkbenchV3, groupWorkbenchGraphV3, groupLayoutRequestV3, applyGroupWorkbenchLayoutV3, groupWorkbenchRoutesV3, createContextMapPattern, resolveContextMapRelationship, dddRelationshipPolicy, resolveDddRelationshipControls, createEventStormingPattern, resolveEventStormingRelationshipControls, eventStormingRelationshipPolicy, createEventStormingWorkshopPattern, resolveEventStormingWorkshopControls, captureModellingPatch, createEditor, resolveModellingPatchReview, createArchitecturePattern, createPlacement, resolvePlacementControls, captureEdition, compareEditions, resolveHistoryChangeNavigator, resolveHistoryComparisonControls, createEditionPlayback, resolveEditionPlaybackControls, resolveEditionScrubber, createSvgReview, resolveGroupSvgReviewV3, createPngReview, resolveGroupPngReviewV3, type ZlozGroupWorkbenchEventV3 } from '@opsydyn/foldkit-zloz';
 import { auditComparisonControls, auditFindingButton, dddAuditControls, dddAuditFindingButton, aggregateView, groupSurfaceV3, groupInspectorV3, groupClipboardV3, graphSurface, groupHeaderMeasurementProbe, contextMapConnector, contextMapParticipant, dddRelationshipControls, dddRelationshipPatternSelect, eventStormingRelationshipControls, eventStormingRelationshipInference, workshopControls, workshopSelect, modellingPatchReview, placementHost, placementPalette, labelMeasurementProbe, svgReview, pngReview, playbackControls, playbackControl, editionScrubber, editionScrubberReadout, historyChangeNavigator, historyChangeButton, historyChangeNavigatorV2, historyChangeButtonV2, historyComparisonV2, historyGhosts, historyGhostsV2, historyComparisonControls, historyGhostToggle, type ZlozHistoryChangeNavigatorViewOptionsV2, type ZlozHistoryPresentationViewOptionsV2, type ZlozHistoryPresentationPartsV2, type ZlozHistoryGhostOptionsV2, type GroupSurfaceOptionsV3, type NativeNotationParts } from '@opsydyn/foldkit-zloz/effect-ui';
 import { resolveHistoryChangeNavigatorV2, resolveHistoryChangeFocusV2, resolveHistoryChangeStepV2, type ZlozHistoryChangeEntryV2, type ZlozHistoryChangeCursorV2, type ZlozHistoryChangeFocusRequestV2, type ZlozHistoryChangeFocusTargetV2, type ZlozHistoryChangeNavigatorOptionsV2, type ZlozHistoryChangeNavigatorContextV2, parseModelDocumentV2, resolveHistoryComparisonPresentationV2, type ZlozHistoryPresentationOptionsV2, type ZlozHistoryPresentationContextV2 } from '@opsydyn/foldkit-zloz';
 import { createElkGroupLayoutV3 } from '@opsydyn/foldkit-zloz-elk';
 
 const model = createGroupWorkbenchV3(captureGroupDocumentV3(${JSON.stringify(groupV3Wire)}), { sessionId: 'packed-group' });
+const drag = updateGroupWorkbenchV3(structuredClone(model), {
+  type: 'NodeDragStarted', id: 'g', pointer: 4, point: { x: 0, y: 0 }
+});
+const preview = updateGroupWorkbenchV3(drag, { type: 'PointerMoved', pointer: 4, point: { x: 32, y: 16 } });
+const drawing = groupWorkbenchGraphV3(preview);
+const released = { type: 'PointerReleased', pointer: 4 } as const;
+const blocked = updateGroupWorkbenchV3(preview, released, { canCommitGroupDocumentV3: () => 'Protected' });
+const committed = updateGroupWorkbenchV3(preview, released);
+const undone = updateGroupWorkbenchV3(committed, { type: 'UndoPressed' });
+if (drawing.edges !== drag.editor.document.graph.edges ||
+    drawing.nodes.find(node => node.id === 'child')?.position.x !== 166 ||
+    drawing.nodes.find(node => node.id === 'g')?.position.x !== 126 ||
+    blocked.editor !== preview.editor || committed.editor.history.past.length !== 1 ||
+    JSON.stringify(committed.editor.document.graph) !== JSON.stringify(drawing) ||
+    JSON.stringify(undone.editor.document) !== JSON.stringify(model.editor.document)) {
+  throw new Error('Packed group drag lost preview sharing, live protection, commit parity or Undo');
+}
 async function arrange() {
   const request = groupLayoutRequestV3(model.editor, 'packed-elk');
   const result = await createElkGroupLayoutV3({ direction: 'DOWN' })(request);

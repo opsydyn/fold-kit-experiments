@@ -23,6 +23,8 @@ The npm links below point to released versions. The package descriptions reflect
 
 ## ZLOZ
 
+[Interaction performance and experience roadmap](ZLOZ-ROADMAP.md)
+
 **Compose systems. Connect ideas.**
 
 Use ZLOZ to map system boundaries, connect people and services, and share

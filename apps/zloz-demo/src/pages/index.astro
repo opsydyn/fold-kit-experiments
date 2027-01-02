@@ -5,5 +5,36 @@ import WorkbenchShell from '../layouts/WorkbenchShell.astro';
 
 <WorkbenchShell>
   <Editor client:load />
-  <noscript>Enable JavaScript to edit the workflow.</noscript>
+  <p class="startup-help" role="status">
+    Still waiting for the editor? Check your connection.
+    <a href="">Reload workbench</a>
+  </p>
+  <noscript>
+    <p>Enable JavaScript to edit the workflow.</p>
+  </noscript>
 </WorkbenchShell>
+
+<style>
+  /* The import itself can fail before the runtime can report an error.
+     A late successful hydration removes ssr and cancels this offer. */
+  .startup-help {
+    display: none;
+  }
+  @media (scripting: none) {
+    :global(astro-island[ssr]) {
+      display: none;
+    }
+  }
+  @media (scripting: enabled) {
+    :global(astro-island[ssr]) ~ .startup-help {
+      display: block;
+      visibility: hidden;
+      animation: offer-reload 0s 5s forwards;
+    }
+  }
+  @keyframes offer-reload {
+    to {
+      visibility: visible;
+    }
+  }
+</style>

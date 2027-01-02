@@ -25,6 +25,7 @@
     "@astrojs/check": "catalog:",
     "@effect/vitest": "catalog:",
     "@opsydyn/testing": "workspace:*",
+    "@playwright/test": "catalog:",
     "bun-types": "catalog:",
     "fast-check": "catalog:",
     "typescript": "catalog:",

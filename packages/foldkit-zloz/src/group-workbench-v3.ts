@@ -27,6 +27,7 @@ import {
 import {
   applyGroupOperationV3,
   planGroupOperationV3,
+  previewTranslation,
   type ZlozGroupOperationV3,
 } from './group-operations-v3';
 import {
@@ -285,6 +286,10 @@ function planGesture(model: ZlozGroupWorkbenchV3, policy: ZlozGroupEditorPolicyV
       policy,
     );
   if (g.type !== 'move' && g.type !== 'resize') return null;
+  if (g.type === 'move') {
+    const graph = previewTranslation(model.editor, g.source, g.nodeIds, g.delta, policy);
+    if (graph) return { type: 'preview' as const, graph };
+  }
   return planGroupOperationV3(
     model.editor,
     {
@@ -297,12 +302,13 @@ function planGesture(model: ZlozGroupWorkbenchV3, policy: ZlozGroupEditorPolicyV
     policy,
   );
 }
-/** Recompute transient geometry through the same live planner used at release. No preview is authority. */
+/** Draw transient geometry only. Release always runs the full live planner. */
 export function groupWorkbenchGraphV3(
   model: ZlozGroupWorkbenchV3,
   policy: ZlozGroupEditorPolicyV3 = {},
 ): ZlozGraph {
   const plan = gesturePlan(model, policy);
+  if (plan?.type === 'preview') return plan.graph;
   return plan?.type === 'ready' ? plan.transaction.document.graph : model.editor.document.graph;
 }
 /** Visible root selection shared by marquee feedback and release-time selection policy. */
@@ -508,7 +514,11 @@ export function updateGroupWorkbenchV3(
         origin: screenToWorld(event.point, model.viewport),
         delta: { x: 0, y: 0 },
       };
-      return { ...selected, gesture };
+      // Hydration loses object identity and freezing. The source capture already
+      // validated and owned the restored document. Share it for subsequent frames.
+      const document = gesture.source.document;
+      const owned = document === editor.document ? editor : Object.freeze({ ...editor, document });
+      return { ...selected, editor: owned, gesture };
     }
     case 'NodeResizeStarted': {
       if (model.gesture.type !== 'idle' || !graph.nodes.some((n) => n.id === event.id))

@@ -1,30 +1,16 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { writeFile } from 'node:fs/promises';
 import { arch, cpus, release } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { chromium, expect } from '@playwright/test';
-const server = createServer(async (req, res) => {
-  const path = req.url === '/' ? '/index.html' : req.url;
-  await readFile('../zloz-demo/dist' + path)
-    .then((body) => {
-      res.setHeader(
-        'Content-Type',
-        path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html',
-      );
-      res.end(body);
-    })
-    .catch(() => res.writeHead(404).end());
-});
-await new Promise((resolve, reject) =>
-  server.once('error', reject).listen(0, '127.0.0.1', resolve),
-);
 
+import { serveWorkbench } from './workbench-server.mjs';
+const server = await serveWorkbench();
 const viewport = { width: 1280, height: 1100 };
 const runs = 3;
 const samplesPerRun = 20;
 const warmup = 4;
-const worldSelector = ':scope > div[style*="transform-origin"]';
+const worldSelector = '.zloz-ui-world';
 const cpuProfilePath = process.env.FLOW_BENCHMARK_CPU_PROFILE;
 const compareCulledRetained = process.env.FLOW_BENCHMARK_COMPARE_CULLED_RETAINED === '1';
 const compareRetained = process.env.FLOW_BENCHMARK_COMPARE_RETAINED === '1';
@@ -347,6 +333,8 @@ async function qualify(browser, fixture) {
       const screenshot = process.env.FLOW_BENCHMARK_SCREENSHOT;
       if (screenshot) await surface.screenshot({ path: screenshot, timeout: 15000 });
     }
+    if (fixture.minimal || fixture.retain || fixture.culling)
+      await page.getByRole('button', { name: 'Diagnostics', exact: true }).click();
     if (fixture.minimal)
       await page.getByRole('button', { name: 'Minimal mode', exact: true }).click();
     if (fixture.retain) {
@@ -360,6 +348,7 @@ async function qualify(browser, fixture) {
       await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     }
 
+    await page.getByRole('button', { name: 'Hide controls', exact: true }).click();
     const results = {};
     if (cpuProfilePath) {
       const point = await prepareCamera(page, surface, world);
@@ -416,7 +405,7 @@ async function qualify(browser, fixture) {
 }
 
 async function benchmark() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME });
   const run = async () => {
     const results = [];
     const selectedCases = cpuProfilePath ? cases.filter((fixture) => !fixture.culling) : cases;

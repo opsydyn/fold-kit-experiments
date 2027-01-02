@@ -216,3 +216,87 @@ test('the view draws from the plan the reducer made, until the policy or the edi
     preview.editor.document.graph,
   );
 });
+
+test('a move preview reuses untouched geometry and matches the live transaction', () => {
+  const before = init();
+  const original = before.editor.document.graph;
+  for (const id of ['child', 'g', 'b']) {
+    const start = updateGroupWorkbenchV3(before, {
+      type: 'NodeDragStarted',
+      id,
+      pointer: 4,
+      point: { x: 0, y: 0 },
+    });
+    for (const point of [
+      { x: 26, y: 13 },
+      { x: -40, y: 125 },
+    ]) {
+      const preview = updateGroupWorkbenchV3(start, { type: 'PointerMoved', pointer: 4, point });
+      const drawn = groupWorkbenchGraphV3(preview);
+      const commit = updateGroupWorkbenchV3(preview, { type: 'PointerReleased', pointer: 4 });
+      expect(drawn).toEqual(commit.editor.document.graph);
+      expect(drawn.edges).toBe(original.edges);
+      expect(drawn.nodes[id === 'b' ? 0 : 2]).toBe(original.nodes[id === 'b' ? 0 : 2]);
+      expect(Object.isFrozen(drawn.nodes.find((node) => node.id === id)?.position)).toBe(true);
+      expect(preview.editor.document.graph).toBe(original);
+      expect(updateGroupWorkbenchV3(preview, { type: 'GestureCancelled' }).editor).toBe(
+        before.editor,
+      );
+      expect(commit.editor.history.past).toHaveLength(1);
+    }
+  }
+});
+test('move preview honors constraints, ancestor expansion and whole-document vetoes', () => {
+  for (const settings of [{ extent: 'parent' }, { expandParent: true }]) {
+    const document = captureGroupDocumentV3({
+      ...wire,
+      graph: {
+        ...wire.graph,
+        nodes: wire.graph.nodes.map((n) => (n.id === 'child' ? { ...n, ...settings } : n)),
+      },
+    });
+    const before = createGroupWorkbenchV3(document, { sessionId: 'nested' });
+    const start = updateGroupWorkbenchV3(before, {
+      type: 'NodeDragStarted',
+      id: 'child',
+      pointer: 1,
+      point: { x: 0, y: 0 },
+    });
+    const moved = updateGroupWorkbenchV3(start, {
+      type: 'PointerMoved',
+      pointer: 1,
+      point: { x: 600, y: 0 },
+    });
+    const drawn = groupWorkbenchGraphV3(moved);
+    expect(drawn).toEqual(
+      updateGroupWorkbenchV3(moved, { type: 'PointerReleased', pointer: 1 }).editor.document.graph,
+    );
+    expect(groupWorkbenchGraphV3(moved, { canCommitGroupDocumentV3: () => 'Protected' })).toBe(
+      before.editor.document.graph,
+    );
+    if ('extent' in settings) expect(drawn).toBe(before.editor.document.graph);
+    else expect(drawn.nodes[1]?.size.width).toBeGreaterThan(400);
+  }
+});
+test('first drag after hydration owns the restored graph once without publishing a revision', () => {
+  const restored = structuredClone(init());
+  const started = updateGroupWorkbenchV3(restored, {
+    type: 'NodeDragStarted',
+    id: 'child',
+    pointer: 1,
+    point: { x: 0, y: 0 },
+  });
+  if (started.gesture.type !== 'move') throw new Error('Expected a move');
+  expect(started.editor.document).toBe(started.gesture.source.document);
+  expect(Object.isFrozen(started.editor.document.graph.nodes)).toBe(true);
+  expect(started.editor.revision).toBe(0);
+  const moved = updateGroupWorkbenchV3(started, {
+    type: 'PointerMoved',
+    pointer: 1,
+    point: { x: 10, y: 20 },
+  });
+  expect(groupWorkbenchGraphV3(moved).edges).toBe(started.editor.document.graph.edges);
+  expect(updateGroupWorkbenchV3(moved, { type: 'GestureCancelled' }).editor).toEqual(
+    restored.editor,
+  );
+});

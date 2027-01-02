@@ -15,6 +15,7 @@ import { workbenchConversionPolicy } from './editor-policy';
 import type { Message } from './message';
 import type { Model, MappingReviewDraft } from './model';
 import { modelSessionBusy, workbenchDocument } from './model-sessions';
+import { reviewSourceChanged } from './review-source';
 import type { Return } from './transition';
 
 export type MappingReviewScope = Pick<
@@ -344,16 +345,7 @@ export function conversionDownloadFeedback(
 }
 /** Source/provenance changes never revive old choices or old checkbox callbacks after a revert. */
 export function reconcileMappingReview(previous: Model, next: Model): Model {
-  const before = source(previous),
-    after = source(next);
-  const sourceChanged =
-    previous.modelEpoch !== next.modelEpoch ||
-    previous.modelIdentity !== next.modelIdentity ||
-    previous.editions !== next.editions ||
-    before.graph !== after.graph ||
-    before.viewport !== after.viewport ||
-    before.revision !== after.revision ||
-    previous.historyReview?.editionId !== next.historyReview?.editionId;
+  const sourceChanged = reviewSourceChanged(previous, next);
   const protectionChanged = modelSessionBusy(previous) !== modelSessionBusy(next);
   const invalidDraft = next.mappingReview !== null && !matches(next.mappingReview, scope(next));
   const invalidConsent =

@@ -1,15 +1,21 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 import { chromium } from '@playwright/test';
 
 // Serve only built workbench pages and hashed assets. No repository or dev server access.
 export async function serveWorkbench() {
-  const workspace = process.env.ZLOZ_WORKSPACE === '1';
-  const root = new URL(workspace ? './dist/' : '../dist/', import.meta.url);
-  const html = await readFile(new URL('index.html', root));
+  const packed = process.env.ZLOZ_PACKED_DIST;
+  const workspace = !packed && process.env.ZLOZ_WORKSPACE === '1';
+  const root = packed
+    ? pathToFileURL(packed + '/')
+    : new URL(workspace ? './dist/' : '../dist/', import.meta.url);
+  const html = await readFile(
+    new URL(packed ? 'qualification/1000-flat/index.html' : 'index.html', root),
+  );
   const hash = createHash('sha256').update(html).digest('hex').slice(0, 16);
   const types = {
     js: 'text/javascript',
@@ -21,7 +27,7 @@ export async function serveWorkbench() {
   const server = createServer(async (req, res) => {
     const path = req.url;
     if (
-      !/^\/(?:qualification\/\d+-(?:nested|flat)\/|_astro\/[\w.-]+\.(?:js|css|woff2)|favicon\.svg)?$/.test(
+      !/^\/(?:(?:groups|history|connections)\/|qualification\/\d+-(?:nested|flat)\/|_astro\/[\w.-]+\.(?:js|css|woff2)|favicon\.svg)?$/.test(
         path,
       )
     ) {
@@ -50,6 +56,7 @@ export async function serveWorkbench() {
   console.log(
     JSON.stringify({
       workspace,
+      packed: Boolean(packed),
       htmlHash: hash,
       editor: html.toString().match(/component-url="([^"]+)"/)?.[1],
     }),

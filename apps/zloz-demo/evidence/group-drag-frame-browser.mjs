@@ -76,10 +76,42 @@ await withWorkbench(async (browser, origin) => {
       before,
     );
     const undoMs = Math.round(performance.now() - started);
+    // Keep Playwright's real pointer stream moving without an extra animation
+    // callback per sample. Measure visible updates separately from driver steps.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.evaluate(() => performance.clearMarks('node-moved'));
+    await page.mouse.move(x + 90, y, { steps: 30 });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+    const sustained = await page.evaluate(() => {
+      const marks = performance.getEntriesByName('node-moved');
+      const intervals = marks
+        .slice(1)
+        .map((m, i) => m.startTime - marks[i].startTime)
+        .sort((a, b) => a - b);
+      const median = intervals[Math.floor(intervals.length / 2)];
+      return {
+        updates: marks.length,
+        medianMs: Math.round(median),
+        maxMs: Math.round(intervals.at(-1)),
+      };
+    });
+    assert(sustained.updates >= 2, 'Expected a sustained preview');
+    await page.mouse.up();
+    await page.waitForFunction(
+      (x) => parseFloat(document.querySelector('[data-flow-node="n1"]').style.left) > x,
+      before,
+    );
+    await undo.click();
+    await page.waitForFunction(
+      (x) => parseFloat(document.querySelector('[data-flow-node="n1"]').style.left) === x,
+      before,
+    );
     const sorted = frames.sort((a, b) => a - b);
     console.log(
       JSON.stringify({
         scenario,
+        sustained,
         frames: FRAMES,
         medianMs: Math.round((sorted[FRAMES / 2] + sorted[FRAMES / 2 - 1]) / 2),
         maxMs: Math.round(sorted.at(-1)),

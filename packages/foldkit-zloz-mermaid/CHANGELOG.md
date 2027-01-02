@@ -12,10 +12,9 @@
 
 ## [0.13.1](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-mermaid-v0.13.0...foldkit-zloz-mermaid-v0.13.1) (2027-01-02)
 
-
 ### Miscellaneous Chores
 
-* **foldkit-zloz-mermaid:** Synchronize foldkit-zloz versions
+- **foldkit-zloz-mermaid:** Synchronize foldkit-zloz versions
 
 ## [0.13.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-mermaid-v0.12.0...foldkit-zloz-mermaid-v0.13.0) (2026-12-05)
 

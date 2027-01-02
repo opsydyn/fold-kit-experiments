@@ -1,7 +1,7 @@
 # Złóż interaction roadmap
 
-Start at main `3a7864bf`. The [workbench](https://zloz.opsydyn.xyz/) and Teams consume
-Złóż 1.0.0-next.6, Astro Effect UI 1.0.0-next.8 and Effect 4.2.3.
+Measurements began on main `3a7864bf`. The [workbench](https://zloz.opsydyn.xyz/) and Teams consume
+[Złóż 1.0.0-next.7](https://github.com/opsydyn/fold-kit-experiments/actions/runs/53284546014), Astro Effect UI 1.0.0-next.8 and Effect 4.2.3.
 [Effect qualification](docs/assessments/2027-01-01-effect-ui-4.2.3.md) covers controlled
 inputs and camera comparisons. Keep the fixed-bar gallery policy separate. The editor
 needs its first island immediately.
@@ -126,7 +126,7 @@ pan and 49.7 ms for zoom (medians). Listener to DOM took 5.4 and 5.6 ms.
 The demo normally loads the published archive. Compare it with a separate Astro
 build resolving the local core and Effect UI entry. The default build is unchanged
 by this comparison. The workspace baseline before the package change also took
-133/134 ms at 1,000 nodes. No new package has been published.
+133/134 ms at 1,000 nodes. These measurements predate the next.7 release.
 
 | Fixture      | Steps | Published step → workspace step | Pointer to DOM | Workspace max step | Release | Undo |
 | ------------ | ----: | ------------------------------: | -------------: | -----------------: | ------: | ---: |

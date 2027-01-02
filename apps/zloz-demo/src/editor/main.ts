@@ -131,6 +131,9 @@ export default Html.component({ name: 'ZlozArchitecture', model: Model, message:
       if (state._tag !== 'Loading') return $.set(model);
       const pending = state;
       state = ToolState.Available({ tools: message.tools });
+      // Closing the controls while a section downloads cancels its navigation.
+      if (current.sidebarCollapsed && pending.intent._tag === 'SelectedWorkbenchSection')
+        return $.set(Model.Ready({ toolState: state, workbench: current }));
       if (current.editor.revision !== pending.revision || current.editor.gesture.type !== 'idle')
         return $.set(
           Model.Ready({

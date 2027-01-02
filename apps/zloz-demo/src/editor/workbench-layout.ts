@@ -1,6 +1,7 @@
 import { type EditorState } from '@opsydyn/foldkit-zloz';
 import { historyMinimap, viewportControlActions } from '@opsydyn/foldkit-zloz/effect-ui';
-import { Schema } from 'effect';
+import { Effect, Queue, Schema, Stream } from 'effect';
+import { Mount } from 'effect/ui';
 import type { View } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
 
@@ -34,6 +35,38 @@ const sections: readonly (readonly [WorkbenchSection, string])[] = [
   ['patch', 'Patch review'],
   ['alchemy', 'Domain review'],
 ];
+
+// Escape belongs to in-progress field edits and native pickers first.
+const sidebarEscape = Mount.makeStream(
+  'WorkbenchSidebarEscape',
+  { args: {} },
+  (sidebar: HTMLElement) =>
+    Stream.callback<Message>((queue) => {
+      const bind = Effect.sync(() => {
+        const escape = (event: KeyboardEvent) => {
+          if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat)
+            return;
+          if (
+            event.target instanceof Element &&
+            event.target.closest(
+              'input, textarea, select, [contenteditable], [role="combobox"], [role="dialog"]',
+            )
+          )
+            return;
+          const toggle = sidebar.querySelector<HTMLButtonElement>(
+            '.workbench-sidebar-toggle[aria-expanded="true"]',
+          );
+          if (!toggle) return;
+          event.preventDefault();
+          toggle.focus();
+          Queue.offerUnsafe(queue, Message.PressedSidebarEscape());
+        };
+        sidebar.addEventListener('keydown', escape);
+        return () => sidebar.removeEventListener('keydown', escape);
+      });
+      return Effect.acquireRelease(bind, Effect.sync);
+    }),
+);
 
 type Chrome = Readonly<{
   collapsed: boolean;
@@ -232,6 +265,7 @@ export function workbenchLayout<M>(
       h.aside
         .class('workbench-sidebar')
         .attr('aria-label', 'Workbench controls')
+        .onMount(Mount.map(sidebarEscape(), send))
         .children(
           chrome(
             h,

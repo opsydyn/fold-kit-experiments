@@ -201,6 +201,7 @@ async function filter(browser, origin) {
 async function mobile(browser, origin) {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
     isMobile: true,
     hasTouch: true,
   });
@@ -211,12 +212,61 @@ async function mobile(browser, origin) {
   console.log(JSON.stringify({ mobileCanvas: width }));
   assert(width >= 320, 'Mobile canvas needs at least 320px');
   const toggle = page.getByRole('button', { name: 'Show controls', exact: true });
+  const download = Promise.withResolvers();
+  await page.route('**/tools.*.js', async (route) => {
+    await download.promise;
+    await route.continue();
+  });
+  const selected = surface.locator('[data-flow-handle="source"]').first();
+  await selected.press('Enter');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
   await toggle.tap();
   const hide = page.getByRole('button', { name: 'Hide controls', exact: true });
   await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('link', { name: 'Skip to canvas' })).toHaveAttribute(
+    'href',
+    '#flow-demo-surface',
+  );
+  const search = page.locator('input[type=search]:visible').first();
+  await search.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(hide).toBeVisible();
+  const expanded = await surface.boundingBox();
+  console.log(JSON.stringify({ expanded }));
+  assert(expanded.width >= 320 && expanded.height >= 240, JSON.stringify(expanded));
+  const ports = page.getByRole('button', { name: 'Ports', exact: true });
+  await ports.press('Enter');
+  await expect(page.getByText('Loading tools…')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  download.resolve();
+  await expect(page.getByText('Loading tools…')).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press('Enter');
+  await ports.press('Enter');
+  await expect(ports).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(ports).toHaveAttribute('aria-pressed', 'true');
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const controls = page.locator('.workbench-sidebar-content');
+    await expect(controls).toBeVisible();
+    const bounds = await surface.boundingBox();
+    assert(bounds.width >= 300 && bounds.height >= 180, JSON.stringify(bounds));
+    assert(await controls.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  }
   await hide.press('Enter');
   await expect(toggle).toBeFocused();
   await expect(surface.locator('[data-flow-node]')).toHaveCount(3);
+  await page.getByRole('link', { name: 'Skip to canvas' }).press('Enter');
+  await expect(surface).toBeFocused();
   await page.close();
 }
 async function recovery(browser, origin) {

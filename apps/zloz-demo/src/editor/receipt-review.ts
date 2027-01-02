@@ -146,6 +146,7 @@ function focusReceipt(
 const allowed = new Set<string>([
   'SelectedWorkbenchSection',
   'ClickedWorkbenchSidebar',
+  'PressedSidebarEscape',
   'SelectedThemePreference',
   'ChangedSystemColorScheme',
   'LoadedThemePreference',

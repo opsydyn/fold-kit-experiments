@@ -537,6 +537,7 @@ export const Message = UiSchema.TaggedEnum({
   ClickedMermaidPreview: {},
   SelectedWorkbenchSection: { section: WorkbenchSection },
   ClickedWorkbenchSidebar: {},
+  PressedSidebarEscape: {},
   ClickedMermaidLossConsent: {
     modelId: Schema.String,
     epoch: Schema.Number,

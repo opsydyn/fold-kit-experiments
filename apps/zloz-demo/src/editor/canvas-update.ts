@@ -82,6 +82,9 @@ export function canvasHandlers(model: Model) {
       if (!result) return { model };
       return { model: { ...model, editor: updateEditor(model.editor, result.event) } };
     },
+    PressedSidebarEscape: () => ({
+      model: model.sidebarCollapsed ? model : { ...model, sidebarCollapsed: true },
+    }),
     ClickedWorkbenchSidebar: () => ({
       model: { ...model, sidebarCollapsed: !model.sidebarCollapsed },
     }),

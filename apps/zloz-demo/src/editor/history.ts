@@ -99,6 +99,7 @@ export function historyAllowsMessage(message: Message): boolean {
     'FailedExportEditions',
     'SelectedWorkbenchSection',
     'ClickedWorkbenchSidebar',
+    'PressedSidebarEscape',
     'SelectedThemePreference',
     'ChangedSystemColorScheme',
     'LoadedThemePreference',

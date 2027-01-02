@@ -236,3 +236,67 @@ test('stale/readonly/busy requests, malformed IDs and new protections never cons
   );
   expect(noop).toEqual({ type: 'unchanged', editor });
 });
+
+test('published moves share unaffected geometry through release, Undo and Redo', () => {
+  const editor = init();
+  const moved = applyGroupOperationV3(
+    editor,
+    req(editor, { operation: 'move', nodeIds: ['g'], delta: { x: 12, y: 5 } }),
+  ).editor;
+  expect(moved.document.graph.nodes[2]).toBe(editor.document.graph.nodes[2]);
+  expect(moved.document.graph.edges).toBe(editor.document.graph.edges);
+  expect(moved.document.graph.nodes[0]).not.toBe(editor.document.graph.nodes[0]);
+  expect(moved.history.past[0]).toBe(editor.document);
+  const back = undo(moved).editor;
+  expect(back.document).toBe(editor.document);
+  expect(back.history.future[0]).toBe(moved.document);
+  const redo = { type: 'RedoPressed' as const, source: captureGroupEditorSourceV3(back) };
+  expect(updateGroupEditorV3(back, redo, { canCommitGroupDocumentV3: () => 'Locked' }).type).toBe(
+    'blocked',
+  );
+  const forward = updateGroupEditorV3(back, redo).editor;
+  expect(forward.document).toBe(moved.document);
+  expect(forward.history.past[0]).toBe(editor.document);
+  expect(forward.revision).toBe(3);
+});
+
+test('restored documents are captured before sharing with the history stack', () => {
+  const editor = structuredClone(init());
+  const moved = applyGroupOperationV3(
+    editor,
+    req(editor, { operation: 'move', nodeIds: ['g'], delta: { x: 12, y: 5 } }),
+  ).editor;
+  const frame = moved.history.past[0];
+  expect(frame).toEqual(editor.document);
+  expect(frame).not.toBe(editor.document);
+  Object.assign(editor.document.graph.nodes[2]?.position ?? {}, { x: 111 });
+  expect(frame?.graph.nodes[2]?.position.x).toBe(600);
+  expect(moved.document.graph.nodes[2]?.position.x).toBe(600);
+  expect(Object.isFrozen(frame?.graph.nodes[2]?.position)).toBe(true);
+});
+
+test('two expanding siblings accumulate both changes and remain one protected edit', () => {
+  const child = wire.graph.nodes[0]!;
+  const nodes = [...wire.graph.nodes, { ...child, id: 'second', position: { x: 320, y: 260 } }].map(
+    (n) => (n.parentId === 'g' ? { ...n, expandParent: true } : n),
+  );
+  const editor = createGroupEditorV3(
+    captureGroupDocumentV3({ ...wire, graph: { ...wire.graph, nodes } }),
+    { sessionId: 'siblings' },
+  );
+  const operation = req(editor, {
+    operation: 'move',
+    nodeIds: ['child', 'second'],
+    delta: { x: -100, y: 100 },
+  });
+  const moved = applyGroupOperationV3(editor, operation);
+  expect(moved.type).toBe('applied');
+  expect(moved.editor.document.graph.nodes.find((n) => n.id === 'g')).toMatchObject({
+    position: { x: 24, y: 80 },
+    size: { width: 476, height: 376 },
+  });
+  expect(undo(moved.editor).editor.document).toBe(editor.document);
+  expect(
+    applyGroupOperationV3(editor, operation, { canResizeNode: () => 'Protected' }).editor,
+  ).toBe(editor);
+});

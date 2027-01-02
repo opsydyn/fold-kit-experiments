@@ -381,3 +381,31 @@ for (const family of ['c4', 'ddd'] as const)
       page.getByRole('button', { name: 'C4 system at root', exact: true }),
     ).toBeVisible();
   });
+
+test('editor controls preserve canvas selection and return keyboard focus on Escape', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const surface = page.locator('[data-effect-ui-workbench="architecture"] [data-flow-surface]');
+  await expect(surface).toBeVisible();
+  const selected = surface.locator('[data-flow-handle="source"]').first();
+  await selected.press('Enter');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  const show = page.getByRole('button', { name: 'Show controls', exact: true });
+  if ((page.viewportSize()?.width ?? 0) <= 760) await show.press('Enter');
+  const hide = page.getByRole('button', { name: 'Hide controls', exact: true });
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  expect((await surface.boundingBox())?.width).toBeGreaterThanOrEqual(320);
+  const search = page.locator('input[type=search]:visible').first();
+  await search.press('Escape');
+  await expect(search).toBeFocused();
+  const ports = page.getByRole('button', { name: 'Ports', exact: true });
+  await ports.press('Enter');
+  await expect(ports).toHaveAttribute('aria-pressed', 'true');
+  await ports.press('Escape');
+  await expect(show).toBeFocused();
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(ports).toHaveAttribute('aria-pressed', 'true');
+});

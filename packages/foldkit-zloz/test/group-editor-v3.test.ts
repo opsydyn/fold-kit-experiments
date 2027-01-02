@@ -545,3 +545,16 @@ test('source freshness includes capability, mode and camera even when the graph 
     expect(result.editor).toBe(current);
   }
 });
+
+test('a zero entity diff still distinguishes reordered nodes from an equivalent document', () => {
+  const editor = init();
+  expect(apply(editor, structuredClone(editor.document))).toEqual({ type: 'unchanged', editor });
+  const graph = editor.document.graph;
+  const reordered = { ...editor.document, graph: { ...graph, nodes: [...graph.nodes].reverse() } };
+  const denied = apply(editor, reordered, { canCommitGroupDocumentV3: () => 'Locked' });
+  expect(denied.type).toBe('blocked');
+  const accepted = apply(editor, reordered);
+  expect(accepted.type).toBe('applied');
+  expect(accepted.editor.document).toEqual(reordered);
+  expect(travel(accepted.editor, 'UndoPressed').editor.document).toBe(editor.document);
+});

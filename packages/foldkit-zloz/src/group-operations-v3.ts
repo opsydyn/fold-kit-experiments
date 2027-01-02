@@ -8,7 +8,7 @@ import {
 } from './edit-data';
 import { isGraph, ZlozError } from './graph';
 import { graphChanges } from './graph-change-policy';
-import { captureGroupDocumentV3, hasTranslationBudget } from './group-document-v3';
+import { captureGroupEditV3, hasTranslationBudget } from './group-document-v3';
 import {
   applyGroupEditorTransactionV3,
   captureGroupEditorSourceV3,
@@ -21,7 +21,7 @@ import {
 } from './group-editor-v3';
 import { withDescendants } from './group-presentation';
 import { historyValueEqual } from './history';
-import { expandParents } from './parent-expansion';
+import { expandParentsFor } from './parent-expansion';
 import type { JsonValue, Point, Size, ZlozGraph, ZlozNode } from './types';
 export type ZlozGroupOperationV3 =
   | Readonly<{
@@ -149,7 +149,10 @@ function selectedRoots(graph: ZlozGraph, ids: readonly string[]): ReadonlySet<st
 }
 type GroupGraphEdit = Readonly<{ graph: ZlozGraph; expand: readonly string[] }>;
 function editedGraph(graph: ZlozGraph, operation: ZlozGroupOperationV3): GroupGraphEdit {
-  if ('nodeIds' in operation) for (const id of operation.nodeIds) requireNode(graph, id);
+  if ('nodeIds' in operation) {
+    const ids = operation.nodeIds.length > 1 ? new Set(graph.nodes.map((node) => node.id)) : null;
+    for (const id of operation.nodeIds) if (!ids?.has(id)) requireNode(graph, id);
+  }
   switch (operation.operation) {
     case 'move': {
       const moving = withDescendants(graph, operation.nodeIds);
@@ -251,22 +254,23 @@ function editedGraph(graph: ZlozGraph, operation: ZlozGroupOperationV3): GroupGr
 }
 /** @internal Draw an unconstrained translation of an owned document. This is
  * geometry only. It cannot be applied as a transaction. A constrained edit,
- * custom policy, or uncertain input goes through the full planner instead. */
+ * document policy, or uncertain input goes through the full planner instead. */
 export function previewTranslation(
   editor: ZlozGroupEditorStateV3,
   source: ZlozGroupEditorSourceV3,
   nodeIds: readonly string[],
   delta: Point,
   policy: ZlozGroupEditorPolicyV3,
-): ZlozGraph | undefined {
-  if (
-    policy.canMoveNode ||
-    policy.canCommitGroupDocumentV3 ||
-    !hasTranslationBudget(editor.document, 0)
-  )
+):
+  | Readonly<{ type: 'preview'; graph: ZlozGraph }>
+  | Readonly<{ type: 'blocked'; reason: string }>
+  | undefined {
+  if (policy.canCommitGroupDocumentV3 || !hasTranslationBudget(editor.document, 0))
     return undefined;
   const fresh = reviewGroupEditorTransactionV3(editor, { source, document: editor.document });
   if (fresh.type !== 'unchanged') return undefined;
+  const original = editor.document.graph;
+  let preview: ZlozGraph;
   // oxlint-disable-next-line linteffect/no-try-catch -- Delegate malformed edits to the planner for its normal blocked result.
   try {
     const operation = ownEditorEdit<ZlozGroupOperationV3>(
@@ -274,7 +278,6 @@ export function previewTranslation(
       validOperation,
       'v3 group operation',
     );
-    const original = editor.document.graph;
     const { graph, expand } = editedGraph(original, operation);
     if (!hasTranslationBudget(editor.document, expand.length)) return undefined;
     for (const [index, node] of graph.nodes.entries()) {
@@ -290,11 +293,27 @@ export function previewTranslation(
       Object.freeze(node);
     }
     Object.freeze(graph.nodes);
-    return Object.freeze(graph);
+    preview = Object.freeze(graph);
   } catch (error) {
     if (error instanceof ZlozError) return undefined;
     throw error;
   }
+  // Only positions can change here. Mirror the full policy traversal in
+  // source order, including implicit descendants. Policy exceptions propagate.
+  if (policy.canMoveNode) {
+    for (const [index, before] of original.nodes.entries()) {
+      const after = preview.nodes[index];
+      if (
+        !after ||
+        (before.position.x === after.position.x && before.position.y === after.position.y)
+      )
+        continue;
+      const reason = policy.canMoveNode(before, original);
+      if (reason != null)
+        return { type: 'blocked', reason: reason.trim() || 'The graph change is protected.' };
+    }
+  }
+  return { type: 'preview', graph: preview };
 }
 /** @internal Shared authored geometry constraints for v3 planners and layout. */
 export function assertGroupGeometryConstraintsV3(source: ZlozGraph, target: ZlozGraph): void {
@@ -368,11 +387,10 @@ function build(
       source = captureGroupEditorSourceV3(editor);
     const edited = editedGraph(source.document.graph, operation);
     // Reject cycles/invalid parents before walking any newly authored ancestor chain.
-    const candidate = captureGroupDocumentV3({ ...source.document, graph: edited.graph });
-    let graph = candidate.graph;
-    for (const id of edited.expand) graph = expandParents(graph, id);
+    const candidate = captureGroupEditV3(source.document, edited.graph);
+    const graph = expandParentsFor(candidate.graph, edited.expand);
     const document =
-      graph === candidate.graph ? candidate : captureGroupDocumentV3({ ...source.document, graph });
+      graph === candidate.graph ? candidate : captureGroupEditV3(source.document, graph);
     assertGroupGeometryConstraintsV3(source.document.graph, document.graph);
     const changes = graphChanges(source.document.graph, document.graph);
     return Object.freeze({

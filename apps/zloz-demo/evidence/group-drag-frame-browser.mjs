@@ -2,6 +2,125 @@
 import assert from 'node:assert/strict';
 
 import { withWorkbench } from './workbench-server.mjs';
+// The existing wall-clock probes include browser automation and frame waits.
+// Time the revision mutation separately, starting inside the browser.
+async function measureHistory(page, node, undo, before) {
+  const fixture = page.locator('[data-qualification-revision]');
+  const initial = Number(await fixture.getAttribute('data-qualification-revision'));
+  await fixture.evaluate((root) => {
+    let start;
+    const begin = (event) => {
+      // A release can also synthesize a click. Only the Undo button starts
+      // a click sample, and its pointerup must not start a drag sample.
+      const undoClick = event.target.closest?.('button')?.textContent.trim() === 'Undo';
+      if (event.type === 'click' ? undoClick : !undoClick) start = performance.now();
+    };
+    window.addEventListener('pointerup', begin, true);
+    window.addEventListener('click', begin, true);
+    new MutationObserver(() => {
+      if (start === undefined) return;
+      performance.mark('history-change', { detail: performance.now() - start });
+      start = undefined;
+    }).observe(root, { attributes: true, attributeFilter: ['data-qualification-revision'] });
+  });
+  const samples = 10;
+  for (let i = 0; i < samples; i++) {
+    const handle = await page.locator('[data-flow-handle="n1"]').first().boundingBox();
+    assert(handle);
+    const x = handle.x + handle.width / 2,
+      y = handle.y + handle.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y);
+    await page.waitForFunction(
+      (x) => parseFloat(document.querySelector('[data-flow-node="n1"]').style.left) > x,
+      before,
+    );
+    await page.mouse.up();
+    const revision = initial + 2 * i + 1;
+    await page
+      .locator('[data-qualification-revision="' + revision + '"][data-qualification-history="1"]')
+      .waitFor();
+    assert((await node.evaluate((el) => parseFloat(el.style.left))) > before);
+    await undo.click();
+    await page
+      .locator(
+        '[data-qualification-revision="' + (revision + 1) + '"][data-qualification-history="0"]',
+      )
+      .waitFor();
+    assert.equal(await node.evaluate((el) => parseFloat(el.style.left)), before);
+  }
+  const times = await page.evaluate(() =>
+    performance.getEntriesByName('history-change').map((mark) => mark.detail),
+  );
+  assert.equal(times.length, samples * 2);
+  const summary = (parity) => {
+    const sorted = times.filter((_, i) => i % 2 === parity).sort((a, b) => a - b);
+    return {
+      medianMs: Number(((sorted[samples / 2 - 1] + sorted[samples / 2]) / 2).toFixed(1)),
+      maxMs: Number(sorted.at(-1).toFixed(1)),
+    };
+  };
+  return { samples, release: summary(0), undo: summary(1) };
+}
+
+async function checkBoundaryDrag(page, undo) {
+  const fixture = page.locator('[data-qualification-revision]');
+  const revision = Number(await fixture.getAttribute('data-qualification-revision'));
+  const left = () =>
+    page
+      .locator('[data-flow-node]')
+      .evaluateAll((nodes) =>
+        Object.fromEntries(
+          nodes.map((node) => [node.dataset.flowNode, parseFloat(node.style.left)]),
+        ),
+      );
+  const before = await left();
+  const drag = async () => {
+    const box = await page.locator('[data-flow-handle="n0"]').boundingBox();
+    assert(box);
+    const x = box.x + 80,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 45, y, { steps: 5 });
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    return left();
+  };
+  const preview = await drag();
+  assert.equal(preview.n0 - before.n0, 60);
+  for (const [id, x] of Object.entries(before))
+    assert.equal(preview[id] - x, Number(id.slice(1)) < 50 ? 60 : 0, id);
+  await page.mouse.up();
+  await page.locator('[data-qualification-history="1"]').waitFor();
+  assert.deepEqual(await left(), preview);
+  await undo.click();
+  await page.locator('[data-qualification-history="0"]').waitFor();
+  assert.deepEqual(await left(), before);
+  await page.getByRole('button', { name: 'Toggle protection' }).click();
+  assert.deepEqual(await drag(), before);
+  await page.mouse.up();
+  await page
+    .getByText('Qualification policy protects movement.', { exact: false })
+    .first()
+    .waitFor({ timeout: 3000 });
+  assert.deepEqual(await left(), before);
+  assert.equal(Number(await fixture.getAttribute('data-qualification-revision')), revision + 2);
+  assert.equal(await fixture.getAttribute('data-qualification-history'), '0');
+  console.log(
+    JSON.stringify({
+      boundary: 'n0',
+      rendered: Object.keys(before).length,
+      protectedRelease: 'blocked',
+    }),
+  );
+}
+
 await withWorkbench(async (browser, origin) => {
   const errors = [];
   for (const scenario of ['100-flat', '100-nested', '1000-flat', '1000-nested']) {
@@ -107,11 +226,13 @@ await withWorkbench(async (browser, origin) => {
       (x) => parseFloat(document.querySelector('[data-flow-node="n1"]').style.left) === x,
       before,
     );
+    const historyToDom = await measureHistory(page, node, undo, before);
     const sorted = frames.sort((a, b) => a - b);
     console.log(
       JSON.stringify({
         scenario,
         sustained,
+        historyToDom,
         frames: FRAMES,
         medianMs: Math.round((sorted[FRAMES / 2] + sorted[FRAMES / 2 - 1]) / 2),
         maxMs: Math.round(sorted.at(-1)),
@@ -122,6 +243,7 @@ await withWorkbench(async (browser, origin) => {
         moved,
       }),
     );
+    if (scenario === '1000-nested') await checkBoundaryDrag(page, undo);
     await page.close();
   }
   assert.deepEqual(errors, []);

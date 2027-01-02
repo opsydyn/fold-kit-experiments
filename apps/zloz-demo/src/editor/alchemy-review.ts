@@ -45,6 +45,7 @@ const common = new Set([
   'CompletedColorSchemeSave',
   'FailedColorSchemeSave',
   'ClickedWorkbenchSidebar',
+  'PressedSidebarEscape',
   'ClickedMinimalMode',
   'ClickedDiagnosticsPanel',
   'ClickedDiagnosticsEnabled',

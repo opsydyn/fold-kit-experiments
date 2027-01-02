@@ -8,7 +8,7 @@ import {
 } from './edit-data';
 import { isGraph, ZlozError } from './graph';
 import { graphChanges } from './graph-change-policy';
-import { captureGroupDocumentV3, hasTranslationBudget } from './group-document-v3';
+import { captureGroupEditV3, hasTranslationBudget } from './group-document-v3';
 import {
   applyGroupEditorTransactionV3,
   captureGroupEditorSourceV3,
@@ -368,11 +368,11 @@ function build(
       source = captureGroupEditorSourceV3(editor);
     const edited = editedGraph(source.document.graph, operation);
     // Reject cycles/invalid parents before walking any newly authored ancestor chain.
-    const candidate = captureGroupDocumentV3({ ...source.document, graph: edited.graph });
+    const candidate = captureGroupEditV3(source.document, edited.graph);
     let graph = candidate.graph;
     for (const id of edited.expand) graph = expandParents(graph, id);
     const document =
-      graph === candidate.graph ? candidate : captureGroupDocumentV3({ ...source.document, graph });
+      graph === candidate.graph ? candidate : captureGroupEditV3(source.document, graph);
     assertGroupGeometryConstraintsV3(source.document.graph, document.graph);
     const changes = graphChanges(source.document.graph, document.graph);
     return Object.freeze({

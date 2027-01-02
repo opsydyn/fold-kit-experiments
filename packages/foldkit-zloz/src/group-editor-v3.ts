@@ -234,9 +234,10 @@ function policyReason(
   target: ZlozGroupDocumentV3,
   operation: ZlozGroupEditorCommitV3['operation'],
   policy: ZlozGroupEditorPolicyV3,
+  reviewedChanges?: ReturnType<typeof graphChanges>,
 ): string | null {
   const source = checkedGroupDocumentV3(editor.document);
-  const changes = graphChanges(source.graph, target.graph);
+  const changes = reviewedChanges ?? graphChanges(source.graph, target.graph);
   for (const change of changes)
     if (
       change.entity === 'node' &&
@@ -279,8 +280,13 @@ export function reviewGroupEditorTransactionV3(
   | Readonly<{ type: 'ready'; document: ZlozGroupDocumentV3 }> {
   const target = prepare(editor, transaction.source, transaction.document);
   if ('type' in target) return target;
-  if (historyValueEqual(editor.document, target)) return { type: 'unchanged', editor };
-  const reason = policyReason(editor, target, 'apply', policy);
+  const source = checkedGroupDocumentV3(editor.document);
+  if (source === target) return { type: 'unchanged', editor };
+  const changes = graphChanges(source.graph, target.graph);
+  // Entity changes prove inequality. Reordering and envelope-only edits
+  // still need complete document comparison when the entity diff is empty.
+  if (!changes.length && historyValueEqual(source, target)) return { type: 'unchanged', editor };
+  const reason = policyReason(editor, target, 'apply', policy, changes);
   if (reason !== null) return blocked(editor, 'protected', reason);
   return { type: 'ready', document: target };
 }
@@ -300,7 +306,7 @@ export function applyGroupEditorTransactionV3(
       document: target,
       revision: editor.revision + 1,
       history: history(
-        [...editor.history.past, captureGroupDocumentV3(editor.document)].slice(
+        [...editor.history.past, checkedGroupDocumentV3(editor.document)].slice(
           -editor.historyLimit,
         ),
         [],
@@ -330,9 +336,9 @@ export function updateGroupEditorV3(
   if (reason !== null) return blocked(editor, 'protected', reason);
   const past = undo
     ? frames.slice(0, -1)
-    : [...editor.history.past, captureGroupDocumentV3(editor.document)].slice(-editor.historyLimit);
+    : [...editor.history.past, checkedGroupDocumentV3(editor.document)].slice(-editor.historyLimit);
   const future = undo
-    ? [...editor.history.future, captureGroupDocumentV3(editor.document)].slice(
+    ? [...editor.history.future, checkedGroupDocumentV3(editor.document)].slice(
         -editor.historyLimit,
       )
     : frames.slice(0, -1);

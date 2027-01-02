@@ -55,6 +55,8 @@ async function qualify() {
   console.log(
     JSON.stringify({ version: installed.version, integrity: installed.integrity, dependencies }),
   );
+  await cp(join(demo, 'evidence/group-selection.mjs'), join(cwd, 'group-selection.mjs'));
+  execFileSync(process.execPath, ['group-selection.mjs'], { cwd, stdio: 'inherit' });
   execFileSync(join(cwd, 'node_modules/.bin/astro'), ['build'], { cwd, stdio: 'inherit' });
   execFileSync(process.execPath, [join(demo, 'evidence/group-drag-frame-browser.mjs')], {
     cwd,

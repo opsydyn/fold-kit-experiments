@@ -64,6 +64,63 @@ async function measureHistory(page, node, undo, before) {
   return { samples, release: summary(0), undo: summary(1) };
 }
 
+async function checkBoundaryDrag(page, undo) {
+  const fixture = page.locator('[data-qualification-revision]');
+  const revision = Number(await fixture.getAttribute('data-qualification-revision'));
+  const left = () =>
+    page
+      .locator('[data-flow-node]')
+      .evaluateAll((nodes) =>
+        Object.fromEntries(
+          nodes.map((node) => [node.dataset.flowNode, parseFloat(node.style.left)]),
+        ),
+      );
+  const before = await left();
+  const drag = async () => {
+    const box = await page.locator('[data-flow-handle="n0"]').boundingBox();
+    assert(box);
+    const x = box.x + 80,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 45, y, { steps: 5 });
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    return left();
+  };
+  const preview = await drag();
+  assert.equal(preview.n0 - before.n0, 60);
+  for (const [id, x] of Object.entries(before))
+    assert.equal(preview[id] - x, Number(id.slice(1)) < 50 ? 60 : 0, id);
+  await page.mouse.up();
+  await page.locator('[data-qualification-history="1"]').waitFor();
+  assert.deepEqual(await left(), preview);
+  await undo.click();
+  await page.locator('[data-qualification-history="0"]').waitFor();
+  assert.deepEqual(await left(), before);
+  await page.getByRole('button', { name: 'Toggle protection' }).click();
+  assert.deepEqual(await drag(), before);
+  await page.mouse.up();
+  await page
+    .getByText('Qualification policy protects movement.', { exact: false })
+    .first()
+    .waitFor({ timeout: 3000 });
+  assert.deepEqual(await left(), before);
+  assert.equal(Number(await fixture.getAttribute('data-qualification-revision')), revision + 2);
+  assert.equal(await fixture.getAttribute('data-qualification-history'), '0');
+  console.log(
+    JSON.stringify({
+      boundary: 'n0',
+      rendered: Object.keys(before).length,
+      protectedRelease: 'blocked',
+    }),
+  );
+}
+
 await withWorkbench(async (browser, origin) => {
   const errors = [];
   for (const scenario of ['100-flat', '100-nested', '1000-flat', '1000-nested']) {
@@ -186,6 +243,7 @@ await withWorkbench(async (browser, origin) => {
         moved,
       }),
     );
+    if (scenario === '1000-nested') await checkBoundaryDrag(page, undo);
     await page.close();
   }
   assert.deepEqual(errors, []);

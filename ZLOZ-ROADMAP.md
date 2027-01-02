@@ -33,6 +33,8 @@ needs its first island immediately.
 - [x] Reduce document ownership and canonical comparison during move previews.
       Keep all commit checks, live permissions, source revisions, geometry constraints,
       cancellation and one Undo unit. Compare results with the full planner.
+- [x] Exercise 50, 500 and 1,000 moving nodes with allowed and denied moves,
+      including live permission revocation and one-step Undo.
 - [ ] Bound work to changed roots, descendants and affected edges where possible.
       Preserve parent expansion, collapsed groups, pinned focus and hit testing.
       Profile the remaining scene construction before adding culling or lazy views.
@@ -43,9 +45,10 @@ needs its first island immediately.
 ## P0 · 3 · Canvas first
 
 - [x] Reclaim at least 320 px for the canvas at 390 px viewport width.
-- [ ] Test
-      contextual sheets, persistent selection, focus return, Escape, reduced motion,
-      keyboard-only operation and VoiceOver. Preserve desktop shortcuts.
+- [x] Verify selection, focus return, Escape, skip navigation and opening controls
+      with reduced motion in Chromium at phone sizes.
+- [ ] Validate keyboard-only task completion, touch exploration and VoiceOver
+      on hardware, including pickers, alerts and switching tools.
 
 ## P1 · 4 · Find and edit
 
@@ -193,6 +196,39 @@ before sharing identical nodes and edges. The policy check reuses the entity
 diff within one transaction. An empty diff still requires full comparison to
 detect ordering and viewport changes. The full validation pass scales with
 document size. Profile larger moves and protected boards before setting a gate.
+
+### Larger moves and protected boards · 2 January 2027
+
+Run the packed probe below on the release/Undo archive and on
+`sha512-6FLFvzU3ZRPJSyXnu+H0079A5F6aztwSjpaE09ixisF/guVSFR5/yMyMF9m0Uoq388kaZI8AjP83+3m/yh/PZA==`.
+The Node consumer measures pointer update plus graph retrieval across 20 samples
+after three warmups on the nested 1,000-node board. Each selected root includes
+49 descendants. The denial is on the last moving descendant.
+
+| Moving nodes | Allowed median ms | Denied median ms | Candidate open median ms |
+| ------------ | ----------------: | ---------------: | -----------------------: |
+| 50           |      20.65 → 0.09 |     20.17 → 0.07 |                     0.08 |
+| 500          |      39.24 → 0.14 |     38.96 → 0.12 |                     0.14 |
+| 1,000        |      60.21 → 0.16 |     59.41 → 0.16 |                     0.14 |
+
+These are reducer timings. The browser separately dragged a boundary with all
+1,000 nodes rendered, checked the positions of all 50 moving nodes and 950
+stationary nodes, undid the move and confirmed a protected drag left revision
+and history unchanged. Movement callbacks see changed nodes in document order.
+Whole-document policies and constrained geometry still use the full planner.
+Release rechecks live guards and expands parents in order with one node index.
+
+### Mobile controls · 2 January 2027
+
+At 390 × 844 the side-by-side layout left 199 px for the canvas after opening
+controls. Stacking them gives 378 px, with 326 px when collapsed. Check
+`workbench-browser.mjs` for Escape while tools load, search field handling,
+focus return, persistent section and node selection, portrait and landscape
+bounds and skip-link focus. This is Chromium emulation with reduced motion.
+
+The published-core demo (HTML `a3918c40d55ff47f`) loaded eight modules totalling
+247,075 gzip bytes. Five cold runs measured 750, 746, 754, 753 and 751 ms,
+with median warm startup of 132 ms. The group archive is qualified separately.
 
 ### Reproduce
 

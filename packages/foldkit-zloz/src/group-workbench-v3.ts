@@ -287,8 +287,8 @@ function planGesture(model: ZlozGroupWorkbenchV3, policy: ZlozGroupEditorPolicyV
     );
   if (g.type !== 'move' && g.type !== 'resize') return null;
   if (g.type === 'move') {
-    const graph = previewTranslation(model.editor, g.source, g.nodeIds, g.delta, policy);
-    if (graph) return { type: 'preview' as const, graph };
+    const preview = previewTranslation(model.editor, g.source, g.nodeIds, g.delta, policy);
+    if (preview) return preview;
   }
   return planGroupOperationV3(
     model.editor,

@@ -300,3 +300,43 @@ test('first drag after hydration owns the restored graph once without publishing
     restored.editor,
   );
 });
+
+test('movement guards review the translated descendants in source order and veto atomically', () => {
+  const start = updateGroupWorkbenchV3(init(), {
+    type: 'NodeDragStarted',
+    id: 'g',
+    pointer: 2,
+    point: { x: 0, y: 0 },
+  });
+  const source = start.editor.document.graph;
+  const seen: string[] = [];
+  const policy = {
+    canMoveNode: (node: { id: string }, graph: typeof source) => {
+      expect(graph).toBe(source);
+      seen.push(node.id);
+      return null;
+    },
+  };
+  const move = { type: 'PointerMoved' as const, pointer: 2, point: { x: 30, y: 15 } };
+  const preview = updateGroupWorkbenchV3(start, move, policy);
+  const drawn = groupWorkbenchGraphV3(preview, policy);
+  expect(seen).toEqual(['child', 'g']);
+  expect(drawn.edges).toBe(source.edges);
+  expect(drawn.nodes[0]?.ports).toBe(source.nodes[0]?.ports);
+  const locked = {
+    canMoveNode: (node: { id: string }) => (node.id === 'child' ? 'Child protected' : null),
+  };
+  const denied = updateGroupWorkbenchV3(start, move, locked);
+  expect(denied.status).toBe('Child protected');
+  expect(groupWorkbenchGraphV3(denied, locked)).toBe(source);
+  expect(
+    updateGroupWorkbenchV3(preview, { type: 'PointerReleased', pointer: 2 }, locked).editor,
+  ).toBe(start.editor);
+  expect(() =>
+    updateGroupWorkbenchV3(start, move, {
+      canMoveNode: () => {
+        throw new Error('policy failure');
+      },
+    }),
+  ).toThrow('policy failure');
+});

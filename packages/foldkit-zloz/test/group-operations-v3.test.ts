@@ -274,3 +274,29 @@ test('restored documents are captured before sharing with the history stack', ()
   expect(moved.document.graph.nodes[2]?.position.x).toBe(600);
   expect(Object.isFrozen(frame?.graph.nodes[2]?.position)).toBe(true);
 });
+
+test('two expanding siblings accumulate both changes and remain one protected edit', () => {
+  const child = wire.graph.nodes[0]!;
+  const nodes = [...wire.graph.nodes, { ...child, id: 'second', position: { x: 320, y: 260 } }].map(
+    (n) => (n.parentId === 'g' ? { ...n, expandParent: true } : n),
+  );
+  const editor = createGroupEditorV3(
+    captureGroupDocumentV3({ ...wire, graph: { ...wire.graph, nodes } }),
+    { sessionId: 'siblings' },
+  );
+  const operation = req(editor, {
+    operation: 'move',
+    nodeIds: ['child', 'second'],
+    delta: { x: -100, y: 100 },
+  });
+  const moved = applyGroupOperationV3(editor, operation);
+  expect(moved.type).toBe('applied');
+  expect(moved.editor.document.graph.nodes.find((n) => n.id === 'g')).toMatchObject({
+    position: { x: 24, y: 80 },
+    size: { width: 476, height: 376 },
+  });
+  expect(undo(moved.editor).editor.document).toBe(editor.document);
+  expect(
+    applyGroupOperationV3(editor, operation, { canResizeNode: () => 'Protected' }).editor,
+  ).toBe(editor);
+});

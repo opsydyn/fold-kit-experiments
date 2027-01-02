@@ -8,6 +8,12 @@
 
 - Reserve caller-declared composite edge-label bounds in compound layouts and return validated world-coordinate boxes, including custom badges on unlabeled edges.
 
+## [0.13.1](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-elk-v0.13.0...foldkit-zloz-elk-v0.13.1) (2027-01-02)
+
+### Miscellaneous Chores
+
+- **foldkit-zloz-elk:** Synchronize foldkit-zloz versions
+
 ## [0.13.0](https://github.com/opsydyn/fold-kit-experiments/compare/foldkit-zloz-elk-v0.12.0...foldkit-zloz-elk-v0.13.0) (2026-12-05)
 
 ### Miscellaneous Chores

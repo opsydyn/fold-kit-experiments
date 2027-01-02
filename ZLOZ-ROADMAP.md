@@ -225,10 +225,13 @@ controls. Stacking them gives 378 px, with 326 px when collapsed. Check
 `workbench-browser.mjs` for Escape while tools load, search field handling,
 focus return, persistent section and node selection, portrait and landscape
 bounds and skip-link focus. This is Chromium emulation with reduced motion.
+Keep the stacked layout scoped to the architecture editor. The Groups page
+depends on its own fit geometry for box selection. The native Playwright suite
+checks both journeys in Chromium, Firefox and WebKit at desktop and mobile sizes.
 
-The published-core demo (HTML `a3918c40d55ff47f`) loaded eight modules totalling
-247,075 gzip bytes. Five cold runs measured 750, 746, 754, 753 and 751 ms,
-with median warm startup of 132 ms. The group archive is qualified separately.
+The published-core demo (HTML `80282bb127288da7`) loaded eight modules totalling
+247,075 gzip bytes. Five cold runs measured 769, 754, 752, 754 and 751 ms,
+with median warm startup of 138 ms. The group archive is qualified separately.
 
 ### Reproduce
 

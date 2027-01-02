@@ -15,9 +15,11 @@ const DEFAULT = 'default';
 const placeholder = /<astro-slot(?: name="([^"]*)")?><\/astro-slot>/g;
 
 /**
- * The slots to fill: those with content that the component declares. Content for a slot
- * it does not declare is an error, except Astro's `fallback`, which is not a slot of the
- * component.
+ * The slots to fill: those with content that the component declares. A component that
+ * declares none has no use for a parent, so the answer is `undefined`. One that does needs
+ * `withSlots` even when all are empty: Effect UI lets no root place a slot. Content for a
+ * slot it does not declare is an error, except Astro's `fallback`, which is not a slot of
+ * the component.
  */
 export function slotsOf(component: Component.Any, slots: Slots): Slots | undefined {
   const declared = component.definition.slots;
@@ -31,7 +33,7 @@ export function slotsOf(component: Component.Any, slots: Slots): Slots | undefin
       message: `${component.definition.name} has no slot named "${unknown[0]}". It declares: ${names}.`,
     });
   }
-  return given.length === 0 ? undefined : Object.fromEntries(given);
+  return declared.length === 0 ? undefined : Object.fromEntries(given);
 }
 
 /**
@@ -64,7 +66,6 @@ type Options = Readonly<{
  */
 export function withSlots(
   component: Component.Any,
-  props: IslandProps,
   slots: Slots,
   { fill, fallback }: Options = {},
 ): IslandComponent {
@@ -80,6 +81,7 @@ export function withSlots(
   const declare = component as unknown as Declare;
   const island = Html.component({
     name: 'AstroIsland',
+    props: component.definition.props,
     model: Schema.Null,
     message: Schema.Never,
   }).make({
@@ -87,7 +89,7 @@ export function withSlots(
     update: ($) => $.model,
     view: (h) =>
       declare(h, {
-        props,
+        props: h.props,
         slots: Object.fromEntries(
           Object.keys(slots).map((name) => {
             const element = name === DEFAULT ? h.el(SLOT) : h.el(SLOT).attr('name', name);

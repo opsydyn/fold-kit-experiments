@@ -327,7 +327,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
     ]);
     const page = await context.newPage();
     const writes: string[] = [];
+    let documents = 0;
     page.on('request', (request) => {
+      if (request.resourceType() === 'document') documents += 1;
       if (request.method() === 'POST' && request.url().includes('/api/zloz/diagrams/'))
         writes.push(request.postData() ?? '');
     });
@@ -360,6 +362,10 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await like.press('Enter');
       const panel = page.getByRole('region', { name: 'LikeC4 import' });
       await browserExpect(page.locator('astro-island[ssr]').filter({ has: panel })).toHaveCount(0);
+      // A cold Vite reload closes the native details element. The absence
+      // of a visible SSR panel alone cannot prove that hydration succeeded.
+      expect(documents).toBe(1);
+      await browserExpect(panel).toBeVisible();
       await panel
         .getByLabel('LikeC4 JSON file')
         .setInputFiles(fileURLToPath(new URL('./fixtures/likec4-view.json', import.meta.url)));
@@ -412,6 +418,7 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       await browserExpect(apply).toBeDisabled();
       expect(writes).toEqual([]);
       await consent.check();
+      expect(documents).toBe(1);
       await apply.click();
       await browserExpect(page).toHaveURL(
         new RegExp(`/app/${data.organizationId}/diagrams/[a-f0-9-]{36}$`),
@@ -792,6 +799,9 @@ describe('Astro + private Alchemy Worker + D1 + Domain Durable Object', () => {
       const search = page.getByRole('searchbox', { name: 'Search boards' });
       await search.fill('refund retry');
       await search.press('Enter');
+      // The unfiltered directory already contains this board. Wait for the search
+      // navigation before following its link so the two requests cannot race.
+      await page.waitForURL((url) => url.searchParams.get('q') === 'refund retry');
       const board = page.getByRole('link', { name, exact: true });
       await browserExpect(board).toBeVisible();
       await capture(page, 'dashboard-' + colorScheme);

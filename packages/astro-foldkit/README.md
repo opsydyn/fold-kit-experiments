@@ -29,6 +29,7 @@ one exact version, so both import paths run the same code.
 
 | `@opsydyn/astro-foldkit` | Renders   | Renderer it depends on                        |
 | ------------------------ | --------- | --------------------------------------------- |
+| `1.0.0-next.8` (next)    | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.8`       |
 | `2.0.0`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.6`       |
 | `1.2.3`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.4`       |
 | `1.2.2`                  | Effect UI | `@opsydyn/astro-effect-ui@1.0.0-next.3`       |
@@ -45,7 +46,7 @@ arrived in renderer `1.0.0-next.1`, so they need `1.1.1` or later of this packag
 ## Install
 
 ```sh
-npm install @opsydyn/astro-foldkit effect@4.2.1
+npm install @opsydyn/astro-foldkit effect@4.2.3
 ```
 
 `astro` (`>=5.0.0 <8`) and `effect` (`~4.2.0`) are peer dependencies. Effect UI is part of

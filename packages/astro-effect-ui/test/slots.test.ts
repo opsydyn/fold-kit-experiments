@@ -38,8 +38,8 @@ const slots = { default: '<p>Hello <b>Astro</b></p>', footer: '<small>Foot</smal
 const props = { title: 'Welcome' };
 
 /** An island as Astro delivers it, and the slots Astro reads back from its markup. */
-async function serverIsland() {
-  const { html } = await renderToStaticMarkup(Card, props, slots, hydrating);
+async function serverIsland(given: Record<string, string> = slots) {
+  const { html } = await renderToStaticMarkup(Card, props, given, hydrating);
   const island = document.createElement('astro-island');
   island.innerHTML = html;
   document.body.replaceChildren(island);
@@ -75,11 +75,33 @@ test('slot content that is empty, or the client-only fallback, is not a slot to 
     { default: '  \n', fallback: '<p>Loading</p>' },
     hydrating,
   );
+  expect(html).toContain('<h2>Welcome</h2>');
   expect(html).not.toContain('astro-slot');
   expect(html).not.toContain('Loading');
   await expect(renderToStaticMarkup(Card, props, { aside: '<p>x</p>' }, hydrating)).rejects.toThrow(
     'Card has no slot named "aside". It declares: default, footer.',
   );
+});
+
+test('a component whose slots get no content still renders and hydrates', async () => {
+  const { html } = await renderToStaticMarkup(Card, props, {}, undefined);
+  expect(html).toContain('<h2>Welcome</h2>');
+
+  const { island } = await serverIsland({});
+  const heading = island.querySelector('h2');
+  expect(heading?.textContent).toBe('Welcome');
+  expect(island.innerHTML).not.toContain('data-effect-ui-deferred');
+  await renderer(island)(Card, props, {}, { client: 'load' });
+  expect(island.querySelector('h2')).toBe(heading);
+  island.querySelector('button')?.click();
+  await vi.waitFor(() => expect(island.querySelector('.body')).toBeNull());
+  island.dispatchEvent(new Event('astro:unmount'));
+
+  const built = document.createElement('astro-island');
+  document.body.replaceChildren(built);
+  await renderer(built)(Card, props, {}, { client: 'only' });
+  expect(built.querySelector('h2')?.textContent).toBe('Welcome');
+  built.dispatchEvent(new Event('astro:unmount'));
 });
 
 test('hydration keeps the nodes the server rendered into a slot', async () => {
@@ -132,6 +154,8 @@ test('a slotted component that fails is restored with its slots, and stops a sta
   expect(island.hasAttribute('data-effect-ui-failed')).toBe(true);
 
   const prerendering = { result: { createAstro: () => ({ isPrerendered: true }) } };
+  const deferred = await renderToStaticMarkup(Card, props, slots, hydrating);
+  expect(deferred.html).toContain('data-effect-ui-deferred');
   const built = renderToStaticMarkup.call(prerendering, Card, props, slots, undefined);
   await expect(built).rejects.toThrow(
     'Card rendered nothing on the server and has no client directive.',

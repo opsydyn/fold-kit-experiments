@@ -18,26 +18,22 @@ type Host = Readonly<{
   fallback: IslandFallback | undefined;
   /** Runs the app's hook, when it has one. */
   notify: ((failure: IslandFailure) => Promise<void>) | undefined;
-  /**
-   * The key of the next root built in the browser. The server's keys are plain numbers, so
-   * an island never takes the element ids of another.
-   */
-  nextKey: () => string;
 }>;
 
 /** One start of an island's component. */
 type Run = Readonly<{
   ready: Promise<void>;
+  update: (props: IslandProps) => boolean;
   /** Closes the component's runtime; safe to call more than once. */
   dispose: () => Promise<void>;
 }>;
 
-type Entry = Readonly<{
-  /** The island's `props` attribute when this run was asked for. */
+type Entry = {
+  component: Component.Any;
   props: string | null;
-  run: Promise<Run>;
+  active: Run;
   ready: Promise<void>;
-}>;
+};
 
 /**
  * Starts the component in the island. `fresh` builds it from its props, as `client:only`
@@ -58,12 +54,13 @@ const activate = (
   // Puts back what the island showed before it started. Effect UI empties the
   // container of a root that fails.
   let restore = () => {};
+  let mounted: { setProps: (props: IslandProps) => void } | undefined;
   let live = false;
   let failure: IslandRendererError | undefined;
 
   const dispose = () => {
+    controller.abort();
     closing ??= Promise.resolve().then(() => {
-      controller.abort();
       return Effect.runPromise(Scope.close(scope, Exit.void));
     });
     return closing;
@@ -117,21 +114,31 @@ const activate = (
         ? undefined
         : slotFiller(filled, fresh ? new Map() : keepSlotNodes(island));
     const target =
-      filled === undefined ? definition : withSlots(component, props, filled, { fill, fallback });
-    const given = filled === undefined ? props : {};
+      filled === undefined ? definition : withSlots(component, filled, { fill, fallback });
+
     if (fresh) {
       const before = [...island.childNodes];
       const container = root ?? island.ownerDocument.createElement('div');
       // A rebuilt island has no server state left to adopt.
       island.querySelector(':scope > script[data-effect-ui-state]')?.remove();
-      if (root === null) {
-        island.replaceChildren(container);
+      if (root === null) island.replaceChildren(container);
+      else container.replaceChildren();
+      if (
+        root === null &&
+        before.some(
+          (node) => node.nodeType === 1 || (node.nodeType === 3 && node.textContent?.trim()),
+        )
+      ) {
         restore = () => island.replaceChildren(...before);
       } else {
-        container.replaceChildren();
+        restore = () => {
+          const alert = island.ownerDocument.createElement('p');
+          alert.setAttribute('role', 'alert');
+          alert.textContent = 'This part could not load.';
+          container.replaceChildren(alert);
+        };
       }
-      const key = host.nextKey();
-      yield* BrowserHost.mountEffect(target, given, container, { ...options, key });
+      mounted = yield* BrowserHost.mountEffect(target, props, container, options);
     } else {
       const state = island.querySelector(':scope > script[data-effect-ui-state]')?.textContent;
       if (!root || !state) {
@@ -139,15 +146,29 @@ const activate = (
           message: 'Missing Effect UI hydration markup or state.',
         });
       }
+      // Retain native text edits without serializing live values into HTML.
+      // Snapshot the original nodes only. Password and file inputs never participate.
+      const fields = () =>
+        root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          'textarea,input:not([type]),input[type=text],input[type=email],input[type=search],input[type=tel],input[type=url]',
+        );
       const markup = root.innerHTML;
+      // Avoid traversing SVG-heavy islands that have no native fields.
+      const originals = /<(?:input|textarea)\b/.test(markup) ? fields() : undefined;
       restore = () => {
         root.innerHTML = markup;
+        if (originals?.length)
+          fields().forEach((field, index) => {
+            const original = originals[index];
+            if (original && original.type === field.type && original.name === field.name)
+              field.value = original.value;
+          });
       };
       // SAFETY: Only this renderer emits the adjacent state script using HtmlServer.serializeState.
       const hydrationState = JSON.parse(state) as Renderer.State;
       const hydrated = yield* HtmlHydrate.hydrateEffect(
         target,
-        given,
+        props,
         root,
         hydrationState,
         options,
@@ -155,6 +176,7 @@ const activate = (
       // Before the browser can paint: adoption has just emptied the slot elements.
       if (fill !== undefined) fillSlotElements(island, fill);
       yield* hydrated.adopted;
+      mounted = hydrated;
     }
     if (fill !== undefined) fillSlotElements(island, fill);
     if (failure !== undefined) return yield* failure;
@@ -172,7 +194,15 @@ const activate = (
     await fail({ error, phase: 'activate' });
     throw error;
   });
-  return { ready, dispose };
+  return {
+    ready,
+    dispose,
+    update(next) {
+      if (!live || !mounted || failure || closing) return false;
+      mounted.setProps(next);
+      return true;
+    },
+  };
 };
 
 /** The client renderer, with every island run in the app's runtime when it has one. */
@@ -183,11 +213,9 @@ export function makeClientRenderer(runtime: AnyClientRuntime = {}) {
   // services, which `astroComponent` has checked each component against.
   const run =
     runtime.layer === undefined ? Effect.runPromise : ManagedRuntime.make(runtime.layer).runPromise;
-  let built = 0;
   const host: Host = {
     run,
     fallback: runtime.fallback,
-    nextKey: () => `browser-${(built += 1)}`,
     notify:
       onError === undefined
         ? undefined
@@ -205,36 +233,38 @@ export function makeClientRenderer(runtime: AnyClientRuntime = {}) {
     ): Promise<void> => {
       const requested = island.getAttribute('props');
       const current = entries.get(island);
-      // Astro calls again whenever the `props` attribute is written, changed or not.
-      if (current !== undefined && current.props === requested) return current.ready;
-
-      let run: Promise<Run>;
       if (current === undefined) {
-        const first = activate(host, island, component, props, slots, client === 'only');
-        run = Promise.resolve(first);
-        const onUnmount = () => {
-          const last = entries.get(island);
-          entries.delete(island);
-          void last?.run
-            .then((started) => started.dispose())
-            .catch((error) => console.error('Could not dispose Effect UI island.', error));
-        };
-        island.addEventListener('astro:unmount', onUnmount, { once: true });
-      } else {
-        // An island kept across a navigation was given new props. The component is rebuilt
-        // and its Model starts over. Effect UI's root has `setProps`, which would keep the
-        // Model, but an island with slots captures its props in the wrapper, so both paths
-        // would need it. No island here is kept with changing props.
-        run = current.run.then(async (last) => {
-          await last.ready.catch(() => undefined);
-          await last.dispose();
-          island.removeAttribute('data-effect-ui-failed');
-          return activate(host, island, component, props, slots, true);
-        });
+        const active = activate(host, island, component, props, slots, client === 'only');
+        const entry = { component, props: requested, active, ready: active.ready };
+        entries.set(island, entry);
+        island.addEventListener(
+          'astro:unmount',
+          () => {
+            entries.delete(island);
+            void entry.active
+              .dispose()
+              .catch((error) => console.error('Could not dispose Effect UI island.', error));
+          },
+          { once: true },
+        );
+        return entry.ready;
       }
-      const entry: Entry = { props: requested, run, ready: run.then((started) => started.ready) };
-      entries.set(island, entry);
-      return entry.ready;
+      const same = current.component === component;
+      if (same && current.props === requested) return current.ready;
+      current.props = requested;
+      current.component = component;
+      if (same && runtime.propsChange !== 'reset' && current.active.update(props)) {
+        return current.ready;
+      }
+      // Interrupt startup now. Only the last request may mount once teardown finishes.
+      const ready: Promise<void> = current.active.dispose().then(() => {
+        if (entries.get(island) !== current || current.ready !== ready) return;
+        island.removeAttribute('data-effect-ui-failed');
+        current.active = activate(host, island, component, props, slots, true);
+        return current.active.ready;
+      });
+      current.ready = ready;
+      return ready;
     };
   };
 }

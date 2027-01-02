@@ -19,13 +19,17 @@ type Wiring<Services> = [Services] extends [never]
 /** What every server render shares. */
 export type ServerRuntime<Services = never> = Wiring<Services> &
   Readonly<{
-    /** How long a render waits for Layers and queries. Effect UI's default is 500 ms. */
+    /** Startup deadline for the shared server Layer. Defaults to budget or 500 ms. */
+    startupBudget?: Duration.Input;
+    /** How long a render waits for component Layers and queries. Effect UI's default is 500 ms. */
     budget?: Duration.Input;
   }>;
 
 /** What every island on a page shares. */
 export type ClientRuntime<Services = never> = Wiring<Services> &
   Readonly<{
+    /** Choose reset for components that previously relied on remounting. */
+    propsChange?: 'preserve' | 'reset';
     /** Shown in place of an island that failed. Without it the island keeps its earlier markup. */
     fallback?: IslandFallback;
     /** Run in the page's runtime when an island fails, as well as the `effect-ui:error` event. */

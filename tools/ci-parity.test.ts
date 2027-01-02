@@ -82,6 +82,7 @@ interface MoonWorkspace {
   };
 }
 interface Toolchains {
+  readonly bun: Readonly<Record<string, string>>;
   readonly javascript: Readonly<Record<string, string | boolean>>;
 }
 interface InheritedTasks {
@@ -641,7 +642,11 @@ describe('moon leaves installs and files to the workspace', () => {
       syncProjects: false,
       syncWorkspace: false,
     });
+    expect(toolchains.bun).toEqual({
+      plugin: 'registry://ghcr.io/titon/bun_toolchain:1.0.5',
+    });
     expect(toolchains.javascript).toEqual({
+      plugin: 'registry://ghcr.io/titon/javascript_toolchain:1.3.2',
       packageManager: 'bun',
       inferTasksFromScripts: false,
       syncProjectWorkspaceDependencies: false,
@@ -838,4 +843,22 @@ describe('the train prepare workflow', () => {
     );
     expect(paths).toContain('.github/scripts/effect-ui-next.mjs');
   });
+});
+
+test('held main commits skip direct deployments and the post-CI staging candidate', async () => {
+  type Deployment = { jobs: Record<string, { if?: string; needs?: string }> };
+  for (const file of ['deploy-cf', 'deploy-tech-radar', 'deploy-zloz', 'pages']) {
+    const { jobs } = await yaml<Deployment>(`.github/workflows/${file}.yml`);
+    const job = file === 'pages' ? jobs.build : jobs.deploy;
+    expect(job.if).toContain(
+      "github.event_name != 'push' || !contains(github.event.head_commit.message, '[hold deploy]')",
+    );
+    if (file === 'pages') expect(jobs.deploy.needs).toBe('build');
+  }
+  const { jobs } = await yaml<Deployment>('.github/workflows/deploy-teams-staging.yml');
+  expect(jobs.candidate.if).toContain("github.event_name == 'workflow_dispatch' ||");
+  expect(jobs.candidate.if).toContain(
+    "!contains(github.event.workflow_run.head_commit.message, '[hold deploy]')",
+  );
+  expect(jobs.deploy.needs).toBe('candidate');
 });

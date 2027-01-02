@@ -1,4 +1,6 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
+
+import { maxBars } from './limits';
 
 export const chart = style({
   display: 'block',
@@ -16,3 +18,10 @@ export const readout = style({
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 });
+
+// The slot owns the SVG. Only the inspector's active index changes.
+for (let i = 0; i < maxBars; i++) {
+  globalStyle(`.${chart}[data-active-bar="${i}"] .plot-bar > rect:not(:nth-child(${i + 1}))`, {
+    opacity: 0.35,
+  });
+}

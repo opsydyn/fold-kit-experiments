@@ -1,6 +1,9 @@
 # Effect UI roadmap
 
-Last assessed 12 December 2026. See the [12 December assessment](#12-december-assessment) for animation, hydration and schema baselines.
+The [Astro renderer roadmap](ASTRO-EFFECT-UI-ROADMAP.md) tracks package delivery,
+first interaction, island lifetimes, performance and the authoring experience.
+
+Last assessed 1 January 2027. The [12 December assessment](#12-december-assessment) records the previous baselines.
 
 Effect UI ships inside Effect as `effect/ui`. The [11 December assessment](#11-december-assessment) covers the patch upgrade, what the installed package exposes and what still needs a release. The dated entries preserve earlier qualification results.
 
@@ -8,9 +11,20 @@ Track upstream Effect UI changes that affect Złóż and the shared Astro, Viz a
 
 ## Release baseline
 
-- **12 December main.** PR #330 pinned Effect and the five direct companion packages to `4.2.1`. Keep the apps on their existing `1.0.0-next.6` archives and the public UI peers on `~4.2.0`. The staging workflow passed and npm tags are unchanged.
+- **1 January local qualification.** [Effect 4.2.3 assessment](docs/assessments/2027-01-01-effect-ui-4.2.3.md) covers the controlled input fix, Astro island lifetime, CSV imports, measured lists and Złóż responsiveness. Keep Astro at 7.5.1 and the public UI peers at `~4.2.0`.
+
+- **29 December local qualification.** [Effect 4.2.2](https://github.com/Effect-TS/effect/releases/tag/effect%404.2.2) and the five direct companions are pinned together. [Release PR #11662](https://github.com/Effect-TS/effect/pull/11662) shipped this patch. All ten published app archives remain at `1.0.0-next.6`. The renderer peer stays at `~4.2.0`.
+
+### 29 December assessment
+
+- An isolated consumer installed the npm renderer with Astro 7.5.1 and Effect 4.2.2. Its check, test and two-route build passed. Chromium showed counts 7 and 3 without JavaScript. With JavaScript, the first two clicks advanced the interactive counter from 3 to 4 to 5.
+- All 43 renderer tests passed. The [restored-props test](packages/astro-effect-ui/test/restored-props.test.ts) now expects the incoming document. A separate Chromium probe changed only the island props in the served HTML from A to B. Hydration kept the server paragraph and displayed B. Unchanged props kept A. First paint timing, old history entries and live Teams navigation remain unverified.
+- The five camera and motion preference tests passed with 39 assertions. The Teams test matches the start of the label because string locators now include the option text in the exact match.
+- The [schema probe](tools/zloz-schema-baseline.ts) validated 10,000 events and rejected the malformed frame in both modes. Local median/p95 milliseconds on Bun 1.4.4 were 6.22/6.72 (default) and 1.86/2.17 (JIT requested) on 4.2.1, then 4.31/5.04 and 0.52/0.86 on 4.2.2. These single runs do not establish a graph import speedup.
 
 ### Earlier baselines
+
+- **12 December main.** PR #330 pinned Effect and the five direct companion packages to `4.2.1`. Keep the apps on their existing `1.0.0-next.6` archives and the public UI peers on `~4.2.0`. The staging workflow passed and npm tags are unchanged.
 
 - On 2 December the monorepo moved to Effect `4.2.0`. The `1.0.0-next.5` train introduced `effect/ui` without a separate UI pin. The apps adopted `1.0.0-next.6` on 3 December for the Złóż edge memo.
 - On 30 November the apps used the `1.0.0-next.4` archives built on standalone UI, Kit and DevTools snapshot `6679263` and Effect `4.1.6`. [Snapshot commit](https://github.com/Effect-TS/ui/commit/6679263b0b1ee6560c71656d39a2ae559b06a27c) · [Effect 4.1.7](https://github.com/Effect-TS/effect/releases/tag/effect%404.1.7)

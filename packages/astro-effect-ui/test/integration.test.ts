@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -70,7 +70,10 @@ test('prebundles Effect and Effect UI and resolves each of them once', () => {
   expect(updates).toEqual([
     {
       vite: {
-        optimizeDeps: { include: ['effect', 'effect/ui', 'effect/ui/html'] },
+        optimizeDeps: {
+          include: ['effect', 'effect/ui', 'effect/ui/html'],
+          exclude: ['@opsydyn/astro-effect-ui', '@opsydyn/astro-foldkit'],
+        },
         resolve: { dedupe: ['effect'] },
       },
     },
@@ -84,6 +87,8 @@ test('a runtime module gets a generated entry that makes the renderer with it', 
   const root = mkdtempSync(join(tmpdir(), 'astro-effect-ui-'));
   const codegen = join(root, '.astro', 'integrations', 'astro-effect-ui');
   mkdirSync(codegen, { recursive: true });
+  mkdirSync(join(root, 'src'), { recursive: true });
+  writeFileSync(join(root, 'src/effect-ui.client.ts'), 'export default {};');
   const { renderers } = setUpIn(
     root,
     effectUi({ runtime: { client: './src/effect-ui.client.ts' } }),
@@ -96,5 +101,31 @@ test('a runtime module gets a generated entry that makes the renderer with it', 
   expect(entry).toContain(
     `import runtime from ${JSON.stringify(join(root, 'src/effect-ui.client.ts'))};`,
   );
-  expect(entry).toContain('export default makeClientRenderer(runtime);');
+  expect(entry).toContain('const renderer = makeClientRenderer(runtime);');
+});
+
+test('runtime diagnostics identify missing and wrong-side paths before bundling', () => {
+  const root = mkdtempSync(join(tmpdir(), 'astro-effect-ui-'));
+  expect(() => setUpIn(root, effectUi({ runtime: { client: './src/missing.ts' } }))).toThrow(
+    'runtime.client',
+  );
+  expect(() => setUpIn(root, effectUi({ runtime: { server: './src/only.client.ts' } }))).toThrow(
+    'client module',
+  );
+  expect(() => setUpIn(root, effectUi({ runtime: { client: './src/only.server.ts' } }))).toThrow(
+    'server module',
+  );
+});
+
+test('the generated server entry releases the renderer on hot replacement', () => {
+  const root = mkdtempSync(join(tmpdir(), 'astro-effect-ui-'));
+  const codegen = join(root, '.astro', 'integrations', 'astro-effect-ui');
+  mkdirSync(codegen, { recursive: true });
+  writeFileSync(join(root, 'runtime.server.ts'), 'export default {};');
+  const { renderers } = setUpIn(root, effectUi({ runtime: { server: './runtime.server.ts' } }));
+  const entry = join(codegen, 'server-entry.mjs');
+  expect(renderers[0]?.serverEntrypoint).toBe(entry);
+  expect(readFileSync(entry, 'utf8')).toContain(
+    'import.meta.hot.dispose(() => renderer.dispose())',
+  );
 });

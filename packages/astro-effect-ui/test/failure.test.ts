@@ -1,9 +1,9 @@
 import { Data, Logger, Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
-import renderer from '../src/client';
+import renderer, { makeClientRenderer } from '../src/client';
 import server, { makeServerRenderer } from '../src/server';
 
 class Broken extends Data.TaggedError('Broken')<{ readonly where: string }> {}
@@ -110,7 +110,8 @@ test('a client-only component that fails leaves the fallback in place', async ()
   expect(island.hasAttribute('data-effect-ui-failed')).toBe(true);
 });
 
-test('a kept island is rebuilt when its props change, and only then', async () => {
+test('reset mode rebuilds a kept island only when its props change', async () => {
+  const renderer = makeClientRenderer({ propsChange: 'reset' });
   const { island, text } = await serverIsland(3);
   const first = renderer(island)(Counter, { start: 3 }, {}, { client: 'load' });
   await first;
@@ -164,6 +165,7 @@ test('a component with no client directive that renders nothing stops a build, n
   breaks.init = false;
   silenced.mockRestore();
   expect(island.html).toContain('data-effect-ui-root');
+  expect(island.html).toContain('data-effect-ui-deferred');
 });
 
 const Detail = Html.component({
@@ -190,27 +192,92 @@ const Page = Html.component({
 });
 
 test('a child that fails on the server, with no client directive, stops a build and is logged', async () => {
-  const prerendering = () => ({ result: { createAstro: () => ({ isPrerendered: true }) } });
+  const prerendering = { result: { createAstro: () => ({ isPrerendered: true }) } };
   const lines: Array<unknown> = [];
   const capture = Logger.make<unknown, void>(({ message }) => {
     lines.push(message);
   });
   const logging = makeServerRenderer({ layer: Logger.layer([capture]) });
-  const whole = await renderToStaticMarkup.call(prerendering(), Page, {}, {}, undefined);
+  const whole = await renderToStaticMarkup.call(prerendering, Page, {}, {}, undefined);
   expect(whole.html).toContain('<p>Detail</p>');
 
   breaks.detail = true;
   const silenced = quiet();
   // The page itself rendered, so the model is there: only the failure list says a part is missing.
-  await expect(renderToStaticMarkup.call(prerendering(), Page, {}, {}, undefined)).rejects.toThrow(
+  await expect(renderToStaticMarkup.call(prerendering, Page, {}, {}, undefined)).rejects.toThrow(
     'Page failed on the server at /Page/Detail[] and has no client directive.',
   );
   const { renderToStaticMarkup: renderLogged } = logging;
   const served = await renderLogged(Page, {}, {}, undefined);
+  const interactive = await renderToStaticMarkup(Page, {}, {}, hydrating);
   breaks.detail = false;
   silenced.mockRestore();
   expect(served.html).toContain('Unavailable');
+  expect(interactive.html).toContain('Unavailable');
+  expect(interactive.html).not.toContain('data-effect-ui-deferred');
   expect(lines.flat()).toContain(
     '[astro-effect-ui] Page failed on the server at /Page/Detail[] and has no client directive.',
   );
 });
+
+test('a failed reset keeps an accessible failure view', async () => {
+  const { island } = await serverIsland(3);
+  const mount = makeClientRenderer({ propsChange: 'reset' })(island);
+  await mount(Counter, { start: 3 }, {}, { client: 'load' });
+  breaks.init = true;
+  const logged = quiet();
+  island.setAttribute('props', 'next');
+  const updated = mount(Counter, { start: 10 }, {}, { client: 'load' });
+  await expect(updated).rejects.toThrow('The Counter island failed.');
+  breaks.init = false;
+  logged.mockRestore();
+  expect(island.querySelector('[role=alert]')?.textContent).toBe('This part could not load.');
+  island.dispatchEvent(new Event('astro:unmount'));
+});
+
+test('failed adoption restores an unfinished native edit without changing the form reset value', async () => {
+  const { island } = await serverIsland(3);
+  const form = document.createElement('form');
+  island.replaceWith(form);
+  form.append(island);
+  const root = island.querySelector('[data-effect-ui-root]')!;
+  root.innerHTML =
+    '<input type="text" value="original"><textarea>default</textarea><input type="password">';
+  const input = () => form.querySelector<HTMLInputElement>('input[type=text]')!;
+  const note = () => form.querySelector('textarea')!;
+  input().value = 'draft';
+  note().value = 'unfinished';
+  form.querySelector<HTMLInputElement>('input[type=password]')!.value = 'private';
+  note().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  const logged = quiet();
+  breaks.init = true;
+  onTestFinished(() => {
+    breaks.init = false;
+    logged.mockRestore();
+  });
+  await expect(renderer(island)(Counter, { start: 3 }, {}, { client: 'load' })).rejects.toThrow();
+  expect(input().value).toBe('draft');
+  expect(note().value).toBe('unfinished');
+  expect(form.querySelector<HTMLInputElement>('input[type=password]')!.value).toBe('');
+  expect(root.innerHTML).not.toContain('draft');
+  form.reset();
+  expect(input().value).toBe('original');
+  expect(note().value).toBe('default');
+});
+
+test.each(['', '  <!-- Astro marker -->'])(
+  'a failed client-only start announces the failure with blank fallback %s',
+  async (markup) => {
+    const island = document.createElement('astro-island');
+    island.innerHTML = markup;
+    document.body.replaceChildren(island);
+    const logged = quiet();
+    breaks.init = true;
+    onTestFinished(() => {
+      breaks.init = false;
+      logged.mockRestore();
+    });
+    await expect(renderer(island)(Counter, { start: 3 }, {}, { client: 'only' })).rejects.toThrow();
+    expect(island.querySelector('[role=alert]')?.textContent).toBe('This part could not load.');
+  },
+);

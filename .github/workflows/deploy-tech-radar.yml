@@ -36,9 +36,10 @@ jobs:
   deploy:
     # prod on main; a preview for a labelled, open PR.
     if: >-
-      github.event_name != 'pull_request' ||
+      (github.event_name != 'push' || !contains(github.event.head_commit.message, '[hold deploy]')) &&
+      (github.event_name != 'pull_request' ||
       (github.event.action != 'closed' && github.event.action != 'unlabeled' &&
-       contains(github.event.pull_request.labels.*.name, 'preview'))
+       contains(github.event.pull_request.labels.*.name, 'preview')))
     runs-on: ubuntu-latest
     permissions:
       contents: read

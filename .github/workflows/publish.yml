@@ -9,6 +9,7 @@ on:
         type: choice
         options:
           - effect-ui-next
+          - astro-ui-next
           - astro-foldkit
           - foldkit-viz
           # effect-three's four are released together: publish effect-three first, then
@@ -28,7 +29,7 @@ permissions:
 
 jobs:
   publish:
-    if: inputs.package != 'effect-ui-next'
+    if: inputs.package != 'effect-ui-next' && inputs.package != 'astro-ui-next'
     runs-on: ubuntu-latest
     env:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -92,7 +93,7 @@ jobs:
           exit 1
 
   effect-ui-next:
-    if: inputs.package == 'effect-ui-next'
+    if: inputs.package == 'effect-ui-next' || inputs.package == 'astro-ui-next'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
@@ -103,6 +104,7 @@ jobs:
       contents: read
       id-token: write
     env:
+      PUBLISH_SET: ${{ inputs.package }}
       PRODUCT_SHA: ${{ inputs.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -122,6 +124,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$PRODUCT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          if [[ "$PUBLISH_SET" == astro-ui-next ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main && "$PRODUCT_SHA" == "$GITHUB_SHA" ]]
+          fi
           git merge-base --is-ancestor "$PRODUCT_SHA" origin/main
           git merge-base --is-ancestor "$PRODUCT_SHA" "$GITHUB_SHA"
           while IFS= read -r path; do
@@ -141,7 +146,44 @@ jobs:
       - name: Build and install the packed prerelease train
         if: env.PRODUCT_SHA != 'a82a94d6bb445d866470125ee5f306ec8fc9f63f'
         run: node .github/scripts/effect-ui-next.mjs prepare "$PRODUCT_SHA" "$RUNNER_TEMP/effect-ui-next"
+      - name: Install pinned browsers
+        if: inputs.package == 'astro-ui-next'
+        working-directory: ${{ runner.temp }}/effect-ui-next/source/apps/zloz-team
+        run: bunx --no-install playwright install --with-deps chromium firefox webkit
+      - name: Verify Astro compatibility
+        if: inputs.package == 'astro-ui-next'
+        working-directory: ${{ runner.temp }}/effect-ui-next/source
+        env:
+          ASTRO_COMPAT_BROWSER: chromium,firefox,webkit
+        run: bun tools/astro-compat.ts
+      - name: Publish Astro renderer
+        if: inputs.package == 'astro-ui-next'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN"
+          node .github/scripts/effect-ui-next.mjs publish-renderer "$PRODUCT_SHA" "$RUNNER_TEMP/effect-ui-next"
+      - name: Verify Astro compatibility --registry-renderer
+        if: inputs.package == 'astro-ui-next'
+        working-directory: ${{ runner.temp }}/effect-ui-next/source
+        env:
+          ASTRO_COMPAT_BROWSER: chromium,firefox,webkit
+        run: bun tools/astro-compat.ts --registry-renderer
+      - name: Publish Astro forwarder
+        if: inputs.package == 'astro-ui-next'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN"
+          node .github/scripts/effect-ui-next.mjs publish-forwarder "$PRODUCT_SHA" "$RUNNER_TEMP/effect-ui-next"
+      - name: Verify Astro compatibility --registry
+        if: inputs.package == 'astro-ui-next'
+        working-directory: ${{ runner.temp }}/effect-ui-next/source
+        env:
+          ASTRO_COMPAT_BROWSER: chromium,firefox,webkit
+        run: bun tools/astro-compat.ts --registry
       - name: Publish and verify the next train in dependency order
+        if: inputs.package == 'effect-ui-next'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |

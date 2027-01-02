@@ -31,6 +31,7 @@ type AnyClientRuntime = Omit<ClientRuntime, 'onError'> &
 type AnyServerRuntime = ServerRuntime;
 type ClientRuntime<Services = never> = Wiring<Services> &
   Readonly<{
+    propsChange?: 'preserve' | 'reset';
     fallback?: IslandFallback;
     onError?: (failure: IslandFailure) => Effect.Effect<void, never, Services>;
   }>;
@@ -39,6 +40,7 @@ type IslandFailure = Readonly<{ error: unknown; phase: 'activate' | 'run' }>;
 type IslandFallback = NonNullable<BrowserHost.MountOptions<Html.Elements>['fallback']>;
 type ServerRuntime<Services = never> = Wiring<Services> &
   Readonly<{
+    startupBudget?: Duration.Input;
     budget?: Duration.Input;
   }>;
 ```

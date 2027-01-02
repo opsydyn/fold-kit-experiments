@@ -1,5 +1,5 @@
 import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from 'astro';
-import { Effect, ManagedRuntime } from 'effect';
+import { Effect, Layer, ManagedRuntime, Result, Schema, SchemaIssue } from 'effect';
 import { Component } from 'effect/ui';
 import { HtmlServer } from 'effect/ui/html';
 
@@ -9,35 +9,46 @@ import { deferredUnderSlots, fillMarkup, slotsOf, withSlots } from './slots';
 
 type RenderContext = Readonly<{
   result?: Readonly<{
+    request?: Request;
     createAstro?: (props: IslandProps, slots: null) => Readonly<{ isPrerendered: boolean }>;
   }>;
 }>;
 
-type Page = NonNullable<RenderContext['result']>;
-
-/** How many roots of each name every page has rendered so far. */
-const roots = new WeakMap<Page, Map<string, number>>();
-
-/**
- * The key of a page's next root with this name: none for the first, then 2, 3 and so on.
- * Effect UI derives element ids from a root's name and key, so copies of a component would
- * otherwise share them. Hydration reads the key back from the state.
- */
-function nextKey(page: Page | undefined, name: string): string | undefined {
-  if (page === undefined) return undefined;
-  const counts = roots.get(page) ?? new Map<string, number>();
-  const count = (counts.get(name) ?? 0) + 1;
-  roots.set(page, counts.set(name, count));
-  return count === 1 ? undefined : String(count);
-}
-
 /** The server renderer, with every render run in the app's runtime when it has one. */
 export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
-  // The app's layer is built on the first render and kept for the life of the process.
-  const run =
-    runtime.layer === undefined ? Effect.runPromise : ManagedRuntime.make(runtime.layer).runPromise;
+  const layer = runtime.layer;
+  let current: ManagedRuntime.ManagedRuntime<never, unknown> | undefined;
+  let starting: Promise<typeof current> | undefined;
+  const acquire = async () => {
+    if (!layer) return;
+    const next = ManagedRuntime.make(
+      Layer.effectContext(
+        Layer.build(layer).pipe(Effect.timeout(runtime.startupBudget ?? runtime.budget ?? 500)),
+      ),
+    );
+    current = next;
+    return next.context().then(
+      () => next,
+      async () => {
+        await next.dispose();
+        if (current === next) {
+          current = undefined;
+          starting = undefined;
+        }
+        const message = '[astro-effect-ui] Server runtime startup failed or timed out.';
+        await Effect.logError(message).pipe(Effect.runPromise);
+        throw new IslandRendererError({ message });
+      },
+    );
+  };
+  const dispose = async () => {
+    const active = current;
+    current = undefined;
+    starting = undefined;
+    await active?.dispose();
+  };
 
-  return {
+  const renderer = {
     name: 'astro-effect-ui',
     // Astro then strips only `astro-static-slot`, and leaves the `astro-slot` elements of
     // islands nested in a slot alone. This renderer writes static slots with no wrapper.
@@ -52,29 +63,49 @@ export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
     ) {
       const definition = asIslandComponent(component);
       const name = component.definition.name;
+      // Astro hands us the public, already decoded side of the schema.
+      const checked = Schema.decodeUnknownResult(Schema.toType(component.definition.props))(props);
+      if (Result.isFailure(checked)) {
+        const field =
+          SchemaIssue.makeFormatterStandardSchemaV1()(checked.failure.issue).issues[0]?.path?.join(
+            '.',
+          ) || 'props';
+        throw new IslandRendererError({ message: `Invalid props for ${name} at ${field}.` });
+      }
       const isPrerendered = this?.result?.createAstro?.({}, null)?.isPrerendered ?? false;
       const hydrate = Boolean(metadata?.hydrate);
       const filled = slotsOf(component, slots);
-      const root = filled === undefined ? definition : withSlots(component, props, filled);
-      const render = HtmlServer.renderToHtml(root, filled === undefined ? props : {}, {
-        static: isPrerendered,
-        budget: runtime.budget,
-        key: nextKey(this?.result, root.definition.name),
-      });
+      const render =
+        filled === undefined
+          ? HtmlServer.renderToHtml(definition, props, {
+              static: isPrerendered,
+              budget: runtime.budget,
+            })
+          : HtmlServer.renderToHtml(withSlots(component, filled), props, {
+              static: isPrerendered,
+              budget: runtime.budget,
+            });
       const traced = render.pipe(
         Effect.withSpan('astro-effect-ui.render', { attributes: { component: name } }),
       );
-      const rendered = await run(traced);
+      const signal = this?.result?.request?.signal;
+      // Requests can stop waiting independently. Only the shared deadline ends acquisition.
+      const waitForStartup = Effect.promise(() => (starting ??= acquire()));
+      const managed = layer ? await Effect.runPromise(waitForStartup, { signal }) : undefined;
+      const run = managed?.runPromise ?? Effect.runPromise;
+      const rendered = await run(traced, { signal });
       const html =
         filled === undefined ? rendered.html : fillMarkup(rendered.html, filled, hydrate);
+      // A slotted component is the wrapper's immediate child. Deeper failures
+      // can leave a useful fallback and do not make the whole island eager.
+      const absent =
+        filled === undefined
+          ? rendered.model === undefined
+          : deferredUnderSlots(rendered.state['~deferred']);
       if (!hydrate) {
         // The component is absent when it failed or was deferred to the browser. A child
         // that failed leaves its fallback in the markup instead. With no client directive
         // nothing will ever render either, so the page would carry a hole.
-        const absent =
-          filled === undefined
-            ? rendered.model === undefined
-            : deferredUnderSlots(rendered.state['~deferred']);
         const failed = rendered.failures.map(({ path }) => path);
         if (absent || failed.length > 0) {
           const what = absent
@@ -89,11 +120,13 @@ export function makeServerRenderer(runtime: AnyServerRuntime = {}) {
         return { html };
       }
       const state = HtmlServer.serializeState(rendered.state);
+      const deferred = absent ? ' data-effect-ui-deferred' : '';
       return {
-        html: `<div data-effect-ui-root>${html}</div><script type="application/json" data-effect-ui-state>${state}</script>`,
+        html: `<div data-effect-ui-root${deferred}>${html}</div><script type="application/json" data-effect-ui-state>${state}</script>`,
       };
     },
   } satisfies NamedSSRLoadedRendererValue;
+  return Object.assign(renderer, { dispose });
 }
 
 export default makeServerRenderer();

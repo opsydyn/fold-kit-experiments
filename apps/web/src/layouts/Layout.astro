@@ -100,6 +100,12 @@ const linkClass = (href: string) =>
 
 <script>
   import { themeAtom, applyTheme } from '../stores/theme';
+  import { bindGallery } from './gallery-preload';
+
+  const connection = 'connection' in navigator && navigator.connection;
+  bindGallery(
+    connection instanceof Object && 'saveData' in connection && connection.saveData === true,
+  );
 
   // Sync store → DOM on every change
   themeAtom.subscribe(applyTheme);

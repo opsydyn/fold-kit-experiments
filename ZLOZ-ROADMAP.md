@@ -168,7 +168,31 @@ Times in ms. Sustained measures median intervals between visible position
 mutations under 30 consecutive pointer moves without the serial probe’s
 extra callback. All 30 updates arrived in every scenario. DOM timing does
 not establish physical display cadence. The 100-node serial step remains
-above 17 ms. Release and Undo need more samples before setting budgets.
+above 17 ms.
+
+### Release and Undo · 2 January 2027
+
+Compare the packed archive from main at `4cb8582c` above with the candidate
+`sha512-mRcjcDP//azIfjHkgzuN4M9fb2EbTNGDWjLhfcpEHexgYBe7x0x8ZeGnz6XQD1J0erm0yoKiAoJPUqO8pjaTcQ==`.
+The same isolated Chromium fixture ran ten additional drag and Undo cycles
+after the serial and sustained probes. Each move must preview, commit one
+revision with one history entry and restore the original position in the next
+revision. The browser measures pointer release or Undo click to the revision
+attribute mutation. These intervals exclude driver waits and do not measure paint.
+
+| Fixture      | Release median (ms) | Undo median (ms) | Candidate max release / Undo (ms) |
+| ------------ | ------------------: | ---------------: | --------------------------------: |
+| 100 flat     |         19.8 → 19.0 |        2.3 → 0.8 |                        21.8 / 2.3 |
+| 100 nested   |         20.3 → 17.3 |        2.5 → 0.9 |                        23.1 / 1.3 |
+| 1,000 flat   |         55.8 → 26.8 |       21.1 → 6.1 |                        28.2 / 6.7 |
+| 1,000 nested |         57.3 → 27.3 |       21.5 → 6.0 |                        28.5 / 6.8 |
+
+History can retain a previously validated immutable document. Restored values
+still cross the ownership boundary. Edits pass the complete document codec
+before sharing identical nodes and edges. The policy check reuses the entity
+diff within one transaction. An empty diff still requires full comparison to
+detect ordering and viewport changes. The full validation pass scales with
+document size. Profile larger moves and protected boards before setting a gate.
 
 ### Reproduce
 

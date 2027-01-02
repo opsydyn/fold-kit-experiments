@@ -2,6 +2,68 @@
 import assert from 'node:assert/strict';
 
 import { withWorkbench } from './workbench-server.mjs';
+// The existing wall-clock probes include browser automation and frame waits.
+// Time the revision mutation separately, starting inside the browser.
+async function measureHistory(page, node, undo, before) {
+  const fixture = page.locator('[data-qualification-revision]');
+  const initial = Number(await fixture.getAttribute('data-qualification-revision'));
+  await fixture.evaluate((root) => {
+    let start;
+    const begin = (event) => {
+      // A release can also synthesize a click. Only the Undo button starts
+      // a click sample, and its pointerup must not start a drag sample.
+      const undoClick = event.target.closest?.('button')?.textContent.trim() === 'Undo';
+      if (event.type === 'click' ? undoClick : !undoClick) start = performance.now();
+    };
+    window.addEventListener('pointerup', begin, true);
+    window.addEventListener('click', begin, true);
+    new MutationObserver(() => {
+      if (start === undefined) return;
+      performance.mark('history-change', { detail: performance.now() - start });
+      start = undefined;
+    }).observe(root, { attributes: true, attributeFilter: ['data-qualification-revision'] });
+  });
+  const samples = 10;
+  for (let i = 0; i < samples; i++) {
+    const handle = await page.locator('[data-flow-handle="n1"]').first().boundingBox();
+    assert(handle);
+    const x = handle.x + handle.width / 2,
+      y = handle.y + handle.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y);
+    await page.waitForFunction(
+      (x) => parseFloat(document.querySelector('[data-flow-node="n1"]').style.left) > x,
+      before,
+    );
+    await page.mouse.up();
+    const revision = initial + 2 * i + 1;
+    await page
+      .locator('[data-qualification-revision="' + revision + '"][data-qualification-history="1"]')
+      .waitFor();
+    assert((await node.evaluate((el) => parseFloat(el.style.left))) > before);
+    await undo.click();
+    await page
+      .locator(
+        '[data-qualification-revision="' + (revision + 1) + '"][data-qualification-history="0"]',
+      )
+      .waitFor();
+    assert.equal(await node.evaluate((el) => parseFloat(el.style.left)), before);
+  }
+  const times = await page.evaluate(() =>
+    performance.getEntriesByName('history-change').map((mark) => mark.detail),
+  );
+  assert.equal(times.length, samples * 2);
+  const summary = (parity) => {
+    const sorted = times.filter((_, i) => i % 2 === parity).sort((a, b) => a - b);
+    return {
+      medianMs: Number(((sorted[samples / 2 - 1] + sorted[samples / 2]) / 2).toFixed(1)),
+      maxMs: Number(sorted.at(-1).toFixed(1)),
+    };
+  };
+  return { samples, release: summary(0), undo: summary(1) };
+}
+
 await withWorkbench(async (browser, origin) => {
   const errors = [];
   for (const scenario of ['100-flat', '100-nested', '1000-flat', '1000-nested']) {
@@ -107,11 +169,13 @@ await withWorkbench(async (browser, origin) => {
       (x) => parseFloat(document.querySelector('[data-flow-node="n1"]').style.left) === x,
       before,
     );
+    const historyToDom = await measureHistory(page, node, undo, before);
     const sorted = frames.sort((a, b) => a - b);
     console.log(
       JSON.stringify({
         scenario,
         sustained,
+        historyToDom,
         frames: FRAMES,
         medianMs: Math.round((sorted[FRAMES / 2] + sorted[FRAMES / 2 - 1]) / 2),
         maxMs: Math.round(sorted.at(-1)),

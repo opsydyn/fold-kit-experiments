@@ -56,6 +56,42 @@ async function checkNavigation(page) {
   assert.deepEqual(await page.evaluate(() => window.counts), { acquired: 3, released: 3 });
 }
 
+// Each checkbox by its label: whether it is checked, and whether the label targets it.
+const readFields = (page) =>
+  page.locator('label').evaluateAll((labels) =>
+    Object.fromEntries(
+      labels.map((label) => {
+        const input = label.parentElement.querySelector('input');
+        return [label.textContent, { checked: input.checked, own: label.control === input }];
+      }),
+    ),
+  );
+
+// A kept island brings its ids to a page that numbers its own islands from the start.
+async function checkRepeatedIds(page) {
+  await page.goto('/repeated/');
+  await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' });
+  const saved = await page.getByRole('checkbox').elementHandle();
+  await page.getByText('Saved', { exact: true }).click();
+  await page.getByText('Next', { exact: true }).click();
+  await page.getByText('Browser', { exact: true }).waitFor();
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+
+  assert.equal(await saved.evaluate((node) => node.isConnected), true);
+  const expected = {
+    New: { checked: false, own: true },
+    Static: { checked: false, own: true },
+    Saved: { checked: true, own: true },
+    Browser: { checked: false, own: true },
+  };
+  assert.deepEqual(await readFields(page), expected);
+  for (const label of ['Saved', 'New', 'Static', 'Browser']) {
+    await page.getByText(label, { exact: true }).click();
+    expected[label].checked = !expected[label].checked;
+    assert.deepEqual(await readFields(page), expected, `The ${label} label.`);
+  }
+}
+
 async function checkBuild(browser, baseURL) {
   const staticPage = await browser.newPage({ baseURL, javaScriptEnabled: false });
   staticPage.setDefaultTimeout(5_000);
@@ -93,6 +129,7 @@ async function checkBuild(browser, baseURL) {
   await checkHeadings(page);
   await checkOuterReset(page);
   await checkNavigation(page);
+  await checkRepeatedIds(page);
   // A corrupt state payload fails after the user has started composing.
   await page.goto('/recovery/');
   const field = page.getByLabel('Name');

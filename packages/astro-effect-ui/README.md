@@ -358,6 +358,11 @@ export of a runtime module once `serverRuntime` or `clientRuntime` has checked i
 Only a component's body markup is used. Astro owns the document `<head>`, so set
 titles and metadata in Astro.
 
+Copies of a component have different element ids from `h.id`, so a label finds the input
+beside it. That holds for islands kept across a client-side navigation too. The ids say
+which page rendered them, and on a page rendered for a request they change every time, so
+don't write them out in CSS or tests.
+
 ### In the browser
 
 | When                                                                        | What the renderer does                                                             |

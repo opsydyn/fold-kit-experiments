@@ -1,0 +1,17 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import Field from '../../checkbox';
+---
+
+<html lang="en">
+  <head>
+    <title>Next</title>
+    <ClientRouter />
+  </head>
+  <body>
+    <Field client:load label="New" />
+    <Field label="Static" />
+    <Field client:load transition:persist="saved-field" label="Saved" />
+    <Field client:only="astro-effect-ui" label="Browser" />
+  </body>
+</html>

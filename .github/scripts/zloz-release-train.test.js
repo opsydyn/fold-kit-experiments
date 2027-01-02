@@ -824,3 +824,19 @@ test('workflow serializes all dispatch paths and removes single Zloz publication
   expect(release.jobs['publish-zloz'].uses).toBe('./.github/workflows/zloz-release-train.yml');
   expect(release.jobs['publish-zloz'].needs).toBe('release');
 });
+
+test('Zloz next dispatch uses only the verified train and cannot publish individual packages', async () => {
+  const workflow = Bun.YAML.parse(
+    await Bun.file(new URL('../workflows/publish.yml', import.meta.url)).text(),
+  );
+  expect(workflow.on.workflow_dispatch.inputs.package.options).toContain('zloz-ui-next');
+  expect(workflow.jobs.publish.if).toContain("inputs.package != 'zloz-ui-next'");
+  const train = workflow.jobs['effect-ui-next'];
+  expect(train.if).toContain("inputs.package == 'zloz-ui-next'");
+  const gates = train.steps.find((step) => step.run?.includes('waitForCI'));
+  expect(gates.run).toContain('"$PUBLISH_SET" == zloz-ui-next');
+  expect(gates.run).toContain('"$PRODUCT_SHA" == "$GITHUB_SHA"');
+  const publishes = train.steps.filter((step) => step.run?.includes('effect-ui-next.mjs publish '));
+  expect(publishes).toHaveLength(1);
+  expect(publishes[0].if).toContain("inputs.package == 'zloz-ui-next'");
+});

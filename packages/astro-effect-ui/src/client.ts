@@ -20,6 +20,9 @@ type Host = Readonly<{
   notify: ((failure: IslandFailure) => Promise<void>) | undefined;
 }>;
 
+/** How many roots of each name were built here. It lives on through client-side navigation. */
+const built: Record<string, number> = {};
+
 /** One start of an island's component. */
 type Run = Readonly<{
   ready: Promise<void>;
@@ -138,7 +141,12 @@ const activate = (
           container.replaceChildren(alert);
         };
       }
-      mounted = yield* BrowserHost.mountEffect(target, props, container, options);
+      // Keeps the element ids of repeats apart. The first needs no key: on a page, every
+      // root from the server has one, and it is longer than any count.
+      const { name } = target.definition;
+      const key = built[name]?.toString();
+      built[name] = (built[name] ?? 0) + 1;
+      mounted = yield* BrowserHost.mountEffect(target, props, container, { ...options, key });
     } else {
       const state = island.querySelector(':scope > script[data-effect-ui-state]')?.textContent;
       if (!root || !state) {

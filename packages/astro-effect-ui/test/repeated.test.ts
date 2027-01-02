@@ -1,9 +1,9 @@
 import { Schema } from 'effect';
 import type { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import renderer from '../src/client';
+import renderer, { makeClientRenderer } from '../src/client';
 import server from '../src/server';
 
 const hydrating = { hydrate: 'load', displayName: 'Field', astroStaticSlot: true } as const;
@@ -38,7 +38,9 @@ const Slotted = Html.component({ ...definition, slots: ['default'] }).make({
 type Slots = Record<string, string>;
 
 /** What Astro calls the server renderer on: every page has its own `result`. */
-const page = () => ({ result: {} });
+const page = (pathname = '/', isPrerendered = true) => ({
+  result: { pathname, createAstro: () => ({ isPrerendered }) },
+});
 type Page = ReturnType<typeof page>;
 
 async function serverIsland(on: Page, component: Component.Any, label: string, slots: Slots = {}) {
@@ -79,10 +81,24 @@ test.each<[string, Component.Any, Slots]>([
   expect(two.querySelector('label')?.getAttribute('for')).toBe(idOf(two));
 });
 
-test('every page starts over, so ids do not depend on the pages built before', async () => {
-  const here = await serverIsland(page(), Field, 'One');
-  const there = await serverIsland(page(), Field, 'One');
-  expect(idOf(here)).toBe(idOf(there));
+const firstId = async (on: Page) => idOf(await serverIsland(on, Field, 'One'));
+
+test('a prerendered page has the same ids in every build, and no other page has them', async () => {
+  const id = await firstId(page('/a/'));
+  expect(await firstId(page('/a/'))).toBe(id);
+  expect(await firstId(page('/b/'))).not.toBe(id);
+});
+
+test.each([
+  ['in production two requests for a path share no ids', false],
+  ['in development they do, so hot reload finds the state it saved', true],
+])('%s', async (_, development) => {
+  vi.stubEnv('DEV', development);
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+  const ids = [await firstId(page('/a/', false)), await firstId(page('/a/', false))];
+  expect(new Set(ids).size).toBe(development ? 1 : 2);
 });
 
 test('islands built in the browser take no id the server or each other uses', async () => {
@@ -95,9 +111,10 @@ test('a kept island rebuilt with new props does not take the ids of another copy
   const shared = page();
   const one = await serverIsland(shared, Field, 'One');
   const two = await serverIsland(shared, Field, 'Two');
-  await renderer(two)(Field, { label: 'Two' }, {}, { client: 'load' });
+  const mount = makeClientRenderer({ propsChange: 'reset' })(two);
+  await mount(Field, { label: 'Two' }, {}, { client: 'load' });
   two.setAttribute('props', '{"label":[0,"New"]}');
-  await renderer(two)(Field, { label: 'New' }, {}, { client: 'load' });
+  await mount(Field, { label: 'New' }, {}, { client: 'load' });
   expect(two.querySelector('label')?.textContent).toBe('New');
   expect(distinct([one, two])).toBe(2);
 });
